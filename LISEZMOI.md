@@ -464,6 +464,15 @@ Si tu es en live sur YouTube en même temps que sur Twitch :
 - Le montant d'un Super Chat est comparé tel quel, quelle que soit la monnaie (5 = 5 € ou 5 $).
 - Ça passe par l'interface interne de YouTube (pas d'API officielle) : si YouTube change son site, il faudra une mise à jour.
 
+## 👁 Nombre de viewers
+
+Pendant ton live, le haut de l'écran montre tes viewers séparés : 💜 Twitch, ▶️ YouTube, 🎵 TikTok. Touche-le pour voir le détail.
+
+- **Twitch** : ton compte Twitch doit être connecté. **YouTube** : ta chaîne doit être indiquée dans ⚙️ › 💬 Chat.
+- **TikTok** (essai) : compté quand son chat est affiché. Pour le compter pendant tous tes lives : touche le compteur, puis la ligne TikTok (ou ⚙️ › 💬 Chat ›
+  **Compter ses viewers pendant mes lives**). Ton PC garde alors la page de ton live ouverte en arrière-plan (environ 500 Mo de mémoire).
+- ⚙️ › 💬 Chat › **Nombre de viewers** : séparé, total, ou caché.
+
 ## 🎵 Chat TikTok Live (essai)
 
 1. ⚙️ › 💬 Chat › **Affichage du chat** › **Pseudo TikTok** : tape ton `@pseudo`.
@@ -704,8 +713,8 @@ le programme répond tout seul avec ton compte Twitch connecté (le PC lit le ch
 
 ## 💬 Chat à l'écran (OBS)
 
-⚙️ › 🖥️ Écran OBS › **Chat à l'écran** : ton chat sur le stream, sur fond transparent. Choisis **Twitch, YouTube ou les deux**
-(petit carré violet ou rouge devant chaque message), la taille du texte, le nombre de messages, s'ils disparaissent,
+⚙️ › 🖥️ Écran OBS › **Chat à l'écran** : ton chat sur le stream, sur fond transparent. Coche **Twitch, YouTube, TikTok** (essai), un ou plusieurs
+(petit carré violet, rouge ou bleu clair devant chaque message), la taille du texte, le nombre de messages, s'ils disparaissent,
 le fond (bulle sombre ou texte avec ombre), la couleur des pseudos, les badges, et les pseudos à cacher (bots).
 Les commandes (!…) sont cachées si tu veux. **🎬 Ajouter dans OBS** la met dans la scène affichée (500 × 700) ;
 les changements de réglages s'appliquent tout seuls dans OBS.

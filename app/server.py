@@ -1341,6 +1341,19 @@ def obs_stats():
         return {}
 
 
+def platform_views(cfg, info):
+    """Spectateurs par plateforme pendant le live : {twitch, youtube, tiktok} = nombre, None = réglée mais inconnu pour l'instant."""
+    out = {"twitch": info["viewers"] if info else None}
+    if cfg.get("youtube") and YOUTUBE:
+        YOUTUBE.count()
+        out["youtube"] = YOUTUBE.views
+    if cfg.get("tiktok") and TIKTOK:
+        if cfg.get("tiktok_viewers"):  # sinon : connus seulement quand le chat TikTok est déjà lu
+            TIKTOK.count()
+        out["tiktok"] = TIKTOK.views
+    return out
+
+
 def get_state(cfg):
     app = current_app(cfg)
     state = {"app": "OBS" if app == "obs" else "Streamlabs", "obs": False, "muted": {}, "version": VERSION, "lang": langue.ui() + "/" + langue.viewers(),
@@ -1436,6 +1449,7 @@ def get_state(cfg):
             secs = _elapsed(info.get("started"))
             if secs is not None:
                 state["streamSecs"] = secs
+        state["views"] = platform_views(cfg, info)
     elif TWITCH:
         TWITCH.live.update(info=None, t=0)  # live terminé : le prochain repartira de zéro
     for k in ("stream", "record"):
@@ -2158,7 +2172,7 @@ def public_config(cfg):
                     for b in p.get("buttons", [])],
     } for i, p in enumerate(cfg.get("pages", []))]
     return {"columns": cfg.get("columns", 4), "title": show_title(cfg),
-            "twitch": str(cfg.get("twitch") or "").strip().lstrip("#").lower(), "youtube": str(cfg.get("youtube") or ""), "tiktok": str(cfg.get("tiktok") or ""),
+            "twitch": str(cfg.get("twitch") or "").strip().lstrip("#").lower(), "youtube": str(cfg.get("youtube") or ""), "tiktok": str(cfg.get("tiktok") or ""), "tiktokViewers": bool(cfg.get("tiktok_viewers")),
             "myChannel": my_channel(cfg), "liveChannel": live_channel(cfg), "viewLang": cfg.get("langue_viewers") or "",
             "pages": pages, "ui": load_ui(), "setup": bool(cfg.get("premier_lancement")),
             "version": VERSION, "number": NUMBER, "obsTag": marque.OBS, "update": ONLINE.view(), "repo": maj.REPO, "discord": DISCORD, "discordBugs": DISCORD_BUGS, "notes": NOTES}
@@ -2546,7 +2560,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(body)
         if path == "/alertes" or path.startswith("/alertes/"):  # page d'alertes pour OBS : clé des alertes, pas le code d'accès
             return self._alerts_page(path)
-        if path in ("/chat-ecran", "/chat-ecran/cfg", "/chat-ecran/yt", "/chat-ecran/test"):  # chat à l'écran pour OBS : même clé que les alertes
+        if path in ("/chat-ecran", "/chat-ecran/cfg", "/chat-ecran/yt", "/chat-ecran/tt", "/chat-ecran/test"):  # chat à l'écran pour OBS : même clé que les alertes
             q = parse_qs(urlparse(self.path).query)
             if not ALERTS.check(q.get("k", [""])[0]):
                 return self._json({"error": "adresse périmée : recopie-la depuis ⚙️ › Chat à l'écran"}, 403)
@@ -2563,7 +2577,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/chat-ecran/test":  # faux messages du mode test
                 r = TEST.status(since)
                 return self._json({"on": r["on"], "n": TEST.n, "items": [x for x in r["log"] if x["kind"] in ("chat", "bot")]})
-            return self._json(YOUTUBE.messages(since))
+            r = (TIKTOK if path == "/chat-ecran/tt" else YOUTUBE).messages(since)
+            return self._json({"seq": r["seq"], "items": r["items"]})  # rien d'autre : cette page est ouverte dans OBS
         if path in ("/generique", "/generique/poll"):  # générique de fin : même clé que les alertes
             q = parse_qs(urlparse(self.path).query)
             if not ALERTS.check(q.get("k", [""])[0]):
@@ -3564,13 +3579,16 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as e:
                 return self._json({"ok": False, "error": f"impossible d'écrire : {e}"}, 500)
             return self._json({"ok": True, "myChannel": value, "liveChannel": live_channel(CONFIG.get())})
-        if path == "/api/tiktok":  # {user} | {op: "check"} : lit le chat une minute pour vérifier | {op: "read"} : le lit tant qu'il est affiché
+        if path == "/api/tiktok":  # {user} | {op: "check"} : lit le chat une minute pour vérifier | {op: "read"} : le lit tant qu'il est affiché | {op: "count", on} : compter ses viewers pendant les lives
             try:
                 req = self._body(1000)
                 if req.get("op") == "check":
                     TIKTOK.check()
                 elif req.get("op") == "read":
                     TIKTOK.read()
+                elif req.get("op") == "count":
+                    edit_config(lambda d: d.update(tiktok_viewers=True) if req.get("on") is True else d.pop("tiktok_viewers", None))
+                    CONFIG.get()
                 else:
                     value = tiktok.clean_user(_text(req.get("user"), 300))
                     edit_config(lambda d: d.update(tiktok=value) if value else d.pop("tiktok", None))

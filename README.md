@@ -16,6 +16,7 @@ Transforme ton téléphone en télécommande de live : une page web servie par t
 - Chat et boutons sur le même écran du téléphone
 - Sauvegarde et restauration des réglages
 - Boutons, thèmes et disposition modifiables depuis la page
+- Nombre de viewers séparé : Twitch, YouTube, TikTok (essai)
 - Chat TikTok Live à part (essai, lecture seule), tirage au sort sur Twitch, YouTube et TikTok
 - En français et en anglais
 - Pour Windows

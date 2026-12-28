@@ -5,7 +5,7 @@ TikTok n'a pas d'accès officiel pour lire le chat d'un live. Le navigateur déj
 ouvre la page publique du live, sans fenêtre, sans son et sans aucun compte ; le programme lit les messages que cette page
 reçoit. Si TikTok demande une vérification anti-robot, on s'arrête et on le dit : elle n'est JAMAIS contournée.
 Le navigateur n'est ouvert que si c'est utile : tirage qui utilise TikTok, vérification demandée dans ⚙️, ou chat TikTok affiché sur une page
-(en live dans OBS, ou lecture demandée par la personne). C'est un petit programme à part qui l'ouvre,
+(en live dans OBS, ou lecture demandée par la personne), ou viewers à compter pendant le live (config.json "tiktok_viewers"). C'est un petit programme à part qui l'ouvre,
 app/tiktok_lecteur.py : si un antivirus l'arrête, la télécommande continue, on le dit et on n'insiste pas.
 config.json : "tiktok" = pseudo sans @ (absent = jamais lu).
 """
@@ -23,6 +23,7 @@ WATCH = 60          # secondes de lecture pour une vérification
 FIND_EVERY = 60     # secondes entre deux essais quand la personne n'est pas en live
 VIEW = 180          # le chat reste lu 3 min après le dernier affichage (changer d'onglet ne coupe rien)
 KEEP = 300          # messages gardés pour la page
+GRACE = 60          # secondes de lecture après la fin du live dans OBS (coupure, relance)
 
 
 class TikTokError(Exception):
@@ -46,7 +47,8 @@ class TikTok:
         """config() → config.json ; wanted() → True si un tirage a besoin du chat ; on_chat(message) ; on_air() → en live dans OBS ? (None = inconnu)."""
         self.config, self.wanted_fn, self.on_chat, self.on_air = config, wanted, on_chat, on_air
         self.lock, self.items, self.seq = threading.Lock(), [], 0
-        self.viewed, self.asked, self.misses, self._air = 0.0, False, 0, (0.0, False)
+        self.viewed, self.asked, self.misses, self._air, self._last = 0.0, False, 0, (0.0, False), 0.0
+        self.counted, self.views = 0.0, None  # nombre de spectateurs (None = inconnu)
         self.watched, self.busy, self.live, self.connected, self.error, self.seen, self.blocked = 0.0, False, False, False, None, 0, False
         self.retry, self.user = 0.0, None
 
@@ -92,13 +94,23 @@ class TikTok:
                 self.user, self.error, self.live, self.retry, self.blocked, self.misses, self.asked, self.items = user, None, False, 0.0, False, 0, False, []
         return user
 
+    def count(self):
+        """Une page affiche le nombre de spectateurs, et la personne a demandé de compter ceux de TikTok."""
+        self.counted = time.monotonic()
+
     def _viewing(self):
         return self.viewed > 0 and time.monotonic() - self.viewed < VIEW
+
+    def _counting(self):
+        return self.counted > 0 and time.monotonic() - self.counted < VIEW
 
     def _live_now(self):
         t, on = self._air
         if time.monotonic() - t > 10 or not t:
-            before, on = on, self.on_air() is True
+            before, r, now = on, self.on_air(), time.monotonic()
+            if r is True:
+                self._last = now
+            on = r is True or on and now - self._last < (600 if r is None else GRACE)  # None = OBS ne répond pas : on attend un peu
             if on and not before:  # le live commence : on cherche tout de suite
                 self.misses, self.retry = 0, 0.0
             self._air = (time.monotonic(), on)
@@ -110,14 +122,14 @@ class TikTok:
 
     def status(self):
         return {"user": self.name(), "busy": self.busy or self.asked, "checking": time.monotonic() - self.watched < WATCH and self.watched > 0, "live": self.live,
-                "connected": self.connected, "error": self.error, "seen": self.seen}
+                "connected": self.connected, "error": self.error, "seen": self.seen, "viewers": self.views}
 
     def _needed(self):
         if not self.user or self.name() != self.user:
             return False
         if self.wanted_fn() or self.watched > 0 and time.monotonic() - self.watched < WATCH:
             return True
-        return self._viewing() and (self.busy or self.asked or self._live_now())
+        return self._viewing() and self.asked or (self._viewing() or self._counting()) and self._live_now()
 
     def _loop(self):
         wait = 30
@@ -170,13 +182,15 @@ class TikTok:
                     self.live = self.live or self.connected
                 elif e["ev"] == "msg":
                     self._message(e["m"])
+                elif e["ev"] == "views":
+                    self.views = e["n"]
                 else:
                     end = e
                     if e["ev"] == "end":
                         self.live = False
                     self.connected = False
         finally:
-            self.connected = False
+            self.connected, self.views = False, None
             p.stdout.close()
             try:
                 p.wait(20)

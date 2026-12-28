@@ -12,7 +12,7 @@
   .who { font-weight: 800; }
   .b { margin-right: .25em; font-size: .85em; }
   .src { display: inline-block; width: .9em; height: .9em; border-radius: 3px; margin-right: .35em; vertical-align: -.08em; }
-  .src.tw { background: #9146ff; } .src.yt { background: #ff0033; }
+  .src.tw { background: #9146ff; } .src.yt { background: #ff0033; } .src.tt { background: #25f4ee; }
   img.e { height: 1.4em; vertical-align: middle; margin: -.2em .05em; }
   .super { border-left: .3em solid var(--c, #ffca28); }
   .super .amt { font-weight: 800; margin-left: .3em; color: var(--c, #ffca28); }
@@ -23,12 +23,13 @@
 <script src="/langue.js?v=1"></script>
 <script src="/polices.js"></script>
 <script>
-  // Chat à l'écran pour OBS : Twitch (lu directement, en anonyme) et/ou YouTube (par le programme). Fond transparent.
+  // Chat à l'écran pour OBS : Twitch (lu directement, en anonyme), YouTube et TikTok (par le programme). Fond transparent.
   const q = new URLSearchParams(location.search), K = q.get("k") || "";
   const list = document.getElementById("list");
-  let C = null, chan = "", ws = null, ytSince = -1, ytTimer = null, hide = new Set();
+  let C = null, chan = "", ws = null, hide = new Set();
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const both = () => C.src === "both";
+  const from = { yt: -1, tt: -1 }, timer = {};  // YouTube, TikTok : dernier message vu
+  const both = () => C.src.length > 1;
 
   function add(html, cls = "") {
     const d = document.createElement("div");
@@ -80,25 +81,25 @@
     });
   }
 
-  // ---- YouTube : par le programme ----
+  // ---- YouTube et TikTok : par le programme ----
   function ytRuns(runs) { return (runs || []).map((r) => r.e ? `<img class="e" src="${esc(r.e)}" alt="${esc(r.a)}">` : esc(r.t)).join(""); }
-  async function youtube() {
+  async function remote(s) {  // s = "yt" ou "tt"
     try {
-      const r = await (await fetch(`/chat-ecran/yt?k=${encodeURIComponent(K)}&since=${Math.max(0, ytSince)}`)).json();
+      const r = await (await fetch(`/chat-ecran/${s}?k=${encodeURIComponent(K)}&since=${Math.max(0, from[s])}`)).json();
       const items = r.items || [];
-      if (ytSince >= 0) for (const m of items) {
+      if (from[s] >= 0) for (const m of items) {
         const text = (m.runs || []).map((x) => x.t || "").join("");
-        if (m.kind === "msg" && skip(m.who, text)) continue;
-        const src = both() ? '<span class="src yt"></span>' : "";
+        if (m.kind === "msg" && (skip(m.who, text) || m.login && skip(m.login, text))) continue;
+        const src = both() ? `<span class="src ${s}"></span>` : "";
         const badges = C.badges ? (m.badges || []).map((b) => ({ owner: "🎥", moderator: "🔧", member: "⭐", verified: "✔️" }[b] || "")).filter(Boolean).map((e) => `<span class="b">${e}</span>`).join("") : "";
-        const who = `<span class="who" style="color:${esc(C.color === "twitch" ? "#ff6b81" : C.color)}">${esc(m.who)}</span>`;
+        const who = `<span class="who" style="color:${esc(C.color === "twitch" ? (s === "tt" ? "#7fe9e4" : "#ff6b81") : C.color)}">${esc(m.who)}</span>`;
         if (m.kind === "msg") add(`${src}${badges}${who} : ${ytRuns(m.runs)}`);
         else if (m.kind === "super") add(`${src}${who}<span class="amt">${esc(m.amount)}</span> ${ytRuns(m.runs)}`, "super");
         else if (m.kind === "member" || m.kind === "gift") add(`${src}⭐ ${who} : ${esc(m.text)}`, "super");
       }
-      if (typeof r.seq === "number") ytSince = r.seq;
+      if (typeof r.seq === "number") from[s] = r.seq;
     } catch {}
-    ytTimer = setTimeout(youtube, 2500);
+    timer[s] = setTimeout(remote, 2500, s);
   }
 
   async function config() {
@@ -116,8 +117,8 @@
       const ch = r.channel || "";
       if (!first && old !== JSON.stringify(C) + ch) return location.reload();  // réglages changés dans ⚙️ : on repart propre
       chan = ch;
-      if (C.src !== "youtube") { if (chan) twitch(); else add(LG.t("⚠️ Indique ta chaîne Twitch dans ⚙️ › 💬 Chat"), "sys"); }
-      if (C.src !== "twitch" && !ytTimer) youtube();
+      if (C.src.includes("twitch")) { if (chan) twitch(); else add(LG.t("⚠️ Indique ta chaîne Twitch dans ⚙️ › 💬 Chat"), "sys"); }
+      for (const [s, n] of [["yt", "youtube"], ["tt", "tiktok"]]) if (C.src.includes(n) && !timer[s]) remote(s);
       if (q.get("p") === "1" && first) add(`<span class="who" style="color:${esc(nameCol("#b9a3ff"))}">${LG.t("Aperçu")}</span> : ${LG.t("les messages de ton chat s'afficheront ici")} 👋`);
     } catch {}
   }

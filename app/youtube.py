@@ -19,6 +19,7 @@ HANDLE_RE = re.compile(r"^@[\w.\-·]{3,40}$", re.U)
 CHANNEL_RE = re.compile(r"^UC[\w-]{22}$")
 VIDEO_RE = re.compile(r"^[\w-]{11}$")
 KEEP = 300          # messages gardés pour le navigateur
+VIEWS_EVERY = 30    # secondes entre deux lectures du nombre de spectateurs
 WATCH = 30          # secondes : le chat reste lu tant qu'un navigateur l'a demandé récemment
 FIND_EVERY = 60     # secondes entre deux recherches du live
 
@@ -190,6 +191,16 @@ def parse_item(item):
     return m, ev
 
 
+def parse_views(d):
+    """Réponse « updated_metadata » → spectateurs en ce moment ; None si absent."""
+    for a in d.get("actions") or []:
+        v = (((a or {}).get("updateViewershipAction") or {}).get("viewCount") or {}).get("videoViewCountRenderer")
+        if v and v.get("isLive"):
+            n = str(v.get("originalViewCount") or "") or re.sub(r"\D", "", _txt(v.get("viewCount")))
+            return int(n) if n.isdigit() and len(n) < 10 else None
+    return None
+
+
 class YouTube:
     def __init__(self, target, wanted, on_event, on_chat=None):
         """target() → valeur "youtube" de config.json ; wanted() → True si une réaction YouTube est activée ;
@@ -201,7 +212,7 @@ class YouTube:
         self.watched = 0.0
         self.target = None
         self.video, self.title, self.live, self.connected, self.error = "", "", False, False, None
-        self.checked = 0
+        self.checked, self.views = 0, None  # views = spectateurs en ce moment (None = inconnu)
 
     def start(self):
         threading.Thread(target=self._loop, daemon=True).start()
@@ -209,7 +220,7 @@ class YouTube:
     def status(self):
         t = self._target()
         return {"configured": bool(t), "channel": t[1] if t and t[0] != "video" else "", "video": self.video,
-                "title": self.title, "live": self.live, "connected": self.connected, "error": self.error,
+                "title": self.title, "live": self.live, "connected": self.connected, "error": self.error, "viewers": self.views,
                 "checked": int(self.checked)}
 
     def messages(self, since):
@@ -227,6 +238,17 @@ class YouTube:
         try:
             return parse_target(self.target_fn())
         except ValueError:
+            return None
+
+    def count(self):
+        """Une page affiche le nombre de spectateurs pendant le live : on continue à lire."""
+        self.watched = time.monotonic()
+
+    def _views(self, video, context):
+        try:
+            _, raw = _get(f"{BASE}/youtubei/v1/updated_metadata?prettyPrint=false", {"context": context, "videoId": video})
+            return parse_views(json.loads(raw))
+        except (YouTubeError, ValueError, AttributeError, TypeError):
             return None
 
     def _push(self, m):
@@ -263,10 +285,10 @@ class YouTube:
                     self._read(t, video)
                     wait = 5
             except YouTubeError as e:
-                self.error, self.connected = str(e), False
+                self.error, self.connected, self.views = str(e), False, None
                 wait = min(300, wait * 2)
             except Exception as e:  # ce fil ne doit jamais s'arrêter
-                self.error, self.connected = f"erreur : {e}", False
+                self.error, self.connected, self.views = f"erreur : {e}", False, None
                 wait = min(300, wait * 2)
             time.sleep(1)
 
@@ -303,7 +325,10 @@ class YouTube:
         self._push({"kind": "sys", "who": "", "runs": [{"t": "Connecté au chat YouTube" + (f" : {self.title}" if self.title else "") + " ✓"}]})
         body = {"context": {"client": {"clientName": "WEB", "clientVersion": ver.group(1), "hl": "fr"}}, "continuation": cont}
         first, seen, since = True, set(), int(time.time() * 1000) - 10000
+        counted = 0.0
         while self._target() == t and self._needed():
+            if time.monotonic() - counted > VIEWS_EVERY or not counted:
+                counted, self.views = time.monotonic(), self._views(video, body["context"])
             if first:  # messages déjà dans la page : affichés, sans lancer de réaction
                 actions, delay, first = chat.get("actions") or [], 1, False
                 self._actions(actions, seen, None)
@@ -322,7 +347,7 @@ class YouTube:
                 actions, delay = res.get("actions") or [], min(5, max(2, ms / 1000))
             self._actions(actions, seen, since)
             time.sleep(delay)
-        self.connected, self.live = False, False
+        self.connected, self.live, self.views = False, False, None
         self.checked = time.time() - FIND_EVERY + 15  # le live a peut-être juste été relancé
         self._push({"kind": "sys", "who": "", "runs": [{"t": "Chat YouTube arrêté (fin du live ?)"}]})
 

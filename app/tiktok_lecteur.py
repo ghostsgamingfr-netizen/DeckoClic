@@ -1,9 +1,9 @@
 """
-Lecteur du chat TikTok Live : petit programme À PART, lancé par app/tiktok.py seulement pendant un tirage qui utilise TikTok.
+Lecteur du chat TikTok Live : petit programme À PART, lancé par app/tiktok.py seulement quand c'est utile (chat affiché, tirage, compteur de viewers).
 
 Pourquoi à part : il ouvre un navigateur sans fenêtre, ce que certains antivirus (Avast…) surveillent de près. S'ils l'arrêtent, seule la
 lecture de TikTok s'arrête ; le programme principal continue. Ne JAMAIS remettre ce code dans server.py ou tiktok.py, ni le déguiser.
-  python app/tiktok_lecteur.py pseudo   → une ligne JSON par évènement : {"ev": "on"|"off"|"msg"|"end"|"absent"|"robot"|"error"}
+  python app/tiktok_lecteur.py pseudo   → une ligne JSON par évènement : {"ev": "on"|"off"|"msg"|"views"|"end"|"absent"|"robot"|"error"}
 S'arrête quand son entrée se ferme (« stop » : le programme principal n'en a plus besoin, ou il s'est arrêté).
 """
 import base64
@@ -278,6 +278,11 @@ def frame(data, seen):
     for kind, f in got:
         if kind == "WebcastControlMessage" and f.get(2, [0])[0] == 3:
             return True
+        if kind == "WebcastRoomUserSeqMessage":  # nombre de spectateurs en ce moment
+            n = f.get(3, [None])[0]
+            if isinstance(n, int) and 0 <= n < 10 ** 8:
+                say("views", n=n)
+            continue
         if kind != "WebcastChatMessage":
             continue
         try:

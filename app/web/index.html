@@ -50,6 +50,7 @@
   .pill.live .dot { background: #fff; animation: blink 1s infinite; }
   .pill.rec { color: #fff; background: #f76b15; border-color: #f76b15; font-weight: 650; }
   .pill.viewers { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .pill.viewers .vw { white-space: nowrap; } .pill.viewers .vw + .vw { margin-left: 7px; }
   .pill.live { font-variant-numeric: tabular-nums; }
   .pill.timer { color: #fff; background: #8e4ec6; border-color: #8e4ec6; font-weight: 650; font-variant-numeric: tabular-nums; }
   @keyframes blink { 50% { opacity: .25; } }
@@ -202,7 +203,9 @@
   .det.wa { background: #2b220c; color: #ffe3a1; } .det + .det { margin-top: 8px; }
   .det.err { background: #2a1416; color: #ffd7d8; }
   @media (max-width: 480px) {
-    header { gap: 5px; padding-left: 10px; padding-right: 10px; }
+    header { gap: 5px; padding-left: 10px; padding-right: 10px; flex-wrap: wrap; }
+    header h1 { flex-basis: 70px; }
+    #live, #viewers, #testPill, #givePill, #cdPill, #timer, #rec { order: 1; }  /* pendant le live : sur une 2e ligne, les boutons du haut restent à l'écran */
     .hbtn { width: 30px; height: 30px; font-size: 14px; }
     .hbtn svg { width: 16px; height: 16px; }
     .pill { padding: 4px 7px; gap: 5px; }
@@ -718,7 +721,7 @@
   <header>
     <h1 id="title" translate="no">Mon live</h1>
     <span id="live" class="pill live hidden"><span class="dot"></span><span id="liveT">LIVE</span></span>
-    <span id="viewers" class="pill viewers hidden" title="Spectateurs en ce moment (Twitch, mis à jour environ chaque minute)">👁 <span id="viewersT"></span></span>
+    <button type="button" id="viewers" class="pill viewers hidden" aria-label="Viewers en ce moment"><span id="viewersI">👁</span> <span id="viewersT"></span></button>
     <button type="button" id="testPill" class="pill hidden" aria-label="Mode test en cours">🧪 TEST</button>
     <button type="button" id="givePill" class="pill hidden" aria-label="Tirage au sort">🎁 <span id="giveT"></span></button>
     <button type="button" id="cdPill" class="pill hidden" aria-label="Minuteur affiché dans OBS">⏱️ <span id="cdT"></span></button>
@@ -819,7 +822,7 @@
   // ---- Réglages d'affichage : sauvegardés sur le PC (affichage.json) ----------
   // Seul le choix de disposition (auto / téléphone / ordinateur) reste propre à chaque appareil.
   const DEF = { zoomPc: 1, zoomPhone: 1, bs: 110, channel: "", chatFont: 14, chatTime: false, chatTab: true, columns: null, theme: null,
-    chatSplit: false, chatSize: 40, chatPos: "bottom", alerts: null };
+    chatSplit: false, chatSize: 40, chatPos: "bottom", alerts: null, viewers: "split" };
   let L = { ...DEF };
   try { Object.assign(L, JSON.parse(store.get("sd_ui") || "{}")); } catch {}
   let mode = store.get("sd_mode") || "auto";
@@ -1561,13 +1564,43 @@
     $("obsPill").title = state.obs ? app + " connecté" : app + " : " + (state.obsError || "déconnecté");
     $("live").classList.toggle("hidden", !state.streaming);
     $("rec").classList.toggle("hidden", !state.recording);
-    const v = state.streaming && Number.isFinite(state.viewers);
-    $("viewers").classList.toggle("hidden", !v);
-    if (v) {
-      $("viewersT").textContent = state.viewers.toLocaleString(LG.loc);
-      $("viewers").title = `Spectateurs de ${state.viewersChannel || "ta chaîne"} en ce moment (Twitch, mis à jour environ chaque minute)`;
-    }
+    paintViewers();
     paintClocks();
+  }
+  // Viewers pendant le live, séparés par plateforme (ui.viewers : split | sum | off). Un appui montre le détail.
+  const VW = [["twitch", "💜", "Twitch"], ["youtube", "▶️", "YouTube"], ["tiktok", "🎵", "TikTok"]];
+  const vwNum = (n) => n < 10000 ? n.toLocaleString(LG.loc) : new Intl.NumberFormat(LG.loc, { notation: "compact", maximumFractionDigits: 1 }).format(n);
+  function paintViewers() {
+    const V = state.views || {}, known = VW.filter(([k]) => Number.isFinite(V[k])), how = L.viewers || "split";
+    const on = !!state.streaming && how !== "off" && known.length > 0;
+    $("viewers").classList.toggle("hidden", !on);
+    if (!on) return;
+    const split = how !== "sum" && Object.keys(V).length > 1;
+    const txt = split ? known.map(([k, e]) => `<span class="vw">${e} ${vwNum(V[k])}</span>`).join("") : vwNum(known.reduce((s, [k]) => s + V[k], 0));
+    $("viewersI").classList.toggle("hidden", split);
+    if ($("viewersT")._h !== txt) { $("viewersT")._h = txt; $("viewersT").innerHTML = txt; }
+    $("viewers").title = known.map(([k, , n]) => `${n} : ${V[k].toLocaleString(LG.loc)}`).join(" · ");
+  }
+  function viewersMenu(e) {
+    const V = state.views || {}, r = e.currentTarget.getBoundingClientRect(), set = (id) => () => openSettings(id);
+    const known = VW.filter(([k]) => Number.isFinite(V[k]));
+    const line = ([k, ic, n]) => {
+      if (Number.isFinite(V[k])) return { label: `${ic} ${n} : ${V[k].toLocaleString(LG.loc)}`, fn: () => {} };
+      if (k === "twitch") return TW.logged ? { label: "💜 Twitch : pas en live, ou recherche en cours", fn: () => {} } : { label: "💜 Twitch : connecte ton compte pour les compter", fn: set("twBox") };
+      if (!(k in V)) return k === "tiktok" ? { label: "🎵 TikTok : indique ton @pseudo", fn: set("sTt") } : { label: "▶️ YouTube : indique ta chaîne", fn: set("sYt") };
+      if (k === "tiktok" && !config.tiktokViewers) return { label: "🎵 TikTok : touche pour les compter pendant tes lives", fn: () => ttCount(true) };
+      return { label: k === "tiktok" ? "🎵 TikTok : recherche de ton live…" : "▶️ YouTube : pas en live, ou recherche en cours", fn: () => {} };
+    };
+    popMenu(r.left, r.bottom + 6, [{ head: "👁 Viewers en ce moment" }, ...VW.map(line), known.length > 1 && null, known.length > 1 && { label: `Total : ${known.reduce((s, [k]) => s + V[k], 0).toLocaleString(LG.loc)}`, fn: () => {} }].filter((x) => x !== false));
+  }
+  async function ttCount(on) {  // compter les viewers TikTok = garder sa page ouverte sur le PC pendant le live : seulement si la personne le demande
+    if (on && !confirm("Pour compter les viewers TikTok, ton PC garde la page de ton live ouverte en arrière-plan, sans fenêtre ni son (environ 500 Mo de mémoire). Compter pendant tes lives ?")) return false;
+    try {
+      await api("/api/tiktok", { method: "POST", body: JSON.stringify({ op: "count", on }) });
+      config.tiktokViewers = on;
+      toast(on ? "Viewers TikTok comptés pendant tes lives ✓" : "Viewers TikTok : plus comptés ✓", true);
+      return true;
+    } catch (x) { toast(x.message); return false; }
   }
 
   // Durées du live / de l'enregistrement : le PC donne les secondes, le navigateur avance chaque seconde
@@ -2595,9 +2628,9 @@
     ov: ["alerte gif image video animation confetti sub popup texte emote ecran", ["Un GIF, un texte et une animation s'affichent sur ton live.", "Lance-les avec une réaction (sub, raid…) ou un bouton.", "« Rejouer la dernière alerte » si OBS l'a ratée."]],
     goal: ["objectif barre sub follow bits don progression but goal", ["Une barre qui se remplit : subs, follows, bits, ou ce que tu veux.", "Elle avance toute seule pendant le live.", "Corrige la valeur à la main si besoin."]],
     so: ["reseau social instagram tiktok youtube bandeau pub lien pseudo twitter", ["Tes réseaux passent à l'écran de temps en temps.", "Tu règles le rythme, la durée et le style.", "Le bandeau attend la fin des alertes pour passer."]],
-    cse: ["chat ecran obs message bulle afficher tchat", ["Ton chat s'affiche sur le live, sur fond transparent.", "Twitch, YouTube ou les deux.", "Tu peux cacher les commandes et les bots."]],
+    cse: ["chat ecran obs message bulle afficher tchat", ["Ton chat s'affiche sur le live, sur fond transparent.", "Twitch, YouTube, TikTok : un seul ou plusieurs.", "Tu peux cacher les commandes et les bots."]],
     cr: ["generique fin merci remerciement credit defiler outro", ["À la fin du live, un texte défile et remercie ceux qui t'ont soutenu.", "Il peut partir tout seul quand ta scène de fin s'affiche.", "Les pseudos sont effacés au live suivant."]],
-    chat: ["chat texte taille heure youtube tiktok onglet twitch chaine tchat telephone", ["Règle le chat que tu lis ici : taille, heure, place sur le téléphone.", "Ajoute ta chaîne YouTube ou ton pseudo TikTok pour avoir aussi leur chat.", "Cela ne change rien pour tes viewers."]],
+    chat: ["chat texte taille heure youtube tiktok viewers spectateurs nombre onglet twitch chaine tchat telephone", ["Règle le chat que tu lis ici : taille, heure, place sur le téléphone.", "Ajoute ta chaîne YouTube ou ton pseudo TikTok pour avoir aussi leur chat.", "Cela ne change rien pour tes viewers."]],
     cmd: ["commande bot reponse discord planning automatique exclamation so", ["Un viewer écrit !discord, le programme répond tout seul.", "Tu choisis le mot, la réponse et qui peut l'utiliser.", "Il faut ton compte Twitch connecté pour répondre."]],
     auto: ["message automatique repeter regulier programmer rappel pub horaire minute", ["Envoie un message dans le chat à intervalle régulier, ou à certaines dates.", "Plusieurs messages passent à tour de rôle.", "Il faut ton compte Twitch connecté."]],
     loy: ["fidelite presence habitue viewer nombre live venue assiduite", ["Compte à combien de tes lives chaque viewer est venu.", "Il écrit !fidelite dans le chat pour le savoir.", "Une seule venue comptée par live."]],
@@ -2774,6 +2807,8 @@
           <p class="hint">Glisse la petite barre entre les deux pour régler la taille du chat.</p>
           <label class="chk"><input type="checkbox" id="sTab"${L.chatTab ? " checked" : ""}> Onglet « Chat » en plein écran</label>
           <p class="hint">Le bouton ↗ ouvre le chat dans un onglet Twitch. Pour écrire et modérer ici, connecte ton compte dans ⚙️ › 🔌 Connexions.</p>
+          <div class="srow"><label for="sVw">👁 Nombre de viewers</label><select id="sVw">${opt("split", "Séparé : Twitch, YouTube, TikTok", (L.viewers || "split") === "split")}${opt("sum", "Total", L.viewers === "sum")}${opt("off", "Caché", L.viewers === "off")}</select></div>
+          <p class="hint">Affiché en haut pendant ton live. Touche-le pour voir le détail.</p>
           <p class="hint"><b>▶ YouTube</b> (si tu es en live sur YouTube en même temps)</p>
           <div class="srow"><label for="sYt">Chaîne YouTube</label><input id="sYt" class="txt" spellcheck="false" autocomplete="off" placeholder="@pseudo ou lien"></div>
           <p class="hint" id="ytSt">…</p>
@@ -2782,6 +2817,7 @@
           <div class="srow"><label for="sTt">Pseudo TikTok</label><input id="sTt" class="txt" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="@pseudo" value="${esc(config.tiktok ? "@" + config.tiktok : "")}"></div>
           <p class="hint">Son chat s'affiche à part, pendant ton live, en lecture seule. Sur téléphone, il a son onglet ; sur ordinateur, sa fenêtre.</p>
           <label class="chk"><input type="checkbox" id="sTtTab"${L.ttTab !== false ? " checked" : ""}> Onglet « 🎵 TikTok » sur téléphone</label>
+          <label class="chk"><input type="checkbox" id="sTtCnt"${config.tiktokViewers ? " checked" : ""}> Compter ses viewers pendant mes lives</label>
           ${desk && !hasPanel("tt") ? `<div class="srow"><button type="button" class="sb" id="sTtAdd">＋ Afficher le chat TikTok ici</button></div>` : ""}
           <details><summary class="hint" style="cursor:pointer">Comment ça marche, et les limites</summary><p class="hint">${TT_HOW}</p></details>`)}
         ${sec("cmd", "🤖 Commandes du chat (!discord…)", wait("cmdBox") + tb("commands"), "stCmd")}
@@ -2894,6 +2930,8 @@
     $("sYtTab").onchange = (e) => { L.ytTab = e.target.checked; apply(); };
     $("sTt").onchange = async (e) => { await setTt(e.target.value); e.target.value = config.tiktok ? "@" + config.tiktok : ""; };
     $("sTtTab").onchange = (e) => { L.ttTab = e.target.checked; apply(); };
+    $("sTtCnt").onchange = async (e) => { const on = e.target.checked; if (!await ttCount(on)) e.target.checked = !on; };
+    $("sVw").onchange = (e) => { L.viewers = e.target.value; apply(); paintViewers(); };
     if ($("sTtAdd")) $("sTtAdd").onclick = (e) => { e.target.remove(); addChatPanel("tt"); };
     paintYt(true);
     $("sChan").onchange = (e) => {
@@ -3261,7 +3299,7 @@
     $("editor").classList.remove("hidden"); box.scrollTop = 0;
   }
 
-  // ---- Chat à l'écran : source navigateur pour OBS (Twitch, YouTube ou les deux) ----
+  // ---- Chat à l'écran : source navigateur pour OBS (Twitch, YouTube, TikTok : un ou plusieurs) ----
   async function buildChatScreen() {
     const box = $("cseBox");
     if (!box) return;
@@ -3269,12 +3307,14 @@
     try { S = await api("/api/chatscreen"); } catch (e) { box.innerHTML = `<p class="hint">⚠️ ${esc(e.message)}</p>`; return; }
     if (!$("cseBox")) return;
     const c = S.cfg;
-    setStat("stCse", "", { twitch: "Twitch", youtube: "YouTube", both: "Twitch + YouTube" }[c.src]);
+    setStat("stCse", "", c.src.map((s) => ({ twitch: "Twitch", youtube: "YouTube", tiktok: "TikTok" })[s]).join(" + "));
     const url = onServerPc() ? S.local : S.url;
     box.innerHTML = `<p class="hint">Ton chat affiché sur le stream, sur fond transparent. Réglages enregistrés tout de suite : la source dans OBS se met à jour toute seule.</p>
-      ${fld("Quel chat ?", `<div class="seg" id="cseSrc">${[["twitch", "💜 Twitch"], ["youtube", "▶️ YouTube"], ["both", "Les deux"]].map(([k, t]) => `<button type="button" data-v="${k}"${c.src === k ? ' class="sel"' : ""}>${t}</button>`).join("")}</div>`)}
-      ${c.src !== "twitch" && !S.youtube ? `<p class="hint">⚠️ Indique ta chaîne YouTube dans ⚙️ › 💬 Chat.</p>` : ""}
-      ${c.src !== "youtube" && !S.channel ? `<p class="hint">⚠️ Indique ta chaîne Twitch dans ⚙️ › 💬 Chat.</p>` : ""}
+      <div class="fld" id="cseSrc"><span>Quels chats afficher ?</span>${[["twitch", "💜 Twitch"], ["youtube", "▶️ YouTube"], ["tiktok", "🎵 TikTok Live"]].map(([k, t]) => `<label class="chk"><input type="checkbox" data-v="${k}"${c.src.includes(k) ? " checked" : ""}> ${t}${k === "tiktok" ? " <small>(essai)</small>" : ""}</label>`).join("")}</div>
+      ${c.src.length > 1 ? `<p class="hint">Un petit carré de couleur montre d'où vient chaque message : violet Twitch, rouge YouTube, bleu clair TikTok.</p>` : ""}
+      ${c.src.includes("tiktok") ? config.tiktok ? `<p class="hint">🎵 Pendant ton live, ton PC garde la page TikTok ouverte en arrière-plan (environ 500 Mo de mémoire). Il faut environ 30 secondes avant les premiers messages.</p>` : `<p class="hint">⚠️ Indique ton pseudo TikTok dans ⚙️ › 💬 Chat.</p>` : ""}
+      ${c.src.includes("youtube") && !S.youtube ? `<p class="hint">⚠️ Indique ta chaîne YouTube dans ⚙️ › 💬 Chat.</p>` : ""}
+      ${c.src.includes("twitch") && !S.channel ? `<p class="hint">⚠️ Indique ta chaîne Twitch dans ⚙️ › 💬 Chat.</p>` : ""}
       <div class="two">${fld("Taille du texte", `<input type="range" data-c="size" min="12" max="60" value="${c.size}">`)}${fld("Messages affichés", `<input type="number" data-c="max" min="3" max="50" value="${c.max}">`)}</div>
       <div class="two">${fld("Disparaissent après", `<select data-c="fade">${[[0, "Jamais"], [15, "15 s"], [30, "30 s"], [60, "1 min"], [120, "2 min"], [300, "5 min"]].map(([v, t]) => opt(v, t, c.fade === v)).join("")}</select>`)}
       ${fld("Fond des messages", `<select data-c="bg">${opt("dark", "Bulle sombre", c.bg === "dark")}${opt("none", "Aucun (texte avec ombre)", c.bg === "none")}</select>`)}</div>
@@ -3294,7 +3334,11 @@
       Object.assign(c, patch);
       try { await api("/api/chatscreen", { method: "POST", body: JSON.stringify({ cfg: c }) }); toast("Enregistré ✓", true); } catch (e) { toast(e.message); }
     };
-    box.querySelectorAll("#cseSrc [data-v]").forEach((b) => b.onclick = async () => { await save({ src: b.dataset.v }); buildChatScreen(); });
+    box.querySelectorAll("#cseSrc [data-v]").forEach((b) => b.onchange = async () => {
+      const src = [...box.querySelectorAll("#cseSrc [data-v]")].filter((x) => x.checked).map((x) => x.dataset.v);
+      if (!src.length) { b.checked = true; return toast("Garde au moins un chat"); }
+      await save({ src }); buildChatScreen();
+    });
     box.querySelectorAll("[data-c]").forEach((inp) => inp.onchange = async () => {
       const k = inp.dataset.c;
       if (k === "colmode") { await save({ color: inp.value === "twitch" ? "twitch" : "#ffffff" }); return buildChatScreen(); }
@@ -7507,6 +7551,7 @@
   // Garde l'écran allumé quand c'est possible (HTTPS uniquement sur certains navigateurs)
   (async () => { try { await navigator.wakeLock?.request("screen"); } catch {} })();
 
+  $("viewers").onclick = viewersMenu;
   $("obsPill").onclick = () => { $("health").classList.remove("hidden"); paintHealth(); };
 
   load();
