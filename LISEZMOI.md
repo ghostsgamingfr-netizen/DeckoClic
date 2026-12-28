@@ -608,7 +608,7 @@ chat **Twitch**. **Fermer**, puis **🏆 Tirer un gagnant**.
 
 ## 🌍 Langue (français, anglais)
 
-⚙️ › 🎨 Apparence › **Langue** : choisis la langue du programme. Dans « Plus d'options », tu peux en choisir une autre pour ce que voient tes viewers
+⚙️ › 🛠️ Système › **Langue** : choisis la langue du programme. Dans « Plus d'options », tu peux en choisir une autre pour ce que voient tes viewers
 (affichages OBS et messages du chat). Tes propres textes (boutons, messages, scènes) ne sont jamais traduits ; seuls les messages et mots-clés proposés
 par le programme, que tu n'as pas modifiés, changent de langue. À la première installation, le programme suit la langue de Windows.
 
