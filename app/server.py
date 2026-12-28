@@ -719,7 +719,7 @@ COMMANDS = None  # commandes du chat (!discord…)
 RESUME = None  # résumé de fin de live
 AUTO = None  # messages automatiques dans le chat Twitch
 YOUTUBE = None  # chat YouTube (lecture, réactions)
-TIKTOK = None  # chat TikTok Live (essai : tirage au sort)
+TIKTOK = None  # chat TikTok Live (essai : affichage et tirage au sort)
 SEQ = sequence.Sequences()
 HEALTH = sante.Health()
 SOUNDS = sons.Sounds(SOUNDS_DIR)
@@ -2158,7 +2158,7 @@ def public_config(cfg):
                     for b in p.get("buttons", [])],
     } for i, p in enumerate(cfg.get("pages", []))]
     return {"columns": cfg.get("columns", 4), "title": show_title(cfg),
-            "twitch": str(cfg.get("twitch") or "").strip().lstrip("#").lower(), "youtube": str(cfg.get("youtube") or ""),
+            "twitch": str(cfg.get("twitch") or "").strip().lstrip("#").lower(), "youtube": str(cfg.get("youtube") or ""), "tiktok": str(cfg.get("tiktok") or ""),
             "myChannel": my_channel(cfg), "liveChannel": live_channel(cfg), "viewLang": cfg.get("langue_viewers") or "",
             "pages": pages, "ui": load_ui(), "setup": bool(cfg.get("premier_lancement")),
             "version": VERSION, "number": NUMBER, "obsTag": marque.OBS, "update": ONLINE.view(), "repo": maj.REPO, "discord": DISCORD, "discordBugs": DISCORD_BUGS, "notes": NOTES}
@@ -2704,8 +2704,15 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     since = 0
                 return self._json(YOUTUBE.messages(since))
-            if path == "/api/tiktok":  # chat TikTok Live (essai) : réglages et état
-                return self._json(TIKTOK.status())
+            if path == "/api/tiktok":  # chat TikTok Live (essai) : état, et nouveaux messages depuis `since`
+                q = parse_qs(urlparse(self.path).query)
+                if "since" not in q:
+                    return self._json(TIKTOK.status())
+                try:
+                    since = int(q["since"][0])
+                except ValueError:
+                    since = 0
+                return self._json(TIKTOK.messages(since))
             if path == "/api/events":  # réactions au live : connexion au chat et derniers événements
                 return self._json({**EVENTS.status(), "eventsub": ESUB.status() if ESUB else None})
             if path == "/api/test":
@@ -3557,11 +3564,13 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as e:
                 return self._json({"ok": False, "error": f"impossible d'écrire : {e}"}, 500)
             return self._json({"ok": True, "myChannel": value, "liveChannel": live_channel(CONFIG.get())})
-        if path == "/api/tiktok":  # {user} | {op: "check"} : lit le chat une minute pour vérifier
+        if path == "/api/tiktok":  # {user} | {op: "check"} : lit le chat une minute pour vérifier | {op: "read"} : le lit tant qu'il est affiché
             try:
                 req = self._body(1000)
                 if req.get("op") == "check":
                     TIKTOK.check()
+                elif req.get("op") == "read":
+                    TIKTOK.read()
                 else:
                     value = tiktok.clean_user(_text(req.get("user"), 300))
                     edit_config(lambda d: d.update(tiktok=value) if value else d.pop("tiktok", None))
@@ -3936,7 +3945,7 @@ def main():
     LSC = tuya.Lamps(TUYA_PATH)
     YOUTUBE = youtube.YouTube(lambda: CONFIG.get().get("youtube"), lambda: evenements.wants_youtube(CONFIG.get()) or GOALS.need()[2] or CDOWN.need()[2] or RESUME.on() or CREDITS.wants("yt_super", "yt_member", "chat") or GIVE.wanted("youtube"),
                               lambda ev: EVENTS.handle(ev), lambda m: None if TEST.active() else GIVE.yt(m))
-    TIKTOK = tiktok.TikTok(CONFIG.get, lambda: GIVE.wanted("tiktok") and not TEST.active(), lambda m: GIVE.tt(m))
+    TIKTOK = tiktok.TikTok(CONFIG.get, lambda: GIVE.wanted("tiktok") and not TEST.active(), lambda m: None if TEST.active() else GIVE.tt(m), live_state)
     EVENTS = evenements.Events(CONFIG.get, lambda: live_channel(CONFIG.get()), lambda a: run_action(a, CONFIG.get()), lambda: SEQ.wait(90))
     game_of = lambda login: "Just Chatting" if TEST and TEST.active() else TWITCH.game(login)  # noqa: E731  (faux viewers : pas de catégorie)
     COMMANDS = commandes.Commands(CONFIG.get, chat_say, lambda: (TWITCH.data or {}).get("login"), game_of, TWITCH.display)
