@@ -64,7 +64,8 @@
 
   /* ---- Grille de boutons ---- */
   .grid { display: grid; gap: var(--gap); grid-template-columns: repeat(var(--cols, 4), 1fr); }
-  .grid.auto { grid-template-columns: repeat(auto-fill, minmax(var(--bs), 1fr)); }
+  .grid.auto { grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--bs)), 1fr)); }
+  .grid.mes > * { grid-column: auto !important; }  /* le temps de compter les cases : fitSpans() */
   .btn { position: relative; aspect-ratio: 1; border: 0; border-radius: var(--br); color: #fff; cursor: pointer; container-type: inline-size;
     background: var(--c, var(--btn)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     padding: 6px; font: inherit; overflow: hidden; transition: transform .08s, filter .15s, box-shadow .2s;
@@ -164,8 +165,10 @@
   .col { flex: calc(var(--w, 1) * 100) 1 calc(var(--w, 1) * 220px); min-width: min(100%, 240px); display: flex; flex-direction: column; gap: 12px; min-height: 0; }
   .panel { flex: 0 1 auto; min-height: 120px; display: flex; flex-direction: column;
     background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--br) * .9); overflow: hidden; }
-  .panel.fill { flex: var(--h, 1) 1 0; }
+  .panel.fill { flex: calc(var(--h, 1) * 100) 1 0; }
+  .panel.hfix { flex: none; height: calc(var(--vh) * 1vh / var(--z)); }  /* % de l'écran, quel que soit le zoom */
   .panel.chatp { min-height: 300px; }
+  .panel.hcus, .col:has(> .hfix) > .panel { min-height: 120px; }  /* hauteurs réglées à la main : le chat peut être plus petit */
   .ph { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 14px; border-bottom: 1px solid var(--line); min-height: 46px; flex: none; }
   .ph .pt { font-weight: 650; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ptabs { display: flex; gap: 4px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
@@ -175,6 +178,7 @@
   .ptabs button.sel { color: var(--text); background: var(--sel); border-color: var(--line2); }
   .pb { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
   .pb.chatb { padding: 0; position: relative; min-height: 250px; }
+  .panel.hcus > .pb.chatb, .col:has(> .hfix) > .panel > .pb.chatb { min-height: 0; }  /* sinon la ligne pour écrire est coupée */
 
   /* ---- Mode édition ---- */
   #editBar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 12px 8px; padding: 8px 10px 8px 14px; border-radius: 12px;
@@ -637,6 +641,9 @@
   .colgrip { position: absolute; top: 0; bottom: 0; right: -12px; width: 12px; cursor: col-resize; z-index: 3; touch-action: none; display: grid; place-items: center; }
   .colgrip::after { content: ""; width: 4px; height: 56px; border-radius: 4px; background: var(--line2, var(--line)); }
   .colgrip:hover::after, .colgrip.on::after { background: var(--accent); height: 100%; }
+  .rowgrip { flex: none; height: 12px; margin: -12px 0; cursor: row-resize; z-index: 3; touch-action: none; display: grid; place-items: center; }
+  .rowgrip::after { content: ""; height: 4px; width: 56px; border-radius: 4px; background: var(--line2, var(--line)); }
+  .rowgrip:hover::after, .rowgrip.on::after { background: var(--accent); width: 100%; }
   /* ---- Assistant des réactions / messages automatiques ---- */
   .ckl { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
   .ckl label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; cursor: pointer;
@@ -734,7 +741,7 @@
     <button class="hbtn" id="editBtn" title="Modifier les boutons" aria-label="Modifier les boutons">✏️</button>
     <button class="hbtn" id="setBtn" title="Réglages : configuration et personnalisation" aria-label="Réglages">⚙️</button>
   </header>
-  <div id="editBar" class="hidden"><span>✏️ <b>Mode édition</b> : glisse un bouton pour le déplacer (appui long sur téléphone), lâche-le sur un onglet pour le changer de page, touche-le pour le modifier, ou « ＋ » pour en ajouter.<b> Largeur</b> : tire la poignée ⟷ d'un curseur ou d'un bouton (deux curseurs de 2 cases = côte à côte).<span class="deskonly"> Fenêtres : ⠿ pour les déplacer (sur le côté d'une colonne = nouvelle colonne), tire le bord entre deux colonnes pour leur largeur.</span></span><button class="sb" id="editTpl">📄 Page toute prête</button><button class="sb primary" id="editDone">Terminé</button></div>
+  <div id="editBar" class="hidden"><span>✏️ <b>Mode édition</b> : glisse un bouton pour le déplacer (appui long sur téléphone), lâche-le sur un onglet pour le changer de page, touche-le pour le modifier, ou « ＋ » pour en ajouter.<b> Largeur</b> : tire la poignée ⟷ d'un curseur ou d'un bouton (deux curseurs de 2 cases = côte à côte).<span class="deskonly"> Fenêtres : ⠿ pour les déplacer (sur le côté d'une colonne = nouvelle colonne), tire le bord entre deux colonnes pour leur largeur, le bas d'une fenêtre pour sa hauteur.</span></span><button class="sb" id="editTpl">📄 Page toute prête</button><button class="sb primary" id="editDone">Terminé</button></div>
   <div id="alert" class="hidden" role="alert"><span id="alertT"></span><button id="alertX">OK</button></div>
   <main id="work"></main>
   <div id="dc" class="hidden"><a id="dcGo" target="_blank" rel="noopener noreferrer" title="Besoin d'aide ? Ouvre le Discord"></a><button type="button" id="dcX" aria-label="Fermer le raccourci Assistance Discord" title="Fermer">✕</button></div>
@@ -1071,7 +1078,7 @@
         const c = el("div", "col");
         c.dataset.ci = ci;
         c.style.setProperty("--w", clamp(+col.w || 1, .1, 4));
-        (col.panels || []).forEach((p, pi) => c.appendChild(makePanel(p, ci, pi)));
+        (col.panels || []).forEach((p, pi) => { c.appendChild(makePanel(p, ci, pi)); const g = editing && rowGrip(col, ci, pi, c); if (g) c.appendChild(g); });
         if (editing) {  // mode édition : ajouter une fenêtre, régler la largeur en tirant le bord
           const add = el("button", "padd", "＋ Fenêtre");
           add.title = "Ajoute une fenêtre (page de boutons, onglets ou chat) dans cette colonne";
@@ -1135,6 +1142,26 @@
     paintState();
   }
 
+  // Taille auto : un bouton n'est jamais plus large que le nombre de cases qui tiennent vraiment. Sinon le navigateur ajoute
+  // des colonnes en trop, minuscules. On compte SANS les largeurs demandées (elles fausseraient le compte).
+  function fitSpans(grid) {
+    if (!grid.isConnected) return GRO.unobserve(grid);
+    if (!grid.clientWidth) return;
+    grid.classList.add("mes");
+    const n = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+    grid.classList.remove("mes");
+    if (grid._n === n) return;
+    grid._n = n;
+    grid.querySelectorAll("[data-w]").forEach((e) => {
+      if (e.classList.contains("resizing")) return;  // en train d'être élargi à la souris
+      const w = +e.dataset.w, s = w > 0 ? Math.min(w, n) : 0;
+      e.style.gridColumn = s ? `span ${s}` : "1 / -1";
+      if (!e.classList.contains("btn")) return;
+      e.style.setProperty("--sp", s || n);
+      if (s) e.style.aspectRatio = s > 1 ? `${s} / 1` : "";
+    });
+  }
+  const GRO = new ResizeObserver((l) => l.forEach((x) => fitSpans(x.target)));
   function pageGrid(p, cols) {
     const grid = el("div", "grid");
     const fixed = cols > 0;
@@ -1183,10 +1210,7 @@
       buttons.forEach((b) => { const w = span(b) || cols; if (pos + w > cols) pos = 0; pos = (pos + w) % cols; });
       for (let k = 0; k < (cols - pos) % cols; k++) grid.appendChild(el("div", "btn empty"));
     }
-    if (!fixed) requestAnimationFrame(() => {  // taille auto : jamais plus large que le nombre de colonnes réel
-      const n = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
-      grid.querySelectorAll("[data-w]").forEach((e) => { const w = +e.dataset.w; if (w > n || (!w && e.classList.contains("btn"))) { e.style.gridColumn = w ? `span ${n}` : "1 / -1"; if (e.classList.contains("btn")) { e.style.setProperty("--sp", n); if (w) e.style.aspectRatio = `${n} / 1`; } } });
-    });
+    if (!fixed) GRO.observe(grid);  // taille auto : largeurs revues dès que la place change
     return grid;
   }
 
@@ -1257,17 +1281,17 @@
     if (!$("settings").classList.contains("hidden")) buildPanels();
   }
   function panelBar(p, ci, pi) {
-    const pages = config.pages, kind = p.t === "page" ? "page:" + (p.page | 0) : p.t, h = p.h == null ? (p.t === "chat" ? 1 : 0) : +p.h;
+    const pages = config.pages, kind = p.t === "page" ? "page:" + (p.page | 0) : p.t;
     const bar = el("div", "pbar");
     bar.innerHTML = `<button class="pgrip" title="Glisse pour déplacer cette fenêtre (dans une autre colonne, au-dessus, en dessous, ou sur le côté pour créer une colonne)" aria-label="Déplacer la fenêtre">⠿</button>
       <select data-f="t" title="Ce qu'affiche la fenêtre">${opt("tabs", "📑 Onglets (toutes les pages)", kind === "tabs")}${pages.map((pg, i) => opt("page:" + i, "📄 " + pg.name, kind === "page:" + i)).join("")}${opt("chat", "💬 Chat Twitch", kind === "chat")}${opt("yt", "▶ Chat YouTube", kind === "yt")}${opt("tt", "🎵 Chat TikTok", kind === "tt")}</select>
-      <select data-f="h" title="Hauteur de la fenêtre">${[[0, "↕ Selon le contenu"], [1, "↕ Remplir"], [2, "↕ Remplir ×2"], [3, "↕ Remplir ×3"]].map(([v, t]) => opt(v, t, h === v)).join("")}</select>
+      <select data-f="h" title="Hauteur de la fenêtre">${hOpts(p, [[0, "↕ Selon le contenu"], [1, "↕ Remplir"], [2, "↕ Remplir ×2"], [3, "↕ Remplir ×3"]], "↕ Sur mesure")}</select>
       ${p.t === "chat" || p.t === "yt" || p.t === "tt" ? "" : `<select data-f="cols" title="Boutons par ligne">${opt(0, "▦ Taille auto", !(p.cols > 0))}${[2, 3, 4, 5, 6, 7, 8].map((c) => opt(c, `▦ ${c} par ligne`, p.cols === c)).join("")}</select>`}
       <button class="pdel" title="Retirer cette fenêtre" aria-label="Retirer la fenêtre">✕</button>`;
     bar.addEventListener("change", (e) => {
       const f = e.target.dataset.f, v = e.target.value;
       if (f === "t") { if (v.startsWith("page:")) { p.t = "page"; p.page = +v.slice(5); } else p.t = v; }
-      else if (f === "h") p.h = +v;
+      else if (f === "h") setPanH(p, v);
       else if (f === "cols") p.cols = +v;
       layoutChanged();
     });
@@ -1348,10 +1372,67 @@
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   }
 
+  // Hauteur d'une fenêtre : vh = réglée à la souris (% de la hauteur de l'écran), sinon h = 0 selon le contenu, > 0 part de la place libre
+  const panH = (p) => (p.vh > 0 ? 0 : p.h == null ? (p.t === "chat" ? 1 : 0) : +p.h || 0);
+  const customH = (p) => p.vh > 0 || panH(p) % 1 !== 0;
+  const setPanH = (p, v) => { if (v === "x") return; delete p.vh; p.h = +v; };
+  const hOpts = (p, list, label) => list.map(([v, t]) => opt(v, t, !customH(p) && panH(p) === v)).join("") + (customH(p) ? opt("x", label, true) : "");
+  function styleH(box, p) {
+    const h = panH(p);
+    box.classList.toggle("fill", h > 0); box.classList.toggle("hfix", p.vh > 0); box.classList.toggle("hcus", customH(p));
+    box.style.setProperty("--h", h || 1); box.style.setProperty("--vh", p.vh > 0 ? p.vh : 0);
+  }
+  // Poignée sous une fenêtre : seules les deux fenêtres qu'elle sépare changent (la dernière : elle seule)
+  function rowResize(e, ci, pi, colEl, grip) {
+    if (e.button > 0) return;
+    e.preventDefault();
+    const ps = L.columns[ci].panels, els = [...colEl.children].filter((x) => x.classList.contains("panel")), A = ps[pi], B = ps[pi + 1], top = colEl.getBoundingClientRect().top, z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z")) || 1;
+    const px = els.map((x) => x.getBoundingClientRect().height), fill = ps.map((p) => panH(p) > 0), sum = ps.reduce((s, p) => s + panH(p), 0), many = fill.filter(Boolean).length > 1;
+    try { grip.setPointerCapture(e.pointerId); } catch {}
+    grip.classList.add("on"); document.body.classList.add("dragmode");
+    const MIN = 150 * z, vh = (v) => Math.round(v / innerHeight * 10000) / 100;
+    let moved = false;
+    const move = (ev) => {
+      const d = ev.clientY - e.clientY + top - colEl.getBoundingClientRect().top;  // la page peut défiler entre-temps
+      if (!moved && Math.abs(d) < 3) return;
+      moved = true;
+      const now = px.slice(), both = B ? px[pi] + px[pi + 1] : 0, low = Math.min(MIN, px[pi]);
+      if (B && fill[pi]) {  // celle du dessus remplit : celle du dessous prend ou rend la place
+        now[pi] = clamp(px[pi] + d, Math.min(low, both / 2), Math.max(both / 2, both - MIN)); now[pi + 1] = both - now[pi];
+        if (!fill[pi + 1]) B.vh = vh(now[pi + 1]);
+      } else {
+        now[pi] = clamp(px[pi] + d, low, innerHeight * 3); A.vh = vh(now[pi]);
+        if (B && fill[pi + 1]) now[pi + 1] = Math.max(120 * z, both - now[pi]);
+      }
+      if (many) {  // parts de chacune d'après sa hauteur à l'écran : les autres fenêtres ne bougent pas
+        const tot = now.reduce((s, v, i) => s + (fill[i] ? v : 0), 0);
+        ps.forEach((p, i) => { if (fill[i] && !(p.vh > 0)) p.h = Math.max(.05, Math.round(sum * now[i] / tot * 100) / 100); });
+      }
+      els.forEach((x, i) => styleH(x, ps[i]));
+    };
+    const up = () => {
+      removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+      grip.classList.remove("on"); document.body.classList.remove("dragmode"); if (moved) layoutChanged();
+    };
+    addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+  }
+  function rowGrip(col, ci, pi, colEl) {
+    const ps = col.panels, A = ps[pi], B = ps[pi + 1];
+    if (!B && ps.some((p, i) => i !== pi && panH(p) > 0)) return null;  // une autre remplit déjà la colonne : le bas ne bouge pas
+    const g = el("div", "rowgrip");
+    g.title = "Glisse pour changer la hauteur (double-clic : hauteur automatique)";
+    g.ondblclick = () => {
+      delete A.vh; if (B) delete B.vh;
+      if (B && panH(A) > 0 && panH(B) > 0) { const s = panH(A) + panH(B); A.h = B.h = s % 2 ? 1 : s / 2; }
+      layoutChanged();
+    };
+    g.addEventListener("pointerdown", (e) => rowResize(e, ci, pi, colEl, g));
+    return g;
+  }
+
   function makePanel(p, ci, pi) {
     const box = el("section", "panel");
-    const h = p.h == null ? (p.t === "chat" ? 1 : 0) : +p.h;
-    if (h > 0) { box.classList.add("fill"); box.style.setProperty("--h", h); }
+    styleH(box, p);
     const head = el("div", "ph"), body = el("div", "pb");
     box.append(head, body);
     box.dataset.ci = ci; box.dataset.pi = pi;
@@ -6273,7 +6354,6 @@
 
       col.panels.forEach((p, pi) => {
         const kind = p.t === "page" ? "page:" + (p.page | 0) : p.t;
-        const h = p.h == null ? (p.t === "chat" ? 1 : 0) : +p.h;
         const row = el("div", "pl");
         row.innerHTML = `
           <div class="pl-top"><b>Panneau ${pi + 1}</b>
@@ -6284,7 +6364,7 @@
             <button class="sb" data-a="del" title="Supprimer le panneau">✕</button></div>
           <div class="pl-f">
             <select data-f="t" aria-label="Contenu">${opt("tabs", "📑 Onglets (toutes les pages)", kind === "tabs")}${pages.map((pg, i) => opt("page:" + i, "📄 " + pg.name, kind === "page:" + i)).join("")}${opt("chat", "💬 Chat Twitch", kind === "chat")}${opt("yt", "▶ Chat YouTube", kind === "yt")}${opt("tt", "🎵 Chat TikTok", kind === "tt")}</select>
-            <select data-f="h" aria-label="Hauteur">${HEIGHTS.map(([v, t]) => opt(v, t, h === v)).join("")}</select>
+            <select data-f="h" aria-label="Hauteur">${hOpts(p, HEIGHTS, "Hauteur : sur mesure")}</select>
             ${p.t === "chat"
               ? `<input class="txt" data-f="ch" spellcheck="false" autocomplete="off" placeholder="chaîne (défaut : ${esc(L.channel || config?.twitch || "aucune")})" value="${esc(p.ch || "")}">`
               : `<select data-f="cols" aria-label="Colonnes de boutons">${opt(0, "Boutons : taille auto", !(p.cols > 0))}${[2, 3, 4, 5, 6, 7, 8].map((c) => opt(c, c + " boutons par ligne", p.cols === c)).join("")}</select>`}
@@ -6292,7 +6372,7 @@
         row.addEventListener("change", (e) => {
           const f = e.target.dataset.f, v = e.target.value;
           if (f === "t") { if (v.startsWith("page:")) { p.t = "page"; p.page = +v.slice(5); } else p.t = v; }
-          else if (f === "h") p.h = +v;
+          else if (f === "h") setPanH(p, v);
           else if (f === "cols") p.cols = +v;
           else if (f === "ch") {
             const c = cleanChan(v);

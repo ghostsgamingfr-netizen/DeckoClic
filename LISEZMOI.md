@@ -213,7 +213,8 @@ Bouton **✏️** en haut à droite → mode édition :
 - **Fenêtres (ordinateur)** : en mode ✏️, chaque fenêtre a une barre : **⠿** pour la glisser dans une autre colonne,
   au-dessus ou en dessous d'une autre (lâchée sur le côté d'une colonne = nouvelle colonne), le choix de ce qu'elle
   affiche (onglets, une page, chat Twitch / YouTube), sa hauteur, les boutons par ligne et ✕ pour la retirer.
-  Tire le **bord entre deux colonnes** pour régler leur largeur (double-clic : même largeur) ; « ＋ Fenêtre » et « ＋ Colonne » pour en ajouter.
+  Tire le **bord entre deux colonnes** pour régler leur largeur (double-clic : même largeur), et le **bas d'une fenêtre**
+  pour régler sa hauteur (double-clic : hauteur automatique) ; « ＋ Fenêtre » et « ＋ Colonne » pour en ajouter.
 - **Icônes** : tape un mot (micro, feu, pause, pizza, cœur…) dans la recherche au-dessus des icônes.
 - **📄 Page toute prête** (barre du mode édition, ou ⚙️ › Pages) : crée une page entière remplie avec ce qui est trouvé
   dans OBS et tes appareils : Débutant (live, enregistrement, clip, micro, son du PC, scènes), Mes scènes, Table de
