@@ -149,6 +149,31 @@
   .sl.off .sl-ic { filter: saturate(.2) brightness(.55); }
   .sl.err { animation: shake .35s; }
 
+  /* Boutons et curseurs réduits pour que tout tienne dans la fenêtre : fitAll(). --u = plus petit côté d'une case */
+  .pb.fitp { overflow: hidden; }
+  .grid.fit > .btn { border-radius: min(var(--br), calc(var(--u) * .2)); aspect-ratio: auto !important; min-height: 0 !important; height: var(--rh); padding: clamp(2px, calc(var(--u) * .055), 6px); gap: clamp(1px, calc(var(--u) * .05), 6px); }
+  .grid.fit > .btn[data-w="0"] { height: var(--fh); --u: var(--fh); }
+  body .grid.fit > .btn .ic { font-size: clamp(12px, calc(var(--u) * .36 * var(--ics)), 120px); }
+  body .grid.fit > .btn .lb { font-size: clamp(10px, calc(var(--u) * .14 * var(--lbs)), 34px); line-height: 1.25; -webkit-line-clamp: var(--lc, 2); }
+  body.noic .grid.fit > .btn .lb { font-size: clamp(10px, calc(var(--u) * .19 * var(--lbs)), 44px); }
+  body.nolbl .grid.fit > .btn .ic { font-size: clamp(14px, calc(var(--u) * .48 * var(--ics)), 140px); }
+  .grid.fit.flat > .btn, .grid.fit > .btn[data-w="0"] { flex-direction: row; gap: 8px; }
+  body .grid.fit.flat > .btn .lb, body .grid.fit > .btn[data-w="0"] .lb { font-size: clamp(10px, calc(var(--u) * .2 * var(--lbs)), 34px); min-width: 0; }
+  .grid.fit .bval { font-size: clamp(9px, calc(var(--u) * .13), 14px); padding: 2px 5px; top: 3px; right: 3px; }
+  body.editing .grid.fit > .btn[data-i]::after { font-size: clamp(8px, calc(var(--u) * .12), 13px); top: 2px; right: 4px; }
+  .grid.fit > * > .wgrip { width: clamp(9px, calc(var(--u) * .17), 22px); height: min(46px, 60%); font-size: clamp(7px, calc(var(--u) * .13), 13px); border-radius: 5px; }
+  .grid.fit > .sl { border-radius: min(var(--br), calc(var(--sh) * .24)); --th: clamp(14px, calc(var(--sh) * .35), 28px); --tk: clamp(5px, calc(var(--sh) * .13), 10px); min-height: var(--sh); overflow: hidden;
+    padding-top: clamp(1px, calc(var(--sh) * .17 - 3.4px), 10px); padding-bottom: clamp(1px, calc(var(--sh) * .17 - 3.4px), 10px); }
+  .grid.fit > .sl .sl-ic { width: clamp(24px, calc(var(--sh) * .68), 54px); height: clamp(24px, calc(var(--sh) * .68), 54px); font-size: clamp(13px, calc(var(--sh) * .33), 26px); }
+  .grid.fit > .sl.sm .sl-ic { max-width: 40px; max-height: 40px; } .grid.fit > .sl .sl-col { width: clamp(16px, calc(var(--sh) * .38), 30px); height: clamp(16px, calc(var(--sh) * .38), 30px); }
+  .grid.fit > .sl .sl-body { gap: clamp(0px, calc(var(--sh) * .15 - 6px), 6px); }
+  .grid.fit > .sl .sl-top { font-size: clamp(10px, calc(var(--sh) * .165), 13px); line-height: 1.2; }
+  .grid.fit > .sl input[type=range] { height: clamp(16px, calc(var(--sh) * .43), 34px); }
+  .grid.fit > .sl input[type=range]::-webkit-slider-runnable-track { height: var(--tk); }
+  .grid.fit > .sl input[type=range]::-moz-range-track, .grid.fit > .sl input[type=range]::-moz-range-progress { height: var(--tk); }
+  .grid.fit > .sl input[type=range]::-webkit-slider-thumb { width: var(--th); height: var(--th); margin-top: calc((var(--tk) - var(--th)) / 2); }
+  .grid.fit > .sl input[type=range]::-moz-range-thumb { width: var(--th); height: var(--th); }
+
   /* ---- Onglets du mode téléphone ---- */
   nav { display: flex; gap: 6px; padding: 8px 12px 12px; flex: none; }
   .tabsc { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } .tabsc::-webkit-scrollbar { display: none; }
@@ -974,6 +999,7 @@
     r.setProperty("--bs", L.bs + "px");
     r.setProperty("--cf", L.chatFont + "px");
     applyTheme();
+    fitSoon();
   }
   applyLook();
 
@@ -1071,6 +1097,7 @@
     const scrolls = [...work.querySelectorAll(".pb")].map((e) => e.scrollTop);
     const mainScroll = work.scrollTop, splitScroll = work.querySelector(".split-top")?.scrollTop || 0;
     work.innerHTML = ""; tabs.innerHTML = "";
+    FRO.disconnect(); if (desk) FRO.observe(work);
 
     if (desk) {
       if (!Array.isArray(L.columns) || !L.columns.length) L.columns = PRESETS.tabsChat();
@@ -1390,19 +1417,20 @@
     const px = els.map((x) => x.getBoundingClientRect().height), fill = ps.map((p) => panH(p) > 0), sum = ps.reduce((s, p) => s + panH(p), 0), many = fill.filter(Boolean).length > 1;
     try { grip.setPointerCapture(e.pointerId); } catch {}
     grip.classList.add("on"); document.body.classList.add("dragmode");
-    const MIN = 150 * z, vh = (v) => Math.round(v / innerHeight * 10000) / 100;
+    const minOf = (i) => Math.max(120, parseFloat(els[i].style.minHeight) || 0) * z;  // en dessous, des boutons seraient cachés
+    const vh = (v) => Math.round(v / innerHeight * 10000) / 100;
     let moved = false;
     const move = (ev) => {
       const d = ev.clientY - e.clientY + top - colEl.getBoundingClientRect().top;  // la page peut défiler entre-temps
       if (!moved && Math.abs(d) < 3) return;
       moved = true;
-      const now = px.slice(), both = B ? px[pi] + px[pi + 1] : 0, low = Math.min(MIN, px[pi]);
+      const now = px.slice(), both = B ? px[pi] + px[pi + 1] : 0, low = Math.min(minOf(pi), px[pi]);
       if (B && fill[pi]) {  // celle du dessus remplit : celle du dessous prend ou rend la place
-        now[pi] = clamp(px[pi] + d, Math.min(low, both / 2), Math.max(both / 2, both - MIN)); now[pi + 1] = both - now[pi];
+        now[pi] = clamp(px[pi] + d, low, Math.max(low, both - Math.min(minOf(pi + 1), px[pi + 1]))); now[pi + 1] = both - now[pi];
         if (!fill[pi + 1]) B.vh = vh(now[pi + 1]);
       } else {
         now[pi] = clamp(px[pi] + d, low, innerHeight * 3); A.vh = vh(now[pi]);
-        if (B && fill[pi + 1]) now[pi + 1] = Math.max(120 * z, both - now[pi]);
+        if (B && fill[pi + 1]) now[pi + 1] = Math.max(minOf(pi + 1), both - now[pi]);
       }
       if (many) {  // parts de chacune d'après sa hauteur à l'écran : les autres fenêtres ne bougent pas
         const tot = now.reduce((s, v, i) => s + (fill[i] ? v : 0), 0);
@@ -1428,6 +1456,95 @@
     };
     g.addEventListener("pointerdown", (e) => rowResize(e, ci, pi, colEl, g));
     return g;
+  }
+
+  // ---- Tout visible (ordinateur) : boutons et curseurs rétrécissent pour tenir dans leur fenêtre, qui n'a donc jamais de barre de défilement.
+  // On garde la plus grande taille qui tient : cases plus basses, ou plus de cases par ligne si les boutons sont en « Taille auto ».
+  const TILE = 40, SLID = 38;  // hauteurs minimales (bouton, curseur) : en dessous, c'est la fenêtre qui refuse de rétrécir
+  const FRO = new ResizeObserver(() => fitAll());
+  function fitSoon() { requestAnimationFrame(fitAll); }
+  function gridRows(items, n) {  // nombre de lignes : b = avec des boutons, f = un bouton sur toute la ligne, s = curseurs seulement
+    const r = { b: 0, f: 0, s: 0 };
+    let pos = 0, k = "";
+    items.forEach(({ w, sl }) => {
+      const s = w > 0 ? Math.min(w, n) : n, t = sl ? "s" : w > 0 ? "b" : "f";
+      if (pos + s > n) { r[k]++; pos = 0; k = ""; }
+      pos += s;
+      k = k === "b" || t === "b" ? "b" : k === "f" || t === "f" ? "f" : "s";
+    });
+    if (k) r[k]++;
+    return r;
+  }
+  function gridDim(G, n, t) {  // tailles pour n cases par ligne et un facteur t (1 = taille normale)
+    const r = G.rows[n] = G.rows[n] || gridRows(G.items, n), g = Math.max(Math.min(4, G.gap), G.gap * t), cw = (G.W - g * (n - 1)) / n;
+    const rh = Math.max(Math.min(TILE, cw), Math.min(cw, t * G.cw)), fh = Math.max(TILE, t * 84), sh = Math.max(SLID, t * 79);
+    return { n, g, cw, rh, fh, sh, h: r.b * rh + r.f * fh + r.s * sh + g * (r.b + r.f + r.s - 1), score: r.b ? rh : r.f ? fh : sh };
+  }
+  function clearFit(grid) {
+    if (!grid.classList.contains("fit")) return;
+    grid.classList.remove("fit", "flat");
+    ["--rh", "--fh", "--sh", "--u", "--lc", "gap", "grid-template-columns"].forEach((k) => grid.style.removeProperty(k));
+    fitSpans(grid);
+  }
+  function measureGrid(grid) {  // taille normale de la page de boutons, et la plus petite possible
+    const key = [grid.clientWidth, L.bs, getComputedStyle(grid).getPropertyValue("--gap"), grid.children.length].join("|");
+    if (grid._G?.key === key) return grid._G;
+    clearFit(grid); fitSpans(grid);
+    const cs = getComputedStyle(grid), n = cs.gridTemplateColumns.split(" ").filter(Boolean).length || 1, gap = parseFloat(cs.columnGap) || 0, W = grid.clientWidth;
+    const G = { key, W, gap, n, cw: (W - gap * (n - 1)) / n, h: grid.offsetHeight, rows: {}, auto: grid.classList.contains("auto"),
+      items: [...grid.children].map((e) => ({ w: e.dataset.w == null ? 1 : +e.dataset.w, sl: e.classList.contains("sl") })) };
+    G.max = G.auto ? Math.max(n, Math.min(Math.floor((W + 4) / (TILE + 4)), G.items.reduce((s, x) => s + (x.w || 1), 0))) : n;
+    G.min = Infinity;
+    for (let k = n; k <= G.max; k++) G.min = Math.min(G.min, gridDim(G, k, .1).h);
+    G.min = Math.min(G.h, Math.ceil(G.min) + 1);
+    return grid._G = G;
+  }
+  function fitGrid(grid, G, H) {
+    if (G.h <= H + 1) return clearFit(grid);
+    let best = null;
+    for (let n = G.n; n <= G.max; n++) for (let t = 1; t >= .1; t -= .005) {
+      const d = gridDim(G, n, t);
+      if (d.h > H) continue;
+      if (!best || d.score > best.score * 1.08) best = d;  // plus de cases par ligne : seulement si on y gagne vraiment
+      break;
+    }
+    best = best || gridDim(G, G.max, .1);
+    const px = (v) => Math.floor(v * 10) / 10 + "px";
+    grid.classList.add("fit");
+    grid.classList.toggle("flat", best.cw / best.rh >= 1.7);
+    Object.entries({ "--rh": px(best.rh), "--fh": px(best.fh), "--sh": px(best.sh), "--u": px(Math.min(best.cw, best.rh)), "--lc": Math.min(best.cw, best.rh) < 58 ? 1 : 2, gap: px(best.g) }).forEach(([k, v]) => grid.style.setProperty(k, v));
+    if (G.auto) grid.style.gridTemplateColumns = `repeat(${best.n}, minmax(0, 1fr))`;
+    fitSpans(grid);
+  }
+  function fitAll() {
+    if (!desk) return;
+    const work = $("work"), cols = [...work.children].filter((c) => c.classList.contains("col")), on = L.fit !== false;
+    const cs = getComputedStyle(work), room = work.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const oneRow = cols.every((c) => c.offsetTop === cols[0].offsetTop);
+    cols.forEach((col) => {
+      const all = [...col.children].filter((e) => e.classList.contains("panel")).map((box) => {
+        const pb = box.querySelector(":scope > .pb"), grid = pb.querySelector(":scope > .grid"), x = { box, pb, free: !box.classList.contains("fill") && !box.classList.contains("hfix") };
+        if (!grid || !grid.querySelector(":scope > [data-i]") || !grid.clientWidth) return x;
+        pb.classList.toggle("fitp", on);
+        if (!on) { clearFit(grid); box.style.minHeight = ""; return x; }
+        const c = getComputedStyle(pb);
+        x.pad = parseFloat(c.paddingTop) + parseFloat(c.paddingBottom);
+        x.G = measureGrid(grid); x.grid = grid;
+        x.bars = box.offsetHeight - pb.clientHeight + x.pad;  // titre, barre d'édition, marges
+        box.style.minHeight = Math.max(120, Math.ceil(x.bars + x.G.min)) + "px";
+        return x;
+      });
+      if (!on) return;
+      // « Selon le contenu » : taille normale, sauf si la colonne dépasse de l'écran (en mode édition, la page défile)
+      const free = all.filter((x) => x.G && x.free);
+      let k = 1;
+      if (free.length && oneRow && !editing) {
+        const gap = parseFloat(getComputedStyle(col).rowGap) || 0, nat = free.reduce((s, x) => s + x.G.h, 0), min = free.reduce((s, x) => s + x.G.min, 0);
+        const used = all.reduce((s, x) => s + (free.includes(x) ? x.bars : x.box.classList.contains("fill") ? parseFloat(getComputedStyle(x.box).minHeight) || 0 : x.box.offsetHeight), gap * (all.length - 1));
+        if (nat > room - used) k = nat > min ? clamp((room - used - min) / (nat - min), 0, 1) : 0;
+      }
+      all.forEach((x) => { if (x.G) fitGrid(x.grid, x.G, x.free ? x.G.min + (x.G.h - x.G.min) * k : x.pb.clientHeight - x.pad); });
+    });
   }
 
   function makePanel(p, ci, pi) {
@@ -1469,6 +1586,7 @@
       head.appendChild(el("span", "pt", config.pages[p.page]?.name || "Page"));
     }
     body.appendChild(pageGrid(p.page, p.cols | 0));
+    FRO.observe(body);
     return box;
   }
 
@@ -2739,7 +2857,7 @@
     loy: ["fidelite presence habitue viewer nombre live venue assiduite", ["Compte à combien de tes lives chaque viewer est venu.", "Il écrit !fidelite dans le chat pour le savoir.", "Une seule venue comptée par live."]],
     look: ["theme couleur fond noir clair sombre style bouton arrondi image titre icone", ["Change les couleurs, le fond et la forme des boutons.", "Pars d'un thème tout prêt, puis ajuste.", "Visible seulement par toi, pas par tes viewers."]],
     font: ["police ecriture lettre typo ttf otf font", ["Importe tes polices d'écriture.", "Elles servent partout : boutons, alertes, objectifs, chat à l'écran."]],
-    disp: ["zoom taille grand petit plein ecran telephone ordinateur disposition glisser swipe verrou verrouiller cadenas appui accidentel options avance simple", ["Agrandis ou réduis l'affichage, passe en plein écran.", "La disposition téléphone / ordinateur se choisit pour chaque appareil."]],
+    disp: ["zoom taille visible defilement scroll reduire boutons grand petit plein ecran telephone ordinateur disposition glisser swipe verrou verrouiller cadenas appui accidentel options avance simple", ["Agrandis ou réduis l'affichage, passe en plein écran.", "La disposition téléphone / ordinateur se choisit pour chaque appareil."]],
     pages: ["page onglet bouton ajouter renommer supprimer modele grille colonne pack pret debutant", ["Range tes boutons sur plusieurs pages.", "« Page toute prête » en crée une déjà remplie.", "Les boutons eux-mêmes se modifient avec ✏️."]],
     cols: ["colonne panneau fenetre ordinateur disposition largeur", ["Sur ordinateur, choisis ce qui s'affiche côte à côte.", "Tu peux aussi le faire à la souris avec ✏️."]],
     conn: ["obs streamlabs adresse ip port mot de passe websocket connecter logiciel serveur", ["Relie le programme à ton logiciel de stream, même s'il est sur un autre PC.", "Le port et le mot de passe sont dans OBS : Outils › Paramètres du serveur WebSocket."]],
@@ -2943,6 +3061,7 @@
           ${fsSupported ? `<div class="srow"><label>Plein écran (masque le navigateur)</label><button class="sb" id="sFs">Activer</button></div>` : ""}
           <div class="srow"><label for="sBs">Taille des boutons (colonnes « Auto »)</label><span class="v" id="bsVal">${L.bs} px</span></div>
           <input type="range" id="sBs" min="70" max="260" step="5" value="${L.bs}">
+          <label class="chk"><input type="checkbox" id="sFit"${L.fit !== false ? " checked" : ""}> Sur ordinateur, réduire les boutons pour que tout reste visible</label>
           <p class="hint">Clavier : <b>+</b> / <b>−</b> pour zoomer, <b>0</b> pour revenir à 100 %, <b>F</b> pour le plein écran.</p>
           <label class="chk"><input type="checkbox" id="sAdv"${store.get("sd_adv") === "1" ? " checked" : ""}> Toujours déplier « Plus d'options » dans les fenêtres de réglage</label>
           <h3>📱 Sur téléphone</h3>
@@ -3027,6 +3146,7 @@
     $("zReset").onclick = () => setZoom(1);
     $("sZoom").onchange = (e) => setZoom(+e.target.value / 100);
     if ($("sFs")) $("sFs").onclick = toggleFs;
+    $("sFit").onchange = (e) => { L.fit = e.target.checked; saveL(); render(); };
     $("sBs").oninput = (e) => { L.bs = +e.target.value; $("bsVal").textContent = L.bs + " px"; applyLook(); saveL(); };
     $("sCf").oninput = (e) => { L.chatFont = +e.target.value; $("cfVal").textContent = L.chatFont + " px"; applyLook(); saveL(); };
     $("sTime").onchange = (e) => { L.chatTime = e.target.checked; saveL(); };
