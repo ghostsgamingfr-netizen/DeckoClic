@@ -69,6 +69,7 @@ import fidelite  # noqa: E402
 import mode_test  # noqa: E402
 import eventsub  # noqa: E402
 import objectifs  # noqa: E402
+import partage  # noqa: E402
 import voix  # noqa: E402
 import commandes  # noqa: E402
 import compteurs  # noqa: E402
@@ -1162,6 +1163,8 @@ def run_action(action, cfg):
         lamp_do(action)
     elif t == "alert":  # alerte à l'écran : la page d'OBS la récupère et l'affiche
         ALERTS.push({**action, "text": COUNT.fill(action.get("text") or "")})
+    elif t == "todo":
+        raise ValueError("ce bouton vient d'une page partagée et il est encore à régler : choisis ce qu'il fait avec ✏️")
     elif t == "alert_replay":  # rejoue la dernière alerte (OBS l'a ratée, source rechargée…)
         ALERTS.replay()
     elif t == "wheel":
@@ -1659,6 +1662,8 @@ def clean_action(a, local, old=None):
         return ALERTS.clean(a, SOUNDS.path)
     if t == "alert_replay":
         return {"type": "alert_replay"}
+    if t == "todo":  # bouton d'une page partagée, encore à régler
+        return partage.clean_todo(a)
     if t == "wheel":
         return roues.clean_action(a)
     if t == "giveaway":
@@ -2163,12 +2168,229 @@ def install_pack(req, local):
     return UNDO.put("Pack installé", undo, 600)
 
 
+# ---- Partager une page de boutons (partage.py) ----
+SHARED = {}  # page reçue et vérifiée, en attente de confirmation : {numéro: (page, fichiers)}
+
+
+def share_item(kind, iid):
+    """Compteur, objectif, roue ou minuteur joint à une page partagée : ses réglages, sans ses valeurs du live."""
+    d = {"counter": COUNT, "goal": GOALS, "wheel": WHEELS, "countdown": CDOWN}[kind].get(iid)
+    if not d:
+        return None
+    d = copy.deepcopy(d)
+    d.update({"counter": {"value": 0}, "goal": {"count": 0}}.get(kind, {}))
+    for x in d.get("items") or []:
+        x.pop("out", None)
+    for x in d.get("alarms") or []:
+        if x.get("action"):
+            x["action"] = action_view(x["action"], False)
+    return d
+
+
+def share_refs(buttons, links=None):
+    return partage.Out(share_item, lambda: [(c["id"], c["name"]) for c in COUNT.list()], partage.timer_ids(buttons), links)
+
+
+def share_page(cfg, n):
+    """(page, ses boutons, empreinte : le fichier ne part que si la page est restée celle montrée à l'écran)."""
+    pages = cfg.get("pages") or []
+    if not isinstance(n, int) or not 0 <= n < len(pages):
+        raise ValueError("page introuvable, recharge la page")
+    return pages[n], pages[n].get("buttons") or [], hashlib.sha256(json.dumps(pages[n], sort_keys=True).encode()).hexdigest()[:16]
+
+
+def share_look(cfg, n):
+    """Ce qui partirait, bouton par bouton."""
+    page, raw, mark = share_page(cfg, n)
+    views, sizes = [edit_view(b, False) for b in raw], {}
+    rows = partage.rows(views, lambda: share_refs(raw))
+    for r, v in zip(rows, views):
+        r["hand"] = [x["hint"] for x in partage.button(v, share_refs(raw), partage.refuse)[1] if x["was"] == "hotkey"]  # refusés à l'arrivée
+        r["links"] = [{"url": u, "own": partage.personal_link(u)} for u in r["links"]]
+        for key, store in (("sounds", SOUNDS), ("images", ALERTS)):
+            for f in r[key]:
+                try:
+                    sizes[f"{key}/{f}"] = os.path.getsize(store.path(f))
+                except (ValueError, OSError):
+                    pass
+    return {"name": page.get("name") or f"Page {n + 1}", "mark": mark, "rows": rows, "sizes": sizes, "max": partage.MAX_ZIP}
+
+
+def share_make(cfg, req):
+    """Le fichier à envoyer, avec les seuls boutons et liens cochés."""
+    page, raw, mark = share_page(cfg, req.get("page"))
+    if req.get("mark") != mark:
+        raise ValueError("la page a changé entre-temps : rouvre la fenêtre de partage")
+    chosen = [raw[i] for i in sorted({i for i in req.get("buttons") or [] if isinstance(i, int) and 0 <= i < len(raw)})]
+    if not 1 <= len(chosen) <= partage.MAX_BUTTONS:
+        raise ValueError(f"choisis entre 1 et {partage.MAX_BUTTONS} boutons")
+    out = share_refs(chosen, {str(u) for u in req.get("links") or []})
+    btns, files = [partage.button(edit_view(b, False), out)[0] for b in chosen], []
+    out.quoted(btns)
+    if req.get("files") is not False:
+        for folder, kind, store in (("sons", "sound", SOUNDS), ("images", "image", ALERTS)):
+            for n in out.files[kind]:
+                try:
+                    with open(store.path(n), "rb") as f:
+                        files.append((f"{folder}/{n}", f.read()))
+                except ValueError:  # fichier disparu : le bouton sera à régler
+                    pass
+    if len(files) > partage.MAX_FILES or sum(len(x[1]) for x in files) > partage.MAX_ZIP - partage.MAX_JSON:
+        raise ValueError("trop de sons et d'images (80 Mo maximum) : décoche des boutons, ou partage la page sans les fichiers")
+    return partage.pack(_text(req.get("name"), 30) or _text(page.get("name"), 30) or "Page", _text(req.get("author"), 40), _text(req.get("note"), 300), btns, out, files)
+
+
+def share_file(files, added=None):
+    """Son ou image d'une page reçue → son nom sur ce PC (None : introuvable). added reçoit les fichiers copiés ; sans lui, simple aperçu."""
+    done = {}
+
+    def find(kind, name):
+        if (kind, name) not in done:
+            store, body = (SOUNDS, files["sons"].get(name)) if kind == "sound" else (ALERTS, files["images"].get(name))
+            try:
+                with open(store.path(name), "rb") as f:
+                    here = body is None or f.read() == body
+            except ValueError:
+                here = False
+            if not here and body is not None and added is not None:
+                name_here = store.add(name, body)
+                added.append((store, name_here))
+            else:
+                name_here = name if here or body is not None else None
+            done[(kind, name)] = name_here
+        return done[(kind, name)]
+    return find
+
+
+def share_check(data):
+    """Page reçue : vérifiée et décrite, rien n'est installé."""
+    page, files = partage.read(data)
+    rows = partage.rows(page["buttons"], lambda: partage.In(page, share_file(files)), partage.refuse)
+    items = [{"ref": f"@{letter}{n}", "kind": kind, "name": _text(x.get("name") or x.get("title"), 60), "cmd": _text(x.get("cmd"), 26).lstrip("!"),
+              "here": kind == "counter" and any(c["name"].casefold() == _text(x.get("name")).casefold() for c in COUNT.list()),
+              "says": [_text(m, 450) for m in ([x.get("chat"), x.get("cmd") and (x.get("cmd_msg") or x.get("msg"))] + [a.get("chat") for a in x["alarms"]]) if m],
+              "acts": [a["action"] for a in x["alarms"] if a.get("action")]}
+             for kind, letter in partage.STORES.items() for n, x in enumerate(page[partage.LISTS[kind]])
+             for x in [{**x, "alarms": partage.alarms(x["alarms"], partage.In(page, share_file(files)), partage.refuse) if isinstance(x.get("alarms"), list) else []}]]
+    sid = secrets.token_hex(8)
+    SHARED.clear()
+    SHARED[sid] = (page, files)
+    return {"id": sid, "name": page["name"], "author": page["author"], "note": page["note"], "rows": rows, "items": items, "lamps": page["lamps"],
+            "sizes": {f"{k}/{n}": len(b) for k, d in (("sounds", files["sons"]), ("images", files["images"])) for n, b in d.items()}}
+
+
+def share_alike(kind, d):
+    """Réglages comparables : la même roue importée deux fois n'est créée qu'une fois."""
+    d = {k: v for k, v in d.items() if k not in ("id", "count", "on", "cmd")}
+    for key, own in (("items", "out"), ("alarms", "id")):
+        if isinstance(d.get(key), list):
+            d[key] = [{k: v for k, v in x.items() if k != own} for x in d[key]]
+    return d
+
+
+def install_page(req):
+    """Ajoute la page reçue : toujours une NOUVELLE page, tout ou rien, annulable. Aucun programme ni commande possible (local=False)."""
+    page, files = SHARED.get(str(req.get("id"))) or (None, None)
+    if not page:
+        raise ValueError("choisis d'abord le fichier de la page")
+    chosen = [page["buttons"][i] for i in sorted({i for i in req.get("buttons") or [] if isinstance(i, int) and 0 <= i < len(page["buttons"])})]
+    if not chosen:
+        raise ValueError("choisis au moins un bouton")
+    name = _text(req.get("name"), 30) or page["name"]
+    made, added, notes, timers = [], [], [], []
+    taken = {n for c in COMMANDS.list() for n in [c["cmd"]] + c["aliases"]} | WHEELS.words() | CDOWN.words() | LOYAL.words() | COUNT.words() | {GIVE.cfg()["word"]}
+
+    def undo_made():
+        for store, iid in made:
+            if store.get(iid):
+                store.edit({"op": "delete", "id": iid})
+        for store, n in added:
+            try:
+                store.delete(n)
+            except (ValueError, OSError):  # en cours de lecture : il reste, sans gêner
+                pass
+
+    def lamp(target):
+        try:
+            return hue.clean_target(target)
+        except ValueError:
+            return None
+
+    def make(kind, d):
+        """Crée (ou retrouve) un élément joint. None = impossible : ses boutons seront à régler."""
+        what = _text(d.get("name") or d.get("title"), 60)
+        cmd = _text(d.get("cmd"), 26).lstrip("!").lower()
+        if cmd and cmd in taken:
+            d["cmd"] = ""
+        try:
+            if kind == "counter":
+                new = next((c for c in COUNT.list() if c["name"].casefold() == _text(d.get("name")).casefold()), None)  # déjà là : on s'en sert
+                if not new:
+                    new = COUNT.edit({"op": "create", "counter": {**d, "value": 0}}, taken)
+                    made.append((COUNT, new["id"]))
+                return new["id"]
+            if kind == "countdown":
+                d["alarms"] = partage.alarms(d["alarms"] if isinstance(d.get("alarms"), list) else [], refs, partage.refuse)
+                new, lst = minuteurs.clean(d, lambda a, prev: clean_action(a, False)), CDOWN.list() + timers
+            elif kind == "wheel":
+                new, lst = roues.clean(d), WHEELS.list()
+            else:
+                new, lst = objectifs.clean({**d, "count": 0, "on": True}), GOALS.list()
+            same = next((x for x in lst if share_alike(kind, x) == share_alike(kind, new)), None)
+            if same:
+                return same["id"]
+            if cmd and cmd in taken:
+                notes.append(f"La commande !{cmd} existe déjà chez toi : « {what} » a été ajouté sans elle.")
+            if kind == "countdown":
+                if len(lst) >= minuteurs.MAX:
+                    raise ValueError(f"{minuteurs.MAX} minuteurs maximum")
+                timers.append(new)
+                taken.add(new.get("cmd"))
+            else:
+                store = WHEELS if kind == "wheel" else GOALS
+                new = WHEELS.edit({"op": "add", "wheel": new}, taken) if kind == "wheel" else GOALS.edit({"op": "add", "goal": new})
+                made.append((store, new["id"]))
+            return new["id"]
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as e:
+            notes.append(f"« {what} » n'a pas pu être ajouté : {e}")
+            return None
+    try:
+        refs = partage.In(page, share_file(files, added), lamp, make, req.get("maps"), lambda: "m" + secrets.token_hex(4))
+        btns = []
+        for b in chosen:
+            new, lost = partage.button(b, refs, partage.refuse)
+            try:
+                new = build_button(None, new, False)
+            except (ValueError, TypeError, KeyError, AttributeError, OverflowError):  # réglage inconnu ici : le bouton reste, à régler
+                kind = (b.get("action") or {}).get("type") if isinstance(b.get("action"), dict) else "?"
+                new = build_button(None, {**{k: new.get(k) for k in ("label", "icon", "color")}, "kind": "button", "action": {"type": "todo", "was": kind}}, False)
+            btns.append(new)
+        refs.quoted(btns)
+
+        def write(data):
+            data.setdefault("pages", []).append({"name": name, "buttons": btns})
+            if timers:
+                data["minuteurs"] = (data.get("minuteurs") or []) + timers
+        back = edit_undo(write, "Page importée", 600)
+    except Exception:
+        undo_made()
+        raise
+    SHARED.clear()
+
+    def undo():
+        if back:
+            UNDO.go(back["id"])  # refuse si les pages ont changé depuis
+        undo_made()
+    return {"undo": UNDO.put("Page importée", undo, 600), "notes": notes, "name": name,
+            "todo": [i for i, b in enumerate(btns) if (b.get("action") or {}).get("type") == "todo"]}
+
+
 def public_config(cfg):
     """Ce que voit le navigateur : pages et boutons SANS les actions."""
     pages = [{
         "name": p.get("name", f"Page {i + 1}"),
-        "buttons": [{k: b.get(k) for k in ("type", "label", "icon", "color", "state", "confirm", "source", "hue", "w", "wn")}
-                    for b in p.get("buttons", [])],
+        "buttons": [{**{k: b.get(k) for k in ("type", "label", "icon", "color", "state", "confirm", "source", "hue", "w", "wn")},
+                     **({"todo": True} if (b.get("action") or {}).get("type") == "todo" else {})} for b in p.get("buttons", [])],
     } for i, p in enumerate(cfg.get("pages", []))]
     return {"columns": cfg.get("columns", 4), "title": show_title(cfg),
             "twitch": str(cfg.get("twitch") or "").strip().lstrip("#").lower(), "youtube": str(cfg.get("youtube") or ""), "tiktok": str(cfg.get("tiktok") or ""), "tiktokAuto": bool(cfg.get("tiktok_auto")),
@@ -2306,6 +2528,8 @@ def action_view(a, local, path=""):
         return alertes.view(a)
     if t == "alert_replay":
         return {"type": "alert_replay"}
+    if t == "todo":
+        return partage.clean_todo(a)
     if t in ("wheel", "giveaway", "countdown", "counter", "socials", "credits"):
         return {k: a[k] for k in ("type", "id", "do", "n") if k in a}
     if t == "goal":
@@ -3389,6 +3613,31 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": f"fichier inaccessible : {e}"}, 500)
         return self._json({"error": "introuvable"}, 404)
 
+    def _share(self, cfg, op):
+        """Partager une page : look {page}, make {page, buttons, links…} → le fichier, check (corps = le fichier reçu), import {id, buttons, maps…}."""
+        try:
+            if op == "look":
+                return self._json({"ok": True, **share_look(cfg, self._body(1000).get("page"))})
+            if op == "make":
+                body = share_make(cfg, self._body(200000))
+                self.log_message("page partagée : fichier créé")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                return self._send(body)
+            if op == "check":
+                return self._json({"ok": True, **share_check(self._raw(partage.MAX_ZIP))})
+            done = install_page(self._body(200000))
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as e:
+            return self._json({"ok": False, "error": str(e)}, 400)
+        except OSError as e:
+            return self._json({"ok": False, "error": f"fichier inaccessible : {e}"}, 500)
+        self.log_message("page importée")
+        cfg = CONFIG.get()
+        return self._json({"ok": True, "config": public_config(cfg), "edit": edit_info(cfg, self._is_same_pc()), "pack": done["undo"], "done": done})
+
     def _alerts_info(self, cfg):
         out = {"url": alerts_url(), "local": alerts_url(f"http://localhost:{cfg.get('port', 8765)}"),
                "files": ALERTS.files(), "connected": ALERTS.connected(), "obs": None, "error": None}
@@ -3684,7 +3933,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path not in ("/api/press", "/api/volume", "/api/color", "/api/edit", "/api/ui", "/api/connection", "/api/setup",
                         "/api/shortcut", "/api/langue", "/api/diag/open", "/api/events/test", "/api/try", "/api/automsg/test", "/api/licence", "/api/youtube", "/api/tiktok", "/api/goals", "/api/commands",
-                        "/api/resume", "/api/resume/test", "/api/chatscreen", "/api/mychannel", "/api/studio", "/api/wheels", "/api/giveaway", "/api/countdowns", "/api/counters", "/api/socials", "/api/credits", "/api/loyalty", "/api/test", "/api/title", "/api/undo", "/api/pack") and not path.startswith(("/api/fonts/", "/api/twitch/", "/api/hue/", "/api/lsc/", "/api/update/", "/api/sound/", "/api/backup/", "/api/alerts/")):
+                        "/api/resume", "/api/resume/test", "/api/chatscreen", "/api/mychannel", "/api/studio", "/api/wheels", "/api/giveaway", "/api/countdowns", "/api/counters", "/api/socials", "/api/credits", "/api/loyalty", "/api/test", "/api/title", "/api/undo", "/api/pack", "/api/page/look", "/api/page/make", "/api/page/check", "/api/page/import") and not path.startswith(("/api/fonts/", "/api/twitch/", "/api/hue/", "/api/lsc/", "/api/update/", "/api/sound/", "/api/backup/", "/api/alerts/")):
             return self._json({"error": "introuvable"}, 404)
         if not self._authorized(cfg):
             return self._refused()
@@ -3871,6 +4120,8 @@ class Handler(BaseHTTPRequestHandler):
             self.log_message("édition : %s", req.get("op"))
             cfg = CONFIG.get()
             return self._json({"ok": True, "config": public_config(cfg), "edit": edit_info(cfg, local), "undo": undo})
+        if path.startswith("/api/page/"):
+            return self._share(cfg, path[10:])
         if path in ("/api/undo", "/api/pack"):
             local = self._is_same_pc()
             try:

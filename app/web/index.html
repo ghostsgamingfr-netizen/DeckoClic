@@ -413,6 +413,10 @@
   .vide { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 28px 16px; border: 1px dashed var(--line2); border-radius: 16px; }
   .vide .e { font-size: 36px; } .vide b { font-size: 16px; } .vide p { margin: 0 0 4px; color: var(--muted); font-size: 13px; line-height: 1.45; max-width: 380px; } .vide .sb { padding: 11px 16px; }
   .pkr { display: flex; gap: 12px; align-items: flex-start; padding: 11px 2px; border-top: 1px solid var(--line); cursor: pointer; } .pkr input { flex: none; margin-top: 2px; }
+  .shl { margin: 4px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 12px; line-height: 1.45; } .shl .shl { margin: 0 0 0 4px; padding-left: 9px; border-left: 2px solid var(--line); }
+  .shl i, .shk i, .shm i, .pkr small i { font-style: normal; color: var(--text); overflow-wrap: anywhere; } .shk { margin: -2px 0 10px 30px; align-items: flex-start; font-size: 12px; } .shm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .shm small { display: block; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; } .shm .fld { margin: 0; } .shm select { width: 100%; } .shd { border: 2px dashed var(--line); border-radius: 14px; padding: 26px 14px; text-align: center; margin: 14px 0; } .shd.on { border-color: var(--accent); }
+  .btn .todo { position: absolute; top: 6px; left: 6px; font-size: 14px; line-height: 1; } .grid.fit .btn .todo { top: 3px; left: 3px; font-size: clamp(9px, calc(var(--u) * .16), 14px); }
   .pkr b { display: block; font-size: 14px; } .pkr small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; } .pkr small.w { color: #ff9f1c; }
   .mo { margin: 12px 0; border: 1px solid var(--line); border-radius: 12px; } .mo > summary { cursor: pointer; padding: 11px 12px; font-size: 13px; font-weight: 650; color: var(--accent); }
   .mo > summary small { color: var(--muted); font-weight: 400; } .mo > summary i { font-style: normal; color: var(--ok); font-weight: 400; } .mo > .in { padding: 0 12px 10px; }
@@ -768,7 +772,7 @@
     <button class="hbtn" id="editBtn" title="Modifier les boutons" aria-label="Modifier les boutons">✏️</button>
     <button class="hbtn" id="setBtn" title="Réglages : configuration et personnalisation" aria-label="Réglages">⚙️</button>
   </header>
-  <div id="editBar" class="hidden"><span>✏️ <b>Mode édition</b> : glisse un bouton pour le déplacer (appui long sur téléphone), lâche-le sur un onglet pour le changer de page, touche-le pour le modifier, ou « ＋ » pour en ajouter.<b> Largeur</b> : tire la poignée ⟷ d'un curseur ou d'un bouton (deux curseurs d'une demi-ligne = côte à côte).<span class="deskonly"> Fenêtres : ⠿ pour les déplacer (sur le côté d'une colonne = nouvelle colonne), tire le bord entre deux colonnes pour leur largeur, le bas d'une fenêtre pour sa hauteur.</span></span><button class="sb" id="editTpl">📄 Page toute prête</button><button class="sb primary" id="editDone">Terminé</button></div>
+  <div id="editBar" class="hidden"><span>✏️ <b>Mode édition</b> : glisse un bouton pour le déplacer (appui long sur téléphone), lâche-le sur un onglet pour le changer de page, touche-le pour le modifier, ou « ＋ » pour en ajouter.<b> Largeur</b> : tire la poignée ⟷ d'un curseur ou d'un bouton (deux curseurs d'une demi-ligne = côte à côte).<span class="deskonly"> Fenêtres : ⠿ pour les déplacer (sur le côté d'une colonne = nouvelle colonne), tire le bord entre deux colonnes pour leur largeur, le bas d'une fenêtre pour sa hauteur.</span></span><button class="sb" id="editTpl">📄 Page toute prête</button><button class="sb" id="editShare">🤝 Partager une page</button><button class="sb primary" id="editDone">Terminé</button></div>
   <div id="alert" class="hidden" role="alert"><span id="alertT"></span><button id="alertX">OK</button></div>
   <main id="work"></main>
   <div id="dc" class="hidden"><a id="dcGo" target="_blank" rel="noopener noreferrer" title="Besoin d'aide ? Ouvre le Discord"></a><button type="button" id="dcX" aria-label="Fermer le raccourci Assistance Discord" title="Fermer">✕</button></div>
@@ -1022,7 +1026,7 @@
     t.textContent = msg; t.classList.toggle("info", !!info); t.classList.toggle("un", !!u); t.classList.add("show");
     if (u) {
       if (u === undoTok) undoTok = null;
-      const b = el("button", "", "↩️ Annuler"); b.type = "button";
+      const b = el("button", "", "↩️ " + (LG.ui === "fr" ? "Annuler" : LG.t("Annuler ce changement"))); b.type = "button";
       b.onclick = () => { b.disabled = true; t.classList.remove("show"); if (u.back) u.back(); else undoGo(u.id); };
       t.appendChild(b);
     }
@@ -1220,6 +1224,7 @@
       if (b.color) e.style.setProperty("--c", b.color);
       e.dataset.p = p; e.dataset.i = i;
       e.append(el("span", "ic", b.icon || "⬛"), NT(el("span", "lb", b.label || "")));
+      if (b.todo) { const t = el("span", "todo", "🔧"); t.title = "Bouton d'une page partagée, encore à régler"; e.appendChild(t); }
       e.addEventListener("click", () => { if (!editing) press(p, i, e, b); });
       grid.appendChild(grip(e));
     });
@@ -1232,11 +1237,11 @@
     } else if (!buttons.length) {
       const v = el("div", "vide"), none = !config.pages.some((pg) => pg.buttons.length);
       v.innerHTML = `<span class="e">👋</span><b>${none ? "Bienvenue ! Ta télécommande est vide" : "Cette page est vide"}</b><p>Ajoute un bouton pas à pas, ou remplis la page d'un coup avec un modèle. Tu pourras tout modifier ensuite.</p>
-        <button type="button" class="sb primary" data-v="add">＋ Ajouter ${none ? "ton premier" : "un"} bouton</button><button type="button" class="sb" data-v="tpl">📄 Remplir avec un modèle</button>${none ? `<button type="button" class="sb" data-v="pack">🎁 Packs prêts à l'emploi</button>` : ""}`;
+        <button type="button" class="sb primary" data-v="add">＋ Ajouter ${none ? "ton premier" : "un"} bouton</button><button type="button" class="sb" data-v="tpl">📄 Remplir avec un modèle</button><button type="button" class="sb" data-v="imp">📥 Importer une page partagée</button>${none ? `<button type="button" class="sb" data-v="pack">🎁 Packs prêts à l'emploi</button>` : ""}`;
       v.onclick = async (e) => {
         const k = e.target.dataset?.v;
         if (!k) return;
-        try { if (k === "add") { await refreshEditInfo(); openWizard(p); } else if (k === "tpl") openTemplates(p); else openPacks(); } catch (x) { toast(x.message); }
+        try { if (k === "add") { await refreshEditInfo(); openWizard(p); } else if (k === "tpl") openTemplates(p); else if (k === "imp") openImport(); else openPacks(); } catch (x) { toast(x.message); }
       };
       grid.appendChild(v);
     } else if (fixed) {  // cases vides pour finir la dernière ligne (même calcul que le placement de la grille)
@@ -2865,7 +2870,7 @@
     look: ["theme couleur fond noir clair sombre style bouton arrondi image titre icone", ["Change les couleurs, le fond et la forme des boutons.", "Pars d'un thème tout prêt, puis ajuste.", "Visible seulement par toi, pas par tes viewers."]],
     font: ["police ecriture lettre typo ttf otf font", ["Importe tes polices d'écriture.", "Elles servent partout : boutons, alertes, objectifs, chat à l'écran."]],
     disp: ["zoom taille visible defilement scroll reduire boutons grand petit plein ecran telephone ordinateur disposition glisser swipe verrou verrouiller cadenas appui accidentel options avance simple", ["Agrandis ou réduis l'affichage, passe en plein écran.", "La disposition téléphone / ordinateur se choisit pour chaque appareil."]],
-    pages: ["page onglet bouton ajouter renommer supprimer modele grille colonne pack pret debutant", ["Range tes boutons sur plusieurs pages.", "« Page toute prête » en crée une déjà remplie.", "Les boutons eux-mêmes se modifient avec ✏️."]],
+    pages: ["page onglet bouton ajouter renommer supprimer modele grille colonne pack pret debutant partager partage exporter export importer import envoyer fichier streameur ami", ["Range tes boutons sur plusieurs pages.", "« Page toute prête » en crée une déjà remplie.", "📤 partage une page avec d'autres streameurs, 📥 ajoute la leur.", "Les boutons eux-mêmes se modifient avec ✏️."]],
     cols: ["colonne panneau fenetre ordinateur disposition largeur", ["Sur ordinateur, choisis ce qui s'affiche côte à côte.", "Tu peux aussi le faire à la souris avec ✏️."]],
     conn: ["obs streamlabs adresse ip port mot de passe websocket connecter logiciel serveur", ["Relie le programme à ton logiciel de stream, même s'il est sur un autre PC.", "Le port et le mot de passe sont dans OBS : Outils › Paramètres du serveur WebSocket."]],
     tw: ["twitch compte connecter chaine moderation pseudo autoriser client id login", ["Connecte ton compte pour écrire dans le chat, modérer et changer le titre.", "« Ma chaîne » dit quelle chaîne le programme suit, même si tu regardes un autre chat.", "Ton mot de passe ne passe jamais par ici."]],
@@ -3078,8 +3083,10 @@
         ${sec("pages", "📑 Pages de boutons", `
           <div id="pglist"></div>
           <div class="pgrow"><input class="txt" id="pgNew" maxlength="30" placeholder="Nom de la nouvelle page"><button class="sb" id="pgAdd">+ Ajouter</button></div>
+          <div class="srow"><button class="sb" id="pgImp">📥 Importer la page d'un autre streameur</button></div>
           <div class="srow"><button class="sb" id="pgPk">🎁 Packs prêts à l'emploi (pages, réactions, affichages)</button></div>
           <div class="srow"><button class="sb" id="pgTpl">📄 Page toute prête (débutant, scènes, mixage, Twitch, lumières…)</button></div>
+          <p class="hint">📤 crée un fichier avec la page, à envoyer à qui tu veux. Tes programmes, codes et mots de passe ne partent jamais.</p>
           <p class="hint">Pour ajouter, déplacer ou modifier des boutons et des curseurs : bouton ✏️ en haut de l'écran.</p>`)}
         ${sec("cols", "🧱 Colonnes et panneaux (ordinateur)", `
           <p class="hint">Chaque colonne contient un ou plusieurs panneaux empilés (ex. Stream en haut, Audio en dessous, chat dans une 2e colonne). Les colonnes passent à la ligne si la fenêtre est trop étroite.</p>
@@ -3142,6 +3149,7 @@
     $("sTour").onclick = () => { closeSettings(); startTour(); };
     $("pgTpl").onclick = () => openTemplates();
     $("pgPk").onclick = () => openPacks();
+    $("pgImp").onclick = () => openImport();
     $("sAdv").onchange = (e) => store.set("sd_adv", e.target.checked ? "1" : "");
     $("sSwipe").onchange = (e) => store.set("sd_swipe", e.target.checked ? "" : "0");
     $("sLock").onchange = (e) => { store.set("sd_lockbtn", e.target.checked ? "" : "0"); if (!e.target.checked) { setLock(false); store.set("sd_lockauto", ""); $("sLockA").value = "0"; } render(); };
@@ -3807,6 +3815,7 @@
     if (!a || a.type === "none") return "";
     if (a.type === "multi") return `🧩 ${a.steps.length} actions`;
     if (a.type === "advanced") return "⚙️ Action conservée";
+    if (a.type === "todo") return "🔧 À régler";
     const v = actVal(a), f = ACTIONS.flatMap((g) => g[1]).find((x) => x[0] === v);
     return (f ? f[1] : v) + (a.file || a.scene ? " : " + String(a.file || a.scene).replace(/\.\w+$/, "") : "");
   };
@@ -6444,7 +6453,10 @@
         if (confirm(`Supprimer la page « ${pg.name} »${n ? ` et ses ${n} bouton(s)` : ""} ?\nUne copie de l'ancienne configuration est gardée dans config.sauvegarde.json.`))
           editOp({ op: "deletePage", page: k }, "Page supprimée");
       };
-      row.append(inp, del);
+      const sh = el("button", "sb", "📤");
+      sh.title = "Partager cette page"; sh.setAttribute("aria-label", "Partager cette page"); sh.disabled = !pg.buttons.length;
+      sh.onclick = () => openShare(k);
+      row.append(inp, sh, del);
       list.appendChild(row);
     });
   }
@@ -6578,6 +6590,7 @@
   $("editBtn").onclick = () => setEditing(!editing);
   $("editDone").onclick = () => setEditing(false);
   $("editTpl").onclick = () => openTemplates();
+  $("editShare").onclick = () => openSharing();
 
   async function editOp(req, okMsg) {
     try {
@@ -7022,12 +7035,13 @@
     box.innerHTML = `<div class="edhead"><h2>📄 Page toute prête</h2><button class="hbtn" id="wzX" aria-label="Fermer">✕</button></div>
       <p class="hint" style="margin:0">${fill ? `Choisis un modèle : je remplis « ${esc(config.pages[p].name)} »` : "Choisis un modèle : je crée une nouvelle page remplie"} avec ce que je trouve dans ton OBS, tes lampes… Tu pourras tout modifier ensuite avec ✏️.</p>
       <button type="button" class="wzc" id="tplPk" style="width:100%;margin-top:12px"><span class="e">🎁</span><span><b>Packs prêts à l'emploi</b><small>Pages, réactions et affichages d'un seul coup : je débute, jeu, discussion.</small></span></button>
+      <button type="button" class="wzc" id="tplImp" style="width:100%;margin-top:8px"><span class="e">📥</span><span><b>Page d'un autre streameur</b><small>Importe le fichier qu'on t'a envoyé : tu vois tout avant de l'ajouter.</small></span></button>
       <div class="wzg" style="grid-template-columns:1fr;margin-top:12px">${list.map((t, n) => `<button type="button" class="wzc" data-tpl="${n}"${t.need ? " disabled" : ""}><span class="e">${t.e}</span><span><b>${esc(t.t)}${t.need ? "" : ` · ${t.buttons.length + (t.op ? 1 : 0)} boutons`}</b><small>${esc(t.need ? "⚠️ " + t.need : t.s)}</small>
         ${t.need ? "" : `<span class="tplprev">${t.buttons.slice(0, 8).map((b) => `<span>${esc((b.icon ? b.icon + " " : "") + b.label)}</span>`).join("")}${t.buttons.length > 8 ? `<span>+${t.buttons.length - 8}</span>` : ""}</span>`}</span></button>`).join("")}</div>
       <div class="edfoot"><span class="grow"></span><button class="sb" id="wzCancel">Fermer</button></div>`;
     $("editor").classList.remove("hidden"); box.scrollTop = 0;
     $("wzX").onclick = $("wzCancel").onclick = closeEditor;
-    $("tplPk").onclick = () => openPacks();
+    $("tplPk").onclick = () => openPacks(); $("tplImp").onclick = () => openImport();
     box.querySelectorAll("[data-tpl]").forEach((b) => b.onclick = async () => {
       const t = list[+b.dataset.tpl], name = pageName(t.name), here = fill && !t.op;
       b.disabled = true;
@@ -7036,6 +7050,180 @@
       closeEditor();
       showPage(here ? p : config.pages.length - 1);
     });
+  }
+
+  // ---- Partager une page, importer celle d'un autre streameur (partage.py, /api/page/…) ----
+  const SH_WAS = { launch: "🚀 Lancer un programme", cmd: "💻 Commande", obs: "⚙️ Requête technique", streamlabs: "⚙️ Requête technique", hotkey: "⌨️ Raccourci clavier", url: "🌐 Ouvrir un lien", hue: "💡 Lampe", sound: "🎵 Jouer un son", later: "⏲️ Minuteur",
+    counter: "🔢 Compteur", goal: "🎯 Objectif", wheel: "🎡 Roue", countdown: "⏳ Compte à rebours", stream: "🎬 Action de stream", twitch: "💜 Action Twitch", multi: "🧩 Plusieurs actions" };
+  const shWas = (w) => SH_WAS[w] || "⚙️ Action";
+  const shWalk = (a) => a ? [a, ...(a.steps || []).flatMap(shWalk)] : [];
+  // Tout ce que fait une action, en clair : la personne doit pouvoir tout voir avant d'accepter
+  function shLine(a, ref) {
+    const t = a.type, f = ACTIONS.flatMap((g) => g[1]).find((x) => x[0] === actVal(a));
+    const sub = (a.steps || []).length ? `<ul class="shl">${a.steps.map((x) => shLine(x, ref)).join("")}</ul>` : "";
+    if (t === "multi") return `<li><span>${a.parallel ? "⚡ En même temps" : "⬇️ À la suite"}</span>${sub}</li>`;
+    const what = t === "alert" ? [a.text, a.gif, a.sound] : t === "twitch" ? [a.message, a.user, a.title, a.game, ...[].concat(a.choices || [], a.outcomes || [])] : t === "later" ? [a.label, cdDur(Math.round(a.ms / 1000)), a.si_scene] : t === "wait" ? [a.ms / 1000 + " s"]
+      : t === "multistream" ? [a.name === "*" ? "" : a.name] : [ref[a.id], ref[a.id] && a.n != null ? (a.do === "add" && a.n > 0 ? "+" : "") + a.n : "", a.keys, a.url, a.message, a.file, a.scene, a.source, t === "obshotkey" ? a.name : ""];
+    return `<li><span>${t === "wait" ? "⏳ Attendre" : esc(f ? f[1] : shWas(t))}</span>${what.some((x) => x != null && x !== "") ? ` : <i translate="no">${esc(what.filter((x) => x != null && x !== "").join(" · "))}</i>` : ""}${sub}</li>`;
+  }
+  const SH_FLAG = [[/^stream:\w+_stream$|^ms:|^vt:\w+_streaming$/, "🔴 Agit sur le live"], [/^tw:(say|announce)$/, "💬 Écrit dans le chat"], [/^tw:(raid|commercial|title|clear|poll|prediction)$/, "💜 Agit sur la chaîne Twitch"], [/^url$/, "🌐 Ouvre un site"], [/^hotkey$/, "⌨️ Appuie sur des touches"]];
+  function shRow(r, n, extra, ref, warn) {
+    const b = r.b, acts = shWalk(b.action), flags = !warn ? [] : SH_FLAG.filter(([re]) => acts.some((a) => re.test(actVal(a))));
+    const does = b.kind === "slider" ? `<li><span>🎚️ Curseur de volume</span> : <i translate="no">${esc(b.source)}</i></li>` : b.kind === "hue" ? "<li><span>💡 Curseur de lampe</span></li>" : b.action.type === "todo" ? "" : shLine(b.action, ref);
+    return `<label class="pkr"><input type="checkbox" data-sh="${n}" checked><span><b translate="no">${esc((b.icon ? b.icon + " " : "") + (b.label || "—"))}</b><ul class="shl">${does}</ul>${flags.length ? `<span class="tplprev">${flags.map((f) => `<span>${f[1]}</span>`).join("")}</span>` : ""}${extra.map((x) => `<small class="w">${x}</small>`).join("")}</span></label>`;
+  }
+  const shFiles = (r) => ["sounds", "images"].flatMap((k) => r[k].map((x) => [k, x].join("/")));
+  const shRef = (r) => Object.fromEntries(r.joined.map((j) => [j.ref, j.name]));
+  const shHead = (t) => `<div class="edhead"><h2>${t}</h2><button class="hbtn" id="wzX" aria-label="Fermer">✕</button></div>`;
+  const shAll = `<div class="srow"><button type="button" class="sb" data-all="1">Tout cocher</button><button type="button" class="sb" data-all="0">Tout décocher</button></div>`;
+  function shShow(html) {
+    const box = $("editor").firstElementChild;
+    ed = null; WZS = { p: 0, tpl: true };
+    box.innerHTML = html; $("editor").classList.remove("hidden"); box.scrollTop = 0;
+    if ($("wzX")) $("wzX").onclick = closeEditor;
+    if ($("wzCancel")) $("wzCancel").onclick = closeEditor;
+    return box;
+  }
+  const shTicks = (box, n, paint) => {
+    const on = () => [...box.querySelectorAll("[data-sh]")].filter((c) => c.checked).map((c) => +c.dataset.sh);
+    box.querySelectorAll("[data-sh], [data-lk], #shF").forEach((c) => c.addEventListener("change", () => paint(on())));
+    box.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { box.querySelectorAll("[data-sh]").forEach((c) => c.checked = b.dataset.all === "1"); paint(on()); });
+    paint(on());
+    return on;
+  };
+  function openSharing() {
+    const full = config.pages.map((pg, k) => [pg, k]).filter(([pg]) => pg.buttons.length);
+    closeSettings();
+    const box = shShow(shHead("🤝 Partager une page") + `<p class="hint" style="margin:0">Échange tes pages de boutons avec d'autres streameurs, avec un simple fichier.</p>
+      <h3>📤 Envoyer une de tes pages</h3><div class="wzg" style="grid-template-columns:1fr">${full.map(([pg, k]) => `<button type="button" class="wzc" data-pg="${k}"><span class="e">📑</span><span><b translate="no">${esc(pg.name)}</b><small>${pg.buttons.length} bouton${pg.buttons.length > 1 ? "s" : ""}</small></span></button>`).join("") || `<p class="hint">Tes pages sont vides : ajoute d'abord des boutons.</p>`}</div>
+      <h3>📥 Recevoir</h3><button type="button" class="wzc" id="shIn" style="width:100%"><span class="e">📥</span><span><b>Page d'un autre streameur</b><small>Importe le fichier qu'on t'a envoyé : tu vois tout avant de l'ajouter.</small></span></button>
+      <div class="edfoot"><span class="grow"></span><button class="sb" id="wzCancel">Fermer</button></div>`);
+    box.querySelectorAll("[data-pg]").forEach((b) => b.onclick = () => openShare(+b.dataset.pg));
+    $("shIn").onclick = openImport;
+  }
+  async function openShare(p) {
+    let L;
+    try { L = await api("/api/page/look", { method: "POST", body: JSON.stringify({ page: p }) }); } catch (e) { return toast(e.message); }
+    closeSettings();
+    const note = (x) => x.was === "launch" || x.was === "cmd" ? "🚀 Programme ou commande : ne part pas. L'autre choisira le sien." : x.was === "url" ? "🌐 Adresse de ton réseau : elle ne part pas." : x.was === "hue" ? "💡 Scène de tes lampes : elle n'existe que chez toi." : /^(obs|streamlabs)$/.test(x.was) ? "⚙️ Requête technique : elle ne part pas."
+      : `<span>${shWas(x.was)}</span> <span>: à régler par l'autre personne.</span>`;
+    const box = shShow(shHead(`📤 Partager : <span translate="no">${esc(L.name)}</span>`) + `<p class="hint" style="margin:0 0 10px">Tu obtiens un petit fichier à envoyer. Tes mots de passe, codes, programmes et adresses privées ne partent jamais. Décoche ce que tu ne veux pas donner.</p>
+      ${L.rows.map((r, n) => shRow(r, n, [...new Set([...r.lost.map(note), ...r.hand.map((h) => `<span>⌨️ Par sécurité, l'autre devra remettre ce raccourci lui-même :</span> <i translate="no">${esc(h)}</i>`)])], shRef(r))
+        + r.links.filter((l) => l.own).map((l) => `<label class="chk shk"><input type="checkbox" data-lk="${esc(l.url)}"><span>Donner ce lien ? Il contient peut-être une clé personnelle. Sinon, le bouton partira sans lui.</span></label>`).join("")).join("")}
+      ${L.rows.length > 3 ? shAll : ""}
+      ${fld("Nom de la page", `<input class="txt" id="shN" maxlength="30" value="${esc(L.name)}">`)}
+      <div id="shFb"><label class="chk"><input type="checkbox" id="shF" checked><span>Joindre les sons et les images <small id="shS"></small></span></label><p class="hint">Partage seulement ce que tu as le droit de donner (pas de musique ni d'extrait protégé).</p></div>
+      ${more("share", "ton pseudo, un mot pour les autres", fld("Ton pseudo (facultatif)", `<input class="txt" id="shA" maxlength="40">`) + fld("Un mot pour les autres (facultatif)", `<textarea class="txt" id="shT" maxlength="300" rows="3" placeholder="Ex. : ma page pour les soirées jeux entre amis"></textarea>`))}
+      <p class="hint" id="shJ"></p>
+      <div class="edfoot"><button class="sb" id="wzCancel">Annuler</button><span class="grow"></span><button class="sb primary" id="shGo">📤 Créer le fichier</button></div>`);
+    const on = shTicks(box, L.rows.length, (sel) => {
+      const rows = sel.map((n) => L.rows[n]), all = (f) => [...new Set(rows.flatMap(f))], files = all(shFiles).filter((x) => L.sizes[x]);
+      const names = all((r) => Object.values(r.names).flat()), join = all((r) => r.joined.map((j) => j.name));
+      $("shGo").disabled = !sel.length; $("shFb").classList.toggle("hidden", !files.length);
+      $("shS").textContent = files.length ? `${files.length} fichier${files.length > 1 ? "s" : ""} · ${fileSize(files.reduce((s, x) => s + L.sizes[x], 0))}` : "";
+      $("shJ").innerHTML = (join.length ? `<span>Partent avec, remis à zéro :</span> <b translate="no">${esc(join.join(", "))}</b><br>` : "") + (names.length ? `<span>L'autre verra ces noms, pour les relier aux siens :</span> <b translate="no">${esc(names.join(", "))}</b>` : "");
+    });
+    $("shGo").onclick = async () => {
+      const name = $("shN").value.trim() || L.name, sel = on();
+      $("shGo").disabled = true;
+      try {
+        const links = [...new Set(sel.flatMap((n) => L.rows[n].links).filter((l) => !l.own || [...box.querySelectorAll("[data-lk]:checked")].some((c) => c.dataset.lk === l.url)).map((l) => l.url))];
+        const r = await fetch("/api/page/make", { method: "POST", headers: { "X-Token": token }, body: JSON.stringify({ page: p, mark: L.mark, buttons: sel, links, files: $("shF").checked, name, author: $("shA").value, note: $("shT").value }) });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "PC injoignable");
+        shDone(await r.blob(), [name.replace(/[\\/:*?"<>|\x00-\x1f]/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "") || "page", "livepage"].join("."), sel.length);
+      } catch (e) { $("shGo").disabled = false; toast(e.message[0].toUpperCase() + e.message.slice(1)); }
+    };
+  }
+  function shDone(blob, file, n) {
+    const url = URL.createObjectURL(blob), save = () => { const a = el("a"); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove(); };
+    shShow(shHead("🎉 Ton fichier est prêt") + `<div class="cdc"><b translate="no">${esc(file)}</b><p class="hint">${n} bouton${n > 1 ? "s" : ""} · ${fileSize(blob.size)}</p><button class="sb" id="shRe">⬇️ Télécharger à nouveau</button></div>
+      <p class="hint">Il est dans tes téléchargements. Envoie-le à qui tu veux : Discord, mail, clé USB…</p>
+      <p class="hint">La personne l'ajoute avec <b>⚙️ › Apparence › Pages de boutons › 📥 Importer la page d'un autre streameur</b>. Elle verra chaque bouton avant d'accepter, et reliera tes scènes aux siennes.</p>
+      <div class="edfoot"><span class="grow"></span><button class="sb primary" id="wzCancel">Terminer</button></div>`);
+    $("shRe").onclick = save; save();
+  }
+  // Nom reçu → le nom d'ici qui lui ressemble le plus
+  const shKey = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const SH_SAME = [/\b(jeux?|games?|gaming|gameplay)\b/, /\b(t?chat|discussion|blabla|just|talk)/, /\b(pause|brb|back|afk)\b/, /\b(debut|start\w*|intro|bientot|attente|soon)\b/, /\b(fin|end\w*|outro|bye)\b/, /\b(mic|micro\w*|aux)\b/, /\b(bureau|desktop)\b/, /\b(musiques?|music|spotify)\b/, /\b(cam|camera|webcam|facecam)\b/];
+  function shGuess(name, list) {
+    const k = shKey(name), near = (x) => { const y = shKey(x); return k.length > 3 && y.length > 3 && (y.includes(k) || k.includes(y)); };
+    return list.find((x) => x === name) || list.find((x) => k && shKey(x) === k) || list.find(near) || SH_SAME.filter((re) => re.test(k)).map((re) => list.find((x) => re.test(shKey(x)))).find(Boolean) || "";
+  }
+  function openImport() {
+    closeSettings();
+    const box = shShow(shHead("📥 Importer une page") + `<p class="hint" style="margin:0">Choisis le fichier « .livepage » que l'autre streameur t'a envoyé.</p>
+      <div class="shd" id="shD"><button class="sb primary" id="shPick">📂 Choisir le fichier</button><p class="hint deskonly">ou dépose-le ici</p></div>
+      <p class="hint">🛡️ Rien n'est ajouté avant ton accord : tu verras ce que fait chaque bouton. Une page importée ne peut lancer aucun programme, et tes pages actuelles ne changent pas.</p>
+      <div class="edfoot"><span class="grow"></span><button class="sb" id="wzCancel">Annuler</button></div>`);
+    const read = async (f) => {
+      if (!f) return;
+      if (f.size > 80 * 1048576) return toast("Fichier trop gros (80 Mo maximum)");
+      $("shPick").disabled = true; $("shPick").textContent = LG.t("Lecture…");
+      try { const H = await api("/api/page/check", { method: "POST", body: f }); H.wait = refreshEditInfo().catch(() => {}); shPickRows(H); }
+      catch (e) { toast(e.message[0].toUpperCase() + e.message.slice(1)); if ($("shPick")) openImport(); }
+    };
+    $("shPick").onclick = () => { const i = el("input"); i.type = "file"; i.onchange = () => read(i.files[0]); i.click(); };
+    const d = $("shD");
+    d.ondragover = (e) => { e.preventDefault(); d.classList.add("on"); }; d.ondragleave = () => d.classList.remove("on");
+    d.ondrop = (e) => { e.preventDefault(); d.classList.remove("on"); read(e.dataTransfer.files[0]); };
+  }
+  const SH_KIND = { scene: "🎬 Scène", audio: "🎙️ Son", source: "👁️ Source", ms: "📡 Plateforme", vscene: "📱 Scène verticale", lamp: "💡 Lampe" };
+  function shPickRows(H, keep) {
+    const ref = Object.fromEntries(H.items.map((x) => [x.ref, x.name])), item = Object.fromEntries(H.items.map((x) => [x.ref, x]));
+    const note = (x) => { const t = x.was === "hotkey" ? "<span>⌨️ Raccourci pas importé, par sécurité. Remets-le toi-même si tu en as besoin :</span>" : x.was === "url" ? "<span>🌐 Lien pas importé :</span>" : x.was === "sound" ? "<span>🎵 Son absent du fichier :</span>" : ""; return t && x.hint ? `${t} <i translate="no">${esc(x.hint)}</i>` : `<span>${shWas(x.was)}</span> <span>: à régler chez toi.</span>`; };
+    const box = shShow(shHead("📥 Importer une page") + `<p class="hint" style="margin:0 0 4px">${H.author ? `<span>Page partagée par</span> <b translate="no">${esc(H.author)}</b>. ` : ""}<span>Vérifie ce que fait chaque bouton, et décoche ce que tu ne veux pas.</span></p>
+      ${H.note ? `<p class="hint" translate="no">💬 « ${esc(H.note)} »</p>` : ""}
+      ${H.rows.map((r, n) => shRow(r, n, [...new Set(r.lost.map(note))], ref, true)).join("")}
+      ${H.rows.length > 3 ? shAll : ""}<div id="shJ"></div>
+      ${fld("Nom de la nouvelle page", `<input class="txt" id="shN" maxlength="30" value="${esc(keep?.name ?? pageName(H.name))}">`)}
+      <div class="edfoot"><button class="sb" id="wzCancel">Annuler</button><span class="grow"></span><button class="sb primary" id="shGo"></button></div>`);
+    if (keep) box.querySelectorAll("[data-sh]").forEach((c) => c.checked = keep.sel.includes(+c.dataset.sh));
+    let need = [];
+    const KIND = { counter: "🔢 Compteur", goal: "🎯 Objectif", wheel: "🎡 Roue", countdown: "⏳ Compte à rebours" };
+    const on = shTicks(box, H.rows.length, (sel) => {
+      const rows = sel.map((n) => H.rows[n]), join = [...new Set(rows.flatMap((r) => r.joined.map((j) => j.ref)))].map((k) => item[k]).filter(Boolean), m = new Map();
+      rows.forEach((r) => [...Object.entries(r.names), ["lamp", r.lamps]].forEach(([k, l]) => l.forEach((v) => { const key = k + "\n" + v; m.set(key, [...(m.get(key) || []), r.b.label || r.b.icon || "—"]); })));
+      need = [...m].map(([key, use]) => { const [kind, v] = key.split("\n"); return { kind, v, use: [...new Set(use)] }; }).sort((a, b) => Object.keys(SH_KIND).indexOf(a.kind) - Object.keys(SH_KIND).indexOf(b.kind));
+      const files = [...new Set(rows.flatMap(shFiles))].filter((x) => H.sizes[x]);
+      $("shJ").innerHTML = join.length || files.length ? `<div class="cdc"><b>Ajoutés avec la page</b><ul class="shl">${join.map((x) => `<li><span>${KIND[x.kind]}</span> <i translate="no">« ${esc(x.name)} »</i>${x.here ? " <span>: tu l'as déjà, il sera utilisé</span>" : ""}${x.cmd ? ` <span>· commande du chat</span> <i translate="no">!${esc(x.cmd)}</i>` : ""}${
+          x.says.map((s) => `<br><span>💬 Écrit dans le chat :</span> <i translate="no">${esc(s)}</i>`).join("")}${x.acts.length ? `<ul class="shl">${x.acts.map((a) => shLine(a, ref)).join("")}</ul>` : ""}</li>`).join("")}${files.length ? `<li><span>🎵 Sons et images</span> <i translate="no">${esc(files.map((x) => x.split("/")[1]).join(", "))}</i> · ${fileSize(files.reduce((s, x) => s + H.sizes[x], 0))}</li>` : ""}</ul></div>` : "";
+      $("shGo").disabled = !sel.length; $("shGo").textContent = LG.t(need.length ? "Suivant" : "✅ Ajouter la page");
+    });
+    $("shGo").onclick = () => { const k = { sel: on(), name: $("shN").value.trim() || H.name }; if (!need.length) return shInstall(H, k, {}); $("shGo").disabled = true; H.wait.then(() => { if ($("shGo")) shMap(H, k, need); }); };
+  }
+  // Les scènes, sources et lampes de l'autre → celles d'ici
+  function shMap(H, k, need) {
+    const det = editInfo?.detected || {}, pl = editInfo?.plugins || {}, uniq = (l) => [...new Set(l)];
+    const have = { scene: det.scenes || [], audio: det.audio || [], source: uniq(Object.values(editInfo?.items || {}).flat()), ms: (pl.multistream || []).map((x) => x.name), vscene: pl.vertical || [] };
+    const lamps = [...(editInfo?.hue?.groups || []), ...(editInfo?.hue?.lights || []), ...(editInfo?.lsc?.lights || [])];
+    const box = shShow(shHead("🔗 Relie à ton installation") + `<p class="hint" style="margin:0 0 10px">Ces noms viennent de l'autre streameur. Choisis à quoi ils correspondent chez toi : j'ai prérempli ce qui se ressemble.</p>
+      ${det.error ? `<p class="hint">⚠️ <span translate="no">${esc(det.error)}</span></p><p class="hint">Je ne vois pas tes scènes pour l'instant. Tu peux continuer et régler les boutons plus tard, ou connecter ton logiciel de stream puis recommencer.</p>` : ""}
+      ${need.some((x) => x.kind === "lamp") && !lamps.length ? `<p class="hint">💡 Tu n'as pas encore de lampe reliée : les boutons de lampes seront à régler plus tard.</p>` : ""}
+      ${need.map((x, n) => {
+        if (x.kind === "lamp" && !lamps.length) return "";
+        const lamp = x.kind === "lamp", guess = k.maps?.[x.kind]?.[x.v] ?? (lamp ? "" : shGuess(x.v, have[x.kind]));
+        const opts = lamp ? opt("", "Plus tard", !guess) + lamps.map((l) => opt(l.id, l.name, l.id === guess)).join("") : opt("", `Garder « ${x.v} » (plus tard)`, !guess) + have[x.kind].map((v) => opt(v, v, v === guess)).join("");
+        return `<label class="shm"><span><span>${SH_KIND[x.kind]}</span> ${lamp ? +x.v.slice(2) + 1 : `<i translate="no">« ${esc(x.v)} »</i>`}<small translate="no">${esc(x.use.slice(0, 4).join(", ") + (x.use.length > 4 ? "…" : ""))}</small></span><span class="fld"><select data-map="${n}">${opts}</select></span></label>`;
+      }).join("")}
+      <div class="edfoot"><button class="sb" id="shBack">← Retour</button><span class="grow"></span><button class="sb primary" id="shGo">✅ Ajouter la page</button></div>`);
+    const maps = () => { const m = {}; box.querySelectorAll("[data-map]").forEach((s) => { const x = need[+s.dataset.map]; if (s.value) (m[x.kind] = m[x.kind] || {})[x.v] = s.value; }); return m; };
+    $("shBack").onclick = () => shPickRows(H, k);
+    $("shGo").onclick = () => shInstall(H, k, maps());
+  }
+  async function shInstall(H, k, maps) {
+    $("shGo").disabled = true;
+    let r;
+    try { r = await api("/api/page/import", { method: "POST", body: JSON.stringify({ id: H.id, buttons: k.sel, name: pageName(k.name), maps }) }); }
+    catch (e) { if ($("shGo")) $("shGo").disabled = false; return toast(e.message[0].toUpperCase() + e.message.slice(1)); }
+    config = r.config; editInfo = { ...editInfo, ...r.edit };
+    const p = config.pages.length - 1, d = r.done, btn = (i) => config.pages[p].buttons[i];
+    showPage(p); refreshEditInfo().catch(() => {});
+    const box = shShow(shHead("🎉 La page est ajoutée !") + `<p class="hint">✅ <b translate="no">${esc(d.name)}</b> : ${k.sel.length} bouton${k.sel.length > 1 ? "s" : ""}. Tout se modifie comme d'habitude avec ✏️.</p>
+      ${d.notes.map((n) => `<p class="hint">⚠️ ${esc(n)}</p>`).join("")}
+      ${d.todo.length ? `<div class="cdc"><b>🔧 À régler</b><p class="hint">Ces boutons portent une petite clé 🔧 tant que tu n'as pas choisi ce qu'ils font chez toi.</p>${d.todo.map((i) => `<div class="cdl" style="align-items:center"><span translate="no">${esc((btn(i).icon || "") + " " + (btn(i).label || "—"))}</span><button class="sb" data-fx="${i}">✏️ Régler</button></div>`).join("")}</div>` : ""}
+      <div class="edfoot"><button class="sb" id="shUndo">↩️ Tout annuler</button><span class="grow"></span><button class="sb primary" id="wzCancel">Terminer</button></div>`);
+    box.querySelectorAll("[data-fx]").forEach((b) => b.onclick = () => editButton(p, +b.dataset.fx));
+    $("shUndo").onclick = async () => { if (await undoGo(r.pack.id)) closeEditor(); };
   }
 
   // ---- Packs prêts à l'emploi : pages, réactions et affichages d'un coup (POST /api/pack) ----
@@ -7243,7 +7431,7 @@
     if (v === "wait") return { type: "wait", ms: 1000 };
     if (v === "cancel") return { type: "cancel", id: "" };
     if (v === "later") {  // l'action actuelle devient la première du minuteur
-      const steps = (a.type === "multi" ? a.steps : [a]).filter((x) => !/^(later|cancel)$/.test(x.type)).map((x) => x.type === "advanced" && x.keep == null ? { ...x, keep: "" } : x);
+      const steps = (a.type === "multi" ? a.steps : [a]).filter((x) => !/^(later|cancel|todo)$/.test(x.type)).map((x) => x.type === "advanced" && x.keep == null ? { ...x, keep: "" } : x);
       return { type: "later", id: "m" + Math.random().toString(36).slice(2, 10), label: LG.v("Minuteur"), ms: 60000, si_scene: "", steps: steps.length ? steps : [{ type: "stream", do: "scene", scene: "" }] };
     }
     if (/_source$/.test(v)) return { type: "stream", do: v.slice(7), scene: /_source$/.test(a.do) ? a.scene || "" : "", source: /_source$/.test(a.do) ? a.source || "" : "" };
@@ -7492,8 +7680,9 @@
     const av = actVal(a), multi = !isSl && a.type === "multi";
     const det = editInfo.detected || {};
     let acts = actOptions(av, false);
+    if (a.type === "todo") acts = opt("todo", "🔧 À régler : choisis une action", true) + acts;
     if (ed.orig.type === "advanced") acts = opt("advanced", `Action actuelle conservée (${ed.orig.kind}, voir config.json)`, av === "advanced") + acts;
-    const extra = isSl ? "" : multi ? stepsHtml(a) : actFields(a);
+    const extra = isSl ? "" : multi ? stepsHtml(a) : a.type === "todo" ? `<p class="hint">Ce bouton vient d'une page partagée. Choisis ce qu'il doit faire chez toi.</p><p class="hint"><span>Avant, il faisait :</span> <b>${shWas(a.was)}</b>${a.hint ? ` <span translate="no">« ${esc(a.hint)} »</span>` : ""}</p>` : actFields(a);
     const needNames = d.kind === "slider" || /^stream:(scene|.*mute)$/.test(av) || multi;
     const detHint = needNames && det.error ? `<p class="hint">⚠️ ${esc(det.error)} : tape les noms à la main.</p>` : "";
     const st = autoState(d);
@@ -7590,7 +7779,7 @@
       const v = act.value;
       if (v === "advanced") d.action = ed.orig;
       else if (v === "multi") {  // l'action actuelle devient la première de la liste
-        d.action = ed.orig.type === "multi" ? ed.orig : { type: "multi", steps: [a.type === "advanced" ? { ...a, keep: "" } : a] };
+        d.action = ed.orig.type === "multi" ? ed.orig : { type: "multi", steps: [a.type === "advanced" ? { ...a, keep: "" } : a.type === "todo" ? newAct("stream:scene", a, d) : a] };
         if (d.icon === "⭐") d.icon = "🧩";
       } else {
         d.action = newAct(v, a, d);

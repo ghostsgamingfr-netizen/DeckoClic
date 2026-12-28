@@ -240,6 +240,25 @@ bouton à plusieurs actions ou d'un minuteur.
 **Discussion**. Chacun ajoute une page de boutons, des réactions au live et des affichages, préparés avec tes scènes et tes sources. Tu vois
 tout avant, tu décoches ce que tu ne veux pas, et rien de ce que tu as déjà n'est modifié. **↩️ Tout annuler** à la fin si ça ne te plaît pas.
 
+### 🤝 Partager une page avec un autre streameur
+
+**📤 Envoyer.** ⚙️ › 🎨 Apparence › Pages de boutons › **📤** à côté de la page (ou ✏️ puis **🤝 Partager une page**). Tu coches les boutons à donner,
+et tu obtiens un petit fichier « .livepage » à envoyer (mail, messagerie, clé USB). Les compteurs, objectifs, roues et comptes à rebours utilisés par
+la page partent avec, remis à zéro ; les sons et les images aussi, si tu laisses la case cochée (partage seulement ce que tu as le droit de donner).
+
+Ne partent **jamais** : tes programmes et commandes, tes mots de passe et codes, les adresses de ton réseau. Un lien qui contient peut-être une clé
+personnelle (adresse d'un overlay…) est décoché au départ. Les noms de tes scènes et de tes sources partent, pour que l'autre les relie aux siens.
+
+**📥 Recevoir.** Au même endroit : **📥 Importer la page d'un autre streameur**, et tu choisis le fichier.
+1. Tu vois ce que fait chaque bouton, et tu décoches ce que tu ne veux pas.
+2. Tu relies ses scènes, ses sources et ses lampes aux tiennes (ce qui se ressemble est déjà prérempli).
+3. La page s'ajoute à côté des tiennes, sans rien modifier d'autre. **↩️ Tout annuler** si elle ne te plaît pas.
+
+Les boutons avec une petite clé 🔧 sont **à régler** : ils lançaient un programme, ou utilisaient quelque chose que tu n'as pas. Touche ✏️ puis le bouton.
+
+🛡️ Une page importée ne peut lancer aucun programme ni aucune commande. Les raccourcis clavier avec la touche Windows, ou qui permettraient d'écrire
+à ta place, sont refusés aussi : tu les remets toi-même si tu en as besoin. Importe quand même seulement les pages de personnes en qui tu as confiance.
+
 ### ↩️ Annuler
 
 Après une suppression ou une modification (bouton, page, réaction, message automatique, commande, compteur, objectif, roue, minuteur, fenêtre),
