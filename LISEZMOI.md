@@ -469,8 +469,7 @@ Si tu es en live sur YouTube en même temps que sur Twitch :
 Pendant ton live, le haut de l'écran montre tes viewers séparés : 💜 Twitch, ▶️ YouTube, 🎵 TikTok. Touche-le pour voir le détail.
 
 - **Twitch** : ton compte Twitch doit être connecté. **YouTube** : ta chaîne doit être indiquée dans ⚙️ › 💬 Chat.
-- **TikTok** (essai) : compté quand son chat est affiché. Pour le compter pendant tous tes lives : touche le compteur, puis la ligne TikTok (ou ⚙️ › 💬 Chat ›
-  **Compter ses viewers pendant mes lives**). Ton PC garde alors la page de ton live ouverte en arrière-plan (environ 500 Mo de mémoire).
+- **TikTok** (essai) : compté tant que son chat est lancé (touche le compteur, puis la ligne TikTok, pour le lancer).
 - ⚙️ › 💬 Chat › **Nombre de viewers** : séparé, total, ou caché.
 
 ## 🎵 Chat TikTok Live (essai)
@@ -479,11 +478,14 @@ Pendant ton live, le haut de l'écran montre tes viewers séparés : 💜 Twitch
 2. Le chat s'affiche à part, comme celui de YouTube :
    - sur téléphone : onglet **🎵 TikTok** en bas ;
    - sur ordinateur : touche **＋ Afficher le chat TikTok ici** au même endroit (ou choisis « 🎵 Chat TikTok » dans une fenêtre, en mode ✏️).
-3. Il se remplit tout seul pendant ton live. Rien ne vient ? **🔍 Lire le chat maintenant** (il faut une trentaine de secondes).
+3. En live sur TikTok ? Touche **▶ Lire le chat TikTok** (il faut une trentaine de secondes). **⏹ Arrêter** le referme.
+
+- **Rien n'est chargé tant que tu ne le demandes pas.** Pas de live TikTok trouvé, live terminé, ou chat quitté depuis 3 minutes : TikTok se referme tout seul.
+  Tu ne streames pas sur TikTok ? Laisse le pseudo vide.
+- Tu es en live sur TikTok à chaque fois ? Coche **Lire TikTok tout seul pendant mes lives** : il se lance avec ton live, et s'arrête après 3 essais s'il ne trouve rien.
 
 - Lecture seule : pour écrire, passe par TikTok (bouton ↗). Les cadeaux et les follows TikTok ne sont pas affichés.
-- La page de ton live est ouverte sur ton PC sans fenêtre, sans son et sans compte (environ 500 Mo de mémoire), et refermée quelques minutes après que tu as
-  quitté le chat. TikTok ou ton antivirus peuvent bloquer cette lecture : dans ce cas, le programme te le dit et le reste continue.
+- La page de ton live est ouverte sur ton PC sans fenêtre, sans son et sans compte (environ 500 Mo de mémoire). TikTok ou ton antivirus peuvent bloquer cette lecture : dans ce cas, le programme te le dit et le reste continue.
 
 ## ⚡ Réactions au live
 

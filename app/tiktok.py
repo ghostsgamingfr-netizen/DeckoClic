@@ -4,8 +4,8 @@ Chat TikTok Live en lecture (ESSAI, désactivé par défaut) : affiché dans la 
 TikTok n'a pas d'accès officiel pour lire le chat d'un live. Le navigateur déjà présent dans Windows (Edge, sinon Chrome)
 ouvre la page publique du live, sans fenêtre, sans son et sans aucun compte ; le programme lit les messages que cette page
 reçoit. Si TikTok demande une vérification anti-robot, on s'arrête et on le dit : elle n'est JAMAIS contournée.
-Le navigateur n'est ouvert que si c'est utile : tirage qui utilise TikTok, vérification demandée dans ⚙️, ou chat TikTok affiché sur une page
-(en live dans OBS, ou lecture demandée par la personne), ou viewers à compter pendant le live (config.json "tiktok_viewers"). C'est un petit programme à part qui l'ouvre,
+Le navigateur n'est ouvert que si la personne le demande : bouton « Lire le chat TikTok », tirage qui utilise TikTok, vérification dans ⚙️, ou lecture
+automatique pendant ses lives si elle l'a cochée (config.json "tiktok_auto"). Pas de live trouvé = 3 essais au plus, puis plus rien. C'est un petit programme à part qui l'ouvre,
 app/tiktok_lecteur.py : si un antivirus l'arrête, la télécommande continue, on le dit et on n'insiste pas.
 config.json : "tiktok" = pseudo sans @ (absent = jamais lu).
 """
@@ -20,7 +20,9 @@ import time
 READER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tiktok_lecteur.py")
 USER_RE = re.compile(r"^[a-z0-9_.]{2,24}$")
 WATCH = 60          # secondes de lecture pour une vérification
-FIND_EVERY = 60     # secondes entre deux essais quand la personne n'est pas en live
+FIND_EVERY = 60     # secondes avant le 2e essai quand la personne n'est pas en live (le double avant le 3e)
+TRIES = 3           # essais sans trouver de live ; ensuite, on attend qu'elle relance (ou son prochain live)
+ASK_KEEP = 1800     # chat plus affiché depuis 30 min : la lecture lancée à la main est oubliée
 VIEW = 180          # le chat reste lu 3 min après le dernier affichage (changer d'onglet ne coupe rien)
 KEEP = 300          # messages gardés pour la page
 GRACE = 60          # secondes de lecture après la fin du live dans OBS (coupure, relance)
@@ -48,6 +50,7 @@ class TikTok:
         self.config, self.wanted_fn, self.on_chat, self.on_air = config, wanted, on_chat, on_air
         self.lock, self.items, self.seq = threading.Lock(), [], 0
         self.viewed, self.asked, self.misses, self._air, self._last = 0.0, False, 0, (0.0, False), 0.0
+        self.aired, self.halted, self.turn = False, False, 0  # live OBS vu pendant la lecture ; arrêté à la main ; n° de la demande
         self.counted, self.views = 0.0, None  # nombre de spectateurs (None = inconnu)
         self.watched, self.busy, self.live, self.connected, self.error, self.seen, self.blocked = 0.0, False, False, False, None, 0, False
         self.retry, self.user = 0.0, None
@@ -65,22 +68,27 @@ class TikTok:
         """Vérification demandée dans ⚙️ : lit le chat pendant une minute."""
         if not self.name():
             raise ValueError("indique d'abord ton @pseudo TikTok")
-        self.watched, self.retry, self.blocked, self.error, self.seen = time.monotonic(), 0.0, False, None, 0
+        self.turn += 1
+        self.watched, self.retry, self.misses, self.blocked, self.error, self.seen = time.monotonic(), 0.0, 0, False, None, 0
 
     def read(self):
-        """« Lire le chat maintenant » : sans attendre qu'OBS soit en live."""
+        """« Lire le chat TikTok » : un seul essai, sans attendre qu'OBS soit en live."""
         if not self.name():
             raise ValueError("indique d'abord ton @pseudo TikTok")
         self._sync()
+        self.turn += 1
+        self.aired = self.halted = False
         self.viewed, self.asked, self.misses, self.retry, self.blocked, self.error = time.monotonic(), True, 0, 0.0, False, None
+
+    def stop(self):
+        """« Arrêter » : referme TikTok (un tirage ouvert qui l'utilise continue) ; la lecture automatique reprendra au prochain live."""
+        self.turn += 1
+        self.asked, self.halted, self.watched, self.misses, self.error = False, True, 0.0, 0, None
 
     def messages(self, since):
         """Messages après `since` ; garde la lecture en marche tant qu'une page affiche le chat."""
-        now = time.monotonic()
         self._sync()
-        if now - self.viewed > VIEW or not self.viewed:
-            self.misses = 0
-        self.viewed = now
+        self.viewed = time.monotonic()
         with self.lock:
             if since > self.seq or since < 0:
                 since = 0
@@ -91,7 +99,7 @@ class TikTok:
         user = self.name()
         with self.lock:
             if user != self.user:
-                self.user, self.error, self.live, self.retry, self.blocked, self.misses, self.asked, self.items = user, None, False, 0.0, False, 0, False, []
+                self.user, self.error, self.live, self.retry, self.blocked, self.misses, self.asked, self.halted, self.items = user, None, False, 0.0, False, 0, False, False, []
         return user
 
     def count(self):
@@ -112,46 +120,65 @@ class TikTok:
                 self._last = now
             on = r is True or on and now - self._last < (600 if r is None else GRACE)  # None = OBS ne répond pas : on attend un peu
             if on and not before:  # le live commence : on cherche tout de suite
-                self.misses, self.retry = 0, 0.0
+                self.misses, self.retry, self.halted = 0, 0.0, False
             self._air = (time.monotonic(), on)
         return on
 
     def wake(self):
         """Un tirage vient d'ouvrir : nouvel essai tout de suite."""
-        self.retry, self.blocked = 0.0, False
+        self.retry, self.misses, self.blocked = 0.0, 0, False
 
     def status(self):
-        return {"user": self.name(), "busy": self.busy or self.asked, "checking": time.monotonic() - self.watched < WATCH and self.watched > 0, "live": self.live,
+        return {"user": self.name(), "busy": self.busy or self.asked and self._viewing(), "auto": self.auto(), "draw": bool(self.wanted_fn()),
+                "absent": self.misses > 0 and not self.live and not self.error, "checking": time.monotonic() - self.watched < WATCH and self.watched > 0, "live": self.live,
                 "connected": self.connected, "error": self.error, "seen": self.seen, "viewers": self.views}
+
+    def auto(self):
+        return self.config().get("tiktok_auto") is True
+
+    def _asking(self):
+        """Lecture lancée par la personne : jusqu'à l'arrêt, la fin du live, ou 30 min sans afficher le chat."""
+        if self.asked:
+            if self._live_now():
+                self.aired = True
+            elif self.aired:
+                self.asked = False
+            if time.monotonic() - self.viewed > ASK_KEEP:
+                self.asked = False
+        return self.asked
 
     def _needed(self):
         if not self.user or self.name() != self.user:
             return False
         if self.wanted_fn() or self.watched > 0 and time.monotonic() - self.watched < WATCH:
             return True
-        return self._viewing() and self.asked or (self._viewing() or self._counting()) and self._live_now()
+        if self._asking() and self._viewing():
+            return True
+        return self.auto() and not self.halted and (self._viewing() or self._counting()) and self._live_now()
 
     def _loop(self):
         wait = 30
         while True:
             time.sleep(1)
+            n, error, how = self.turn, None, None
             try:
                 user = self._sync()
-                if not self._needed() or self.blocked or time.monotonic() < self.retry:
+                if not self._needed() or self.blocked or self.misses >= TRIES or time.monotonic() < self.retry:
                     continue
-                self.busy, self.error = True, None
-                self._read(user)
-                # chat seulement affiché : on espace les essais (1, 2, 4… 10 min), chacun ouvre un navigateur sur le PC du live
-                self.misses = 0 if self.live else self.misses + 1
-                every = FIND_EVERY if self.wanted_fn() else min(600, FIND_EVERY * 2 ** min(6, max(0, self.misses - 1)))
-                self.retry, wait = time.monotonic() + (5 if self.live else every), 30
+                n, self.busy, self.error = self.turn, True, None
+                how = self._read(user)
             except TikTokError as e:
-                self.error, self.retry, wait = str(e), time.monotonic() + wait, min(300, wait * 2)
+                error = str(e)
             except Exception as e:  # noqa: BLE001  (ce fil ne doit jamais s'arrêter)
-                self.error, self.retry, wait = f"erreur : {e}", time.monotonic() + wait, min(300, wait * 2)
+                error = f"erreur : {e}"
             finally:
                 self.busy = self.connected = False
-                self.asked = self.asked and self.live
+            if how == "stop" or error and n != self.turn:  # plus affiché, ou arrêté (puis peut-être relancé) : ce n'est pas un essai raté
+                continue
+            # pas de live trouvé : 3 essais au plus (chacun ouvre un navigateur sur le PC du live), puis on attend qu'elle relance
+            self.error, self.misses, self.asked = error, 0 if self.live and not error else self.misses + 1, self.asked and self.live and not error
+            wait = min(300, wait * 2) if error else 30
+            self.retry = time.monotonic() + (wait if error else 5 if self.live else FIND_EVERY * self.misses)
 
     def _read(self, user):
         self.live, end = False, None
@@ -164,7 +191,7 @@ class TikTok:
             return self._stopped()
 
         def watch():  # plus besoin : fermer l'entrée arrête le lecteur, qui referme son navigateur
-            while p.poll() is None and self._needed():
+            while p.poll() is None and self.name() == user and self._needed():
                 time.sleep(0.5)
             try:
                 p.stdin.close()
@@ -203,6 +230,7 @@ class TikTok:
             raise TikTokError("TikTok demande une vérification anti-robot : lecture arrêtée. Réessaie plus tard")
         if end["ev"] == "error":
             raise TikTokError(str(end.get("text"))[:200])
+        return end["ev"]
 
     def _stopped(self):
         """Lecteur absent ou coupé net : presque toujours un antivirus. On n'insiste pas."""

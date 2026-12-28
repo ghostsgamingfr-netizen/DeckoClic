@@ -1587,20 +1587,35 @@
     const line = ([k, ic, n]) => {
       if (Number.isFinite(V[k])) return { label: `${ic} ${n} : ${V[k].toLocaleString(LG.loc)}`, fn: () => {} };
       if (k === "twitch") return TW.logged ? { label: "💜 Twitch : pas en live, ou recherche en cours", fn: () => {} } : { label: "💜 Twitch : connecte ton compte pour les compter", fn: set("twBox") };
-      if (!(k in V)) return k === "tiktok" ? { label: "🎵 TikTok : indique ton @pseudo", fn: set("sTt") } : { label: "▶️ YouTube : indique ta chaîne", fn: set("sYt") };
-      if (k === "tiktok" && !config.tiktokViewers) return { label: "🎵 TikTok : touche pour les compter pendant tes lives", fn: () => ttCount(true) };
-      return { label: k === "tiktok" ? "🎵 TikTok : recherche de ton live…" : "▶️ YouTube : pas en live, ou recherche en cours", fn: () => {} };
+      return k === "tiktok" ? { label: "🎵 TikTok : lance son chat pour les compter", fn: showTt } : { label: "▶️ YouTube : pas en live, ou recherche en cours", fn: () => {} };
     };
-    popMenu(r.left, r.bottom + 6, [{ head: "👁 Viewers en ce moment" }, ...VW.map(line), known.length > 1 && null, known.length > 1 && { label: `Total : ${known.reduce((s, [k]) => s + V[k], 0).toLocaleString(LG.loc)}`, fn: () => {} }].filter((x) => x !== false));
+    popMenu(r.left, r.bottom + 6, [{ head: "👁 Viewers en ce moment" }, ...VW.filter(([k]) => k === "twitch" || k in V).map(line), known.length > 1 && null, known.length > 1 && { label: `Total : ${known.reduce((s, [k]) => s + V[k], 0).toLocaleString(LG.loc)}`, fn: () => {} },
+      !("youtube" in V && "tiktok" in V) && { label: "⚙️ Ajouter YouTube ou TikTok", fn: set("sYt") }].filter((x) => x !== false));
   }
-  async function ttCount(on) {  // compter les viewers TikTok = garder sa page ouverte sur le PC pendant le live : seulement si la personne le demande
-    if (on && !confirm("Pour compter les viewers TikTok, ton PC garde la page de ton live ouverte en arrière-plan, sans fenêtre ni son (environ 500 Mo de mémoire). Compter pendant tes lives ?")) return false;
+  function showTt() {  // affiche le chat TikTok et le lance
+    if (!L.chatTab && !desk) return openSettings("sTt");
+    if (desk) { if (!hasPanel("tt")) addChatPanel("tt"); }
+    else { if (L.ttTab === false) { L.ttTab = true; saveL(); } phonePage = 999; render(); store.set("sd_page", phonePage); }  // dernier onglet
+    if (!TTS.st?.connected && !TTS.st?.busy) ttRead();
+  }
+  // Lecture automatique pendant les lives : seulement si la personne la demande (un navigateur reste ouvert sur le PC)
+  async function ttAuto(on) {
+    if (on && !confirm("À chaque live, ton PC ouvrira la page de ton live TikTok en arrière-plan, sans fenêtre ni son (environ 500 Mo de mémoire). S'il ne trouve pas de live TikTok après 3 essais, il s'arrête. Activer ?")) return false;
     try {
-      await api("/api/tiktok", { method: "POST", body: JSON.stringify({ op: "count", on }) });
-      config.tiktokViewers = on;
-      toast(on ? "Viewers TikTok comptés pendant tes lives ✓" : "Viewers TikTok : plus comptés ✓", true);
+      await api("/api/tiktok", { method: "POST", body: JSON.stringify({ op: "auto", on }) });
+      config.tiktokAuto = on;
+      toast(on ? "TikTok sera lu tout seul pendant tes lives ✓" : "TikTok ne se lance plus tout seul ✓", true);
+      if (TTS.st) { TTS.st.auto = on; paintTtHead(); }
       return true;
     } catch (x) { toast(x.message); return false; }
+  }
+  const ttAutoBox = () => `<label class="chk"><input type="checkbox" data-ttauto${config.tiktokAuto ? " checked" : ""}> Lire TikTok tout seul pendant mes lives</label>`;
+  function ttAutoBind(box) {
+    box.querySelectorAll("[data-ttauto]").forEach((e) => { e.onchange = async () => {
+      const on = e.checked;
+      if (!await ttAuto(on)) e.checked = !on;
+      document.querySelectorAll("[data-ttauto]").forEach((x) => { x.checked = !!config.tiktokAuto; });
+    }; });
   }
 
   // Durées du live / de l'enregistrement : le PC donne les secondes, le navigateur avance chaque seconde
@@ -1829,10 +1844,11 @@
       this.log.addEventListener("click", (e) => this.msgMenu(e));
       this.more.onclick = () => this.toBottom();
       if (src === "tt") {  // état et bouton : paintTtHead()
-        const go = el("button", "sb", "🔍 Lire le chat maintenant");
+        const go = el("button", "sb primary", "▶ Lire le chat TikTok"), end = el("button", "sb", "⏹ Arrêter");
         go.dataset.ttread = "1"; go.onclick = ttRead;
+        end.dataset.ttstop = "1"; end.onclick = ttStop; end.title = "Referme TikTok sur ton PC";
         const say = el("p", "hint"); say.dataset.ttsay = "1";
-        this.send.append(say, go);
+        this.send.append(say, go, end);
         return;
       }
       if (src) {
@@ -2408,7 +2424,7 @@
     }
     return [[icon, input, open], area];
   }
-  // Chat TikTok (essai) : lu par le PC, à part lui aussi. Le PC ne lit que si une page l'affiche et qu'OBS est en live, ou sur demande.
+  // Chat TikTok (essai) : lu par le PC, à part lui aussi. Rien n'est chargé tant que la personne ne touche pas « Lire le chat TikTok » (ou a coché la lecture automatique).
   const TTS = { seq: 0, t: null, on: false, chat: null, st: null, busy: false };
   function ttChat() { if (!TTS.chat) TTS.chat = new Chat("", "tt"); return TTS.chat; }
   async function ttLoop() {
@@ -2423,11 +2439,13 @@
       } catch {}
       TTS.busy = false;
     }
-    TTS.t = setTimeout(ttLoop, 2500);
+    TTS.t = setTimeout(ttLoop, TTS.st?.connected || TTS.st?.busy ? 2500 : 6000);
   }
   function ttSay(s) {
     return !s ? "…" : s.connected ? "🔴 Chat de ton live TikTok (lecture seule)" : s.error ? "⚠️ " + s.error
-      : s.busy ? "⏳ Recherche de ton live TikTok… (une trentaine de secondes)" : "Le chat s'affiche tout seul pendant ton live. Rien ne vient ? Touche le bouton.";
+      : s.busy ? "⏳ Recherche de ton live TikTok… (une trentaine de secondes)"
+      : s.absent ? "Pas de live TikTok trouvé : TikTok est refermé. Touche le bouton pour réessayer."
+      : s.auto ? "Le chat se lancera tout seul pendant ton live." : "TikTok n'est pas chargé. En live dessus ? Touche le bouton.";
   }
   function paintTtHead() {
     const s = TTS.st;
@@ -2435,9 +2453,13 @@
     const say = TTS.chat?.send.querySelector("[data-ttsay]"), go = TTS.chat?.send.querySelector("[data-ttread]");
     if (say && say._s !== ttSay(s)) { say._s = ttSay(s); say.textContent = say._s; }
     if (go) go.classList.toggle("hidden", !s || s.connected || s.busy);
+    TTS.chat?.send.querySelector("[data-ttstop]").classList.toggle("hidden", !s || s.draw || !(s.connected || s.busy));  // un tirage qui l'utilise le garde ouvert
+  }
+  async function ttStop() {
+    try { TTS.st = { ...TTS.st, ...await api("/api/tiktok", { method: "POST", body: JSON.stringify({ op: "stop" }) }), connected: false, busy: false }; paintTtHead(); toast("TikTok est refermé ✓", true); } catch (x) { toast(x.message); }
   }
   async function ttRead() {
-    try { await api("/api/tiktok", { method: "POST", body: JSON.stringify({ op: "read" }) }); TTS.st = { ...TTS.st, error: null, busy: true }; paintTtHead(); ttLoop(); } catch (x) { toast(x.message); }
+    try { await api("/api/tiktok", { method: "POST", body: JSON.stringify({ op: "read" }) }); TTS.st = { ...TTS.st, error: null, absent: false, busy: true }; paintTtHead(); ttLoop(); } catch (x) { toast(x.message); }
   }
   async function setTt(value) {  // pseudo TikTok (enregistré sur le PC : sert aussi au tirage)
     try {
@@ -2480,7 +2502,7 @@
     layoutChanged();
     toast("Fenêtre ajoutée ✓", true);
   }
-  const TT_HOW = "TikTok ne propose pas d'accès officiel à son chat. Pendant un tirage, ou quand le chat TikTok est affiché pendant ton live, ce PC ouvre la page de ton live avec le navigateur de Windows, sans fenêtre, sans son et sans compte (environ 500 Mo de mémoire), puis le referme.<br>TikTok n'a pas donné son accord pour cette lecture et peut la bloquer à tout moment : si une vérification anti-robot apparaît, le programme s'arrête et te le dit. Les autres chats continuent.<br>Un antivirus peut aussi l'arrêter, car il surveille les navigateurs sans fenêtre : dans ce cas, seule la lecture de TikTok s'arrête, jamais ta télécommande.";
+  const TT_HOW = "TikTok ne propose pas d'accès officiel à son chat. Seulement quand tu lances son chat, ou pendant un tirage qui l'utilise, ce PC ouvre la page de ton live avec le navigateur de Windows, sans fenêtre, sans son et sans compte (environ 500 Mo de mémoire), puis le referme.<br>TikTok n'a pas donné son accord pour cette lecture et peut la bloquer à tout moment : si une vérification anti-robot apparaît, le programme s'arrête et te le dit. Les autres chats continuent.<br>Un antivirus peut aussi l'arrêter, car il surveille les navigateurs sans fenêtre : dans ce cas, seule la lecture de TikTok s'arrête, jamais ta télécommande.";
   function phoneYt(parts) {
     const [bar, area] = parts || ytParts();
     const v = el("div", "chatv"), b = el("div", "chatbar");
@@ -2815,10 +2837,12 @@
           <label class="chk"><input type="checkbox" id="sYtTab"${L.ytTab !== false ? " checked" : ""}> Onglet « ▶ YouTube » sur téléphone</label>
           <p class="hint"><b>🎵 TikTok Live</b> (essai)</p>
           <div class="srow"><label for="sTt">Pseudo TikTok</label><input id="sTt" class="txt" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="@pseudo" value="${esc(config.tiktok ? "@" + config.tiktok : "")}"></div>
-          <p class="hint">Son chat s'affiche à part, pendant ton live, en lecture seule. Sur téléphone, il a son onglet ; sur ordinateur, sa fenêtre.</p>
+          <p class="hint">Tu ne streames pas sur TikTok ? Laisse vide : rien n'est chargé.</p>
+          <div id="ttOpts"${config.tiktok ? "" : ' class="hidden"'}>
+          <p class="hint">Son chat s'affiche à part, en lecture seule. Sur téléphone, il a son onglet ; sur ordinateur, sa fenêtre. TikTok se charge seulement quand tu touches « ▶ Lire le chat TikTok ».</p>
           <label class="chk"><input type="checkbox" id="sTtTab"${L.ttTab !== false ? " checked" : ""}> Onglet « 🎵 TikTok » sur téléphone</label>
-          <label class="chk"><input type="checkbox" id="sTtCnt"${config.tiktokViewers ? " checked" : ""}> Compter ses viewers pendant mes lives</label>
-          ${desk && !hasPanel("tt") ? `<div class="srow"><button type="button" class="sb" id="sTtAdd">＋ Afficher le chat TikTok ici</button></div>` : ""}
+          ${ttAutoBox()}
+          ${desk && !hasPanel("tt") ? `<div class="srow"><button type="button" class="sb" id="sTtAdd">＋ Afficher le chat TikTok ici</button></div>` : ""}</div>
           <details><summary class="hint" style="cursor:pointer">Comment ça marche, et les limites</summary><p class="hint">${TT_HOW}</p></details>`)}
         ${sec("cmd", "🤖 Commandes du chat (!discord…)", wait("cmdBox") + tb("commands"), "stCmd")}
         ${sec("auto", "📅 Messages automatiques", wait("amBox"), "stAm")}
@@ -2928,9 +2952,9 @@
     $("sTab").onchange = (e) => { L.chatTab = e.target.checked; apply(); };
     $("sYt").onchange = async (e) => { const v = await setYt(e.target.value); if (v != null) e.target.value = v; setTimeout(paintYt, 300); };
     $("sYtTab").onchange = (e) => { L.ytTab = e.target.checked; apply(); };
-    $("sTt").onchange = async (e) => { await setTt(e.target.value); e.target.value = config.tiktok ? "@" + config.tiktok : ""; };
+    $("sTt").onchange = async (e) => { await setTt(e.target.value); e.target.value = config.tiktok ? "@" + config.tiktok : ""; $("ttOpts").classList.toggle("hidden", !config.tiktok); };
     $("sTtTab").onchange = (e) => { L.ttTab = e.target.checked; apply(); };
-    $("sTtCnt").onchange = async (e) => { const on = e.target.checked; if (!await ttCount(on)) e.target.checked = !on; };
+    ttAutoBind($("ttOpts"));
     $("sVw").onchange = (e) => { L.viewers = e.target.value; apply(); paintViewers(); };
     if ($("sTtAdd")) $("sTtAdd").onclick = (e) => { e.target.remove(); addChatPanel("tt"); };
     paintYt(true);
@@ -3312,7 +3336,7 @@
     box.innerHTML = `<p class="hint">Ton chat affiché sur le stream, sur fond transparent. Réglages enregistrés tout de suite : la source dans OBS se met à jour toute seule.</p>
       <div class="fld" id="cseSrc"><span>Quels chats afficher ?</span>${[["twitch", "💜 Twitch"], ["youtube", "▶️ YouTube"], ["tiktok", "🎵 TikTok Live"]].map(([k, t]) => `<label class="chk"><input type="checkbox" data-v="${k}"${c.src.includes(k) ? " checked" : ""}> ${t}${k === "tiktok" ? " <small>(essai)</small>" : ""}</label>`).join("")}</div>
       ${c.src.length > 1 ? `<p class="hint">Un petit carré de couleur montre d'où vient chaque message : violet Twitch, rouge YouTube, bleu clair TikTok.</p>` : ""}
-      ${c.src.includes("tiktok") ? config.tiktok ? `<p class="hint">🎵 Pendant ton live, ton PC garde la page TikTok ouverte en arrière-plan (environ 500 Mo de mémoire). Il faut environ 30 secondes avant les premiers messages.</p>` : `<p class="hint">⚠️ Indique ton pseudo TikTok dans ⚙️ › 💬 Chat.</p>` : ""}
+      ${c.src.includes("tiktok") ? config.tiktok ? `<p class="hint">🎵 Ses messages s'affichent quand tu as lancé son chat (« ▶ Lire le chat TikTok »). En live sur TikTok à chaque fois ? Coche la case.</p>${ttAutoBox()}` : `<p class="hint">⚠️ Indique ton pseudo TikTok dans ⚙️ › 💬 Chat.</p>` : ""}
       ${c.src.includes("youtube") && !S.youtube ? `<p class="hint">⚠️ Indique ta chaîne YouTube dans ⚙️ › 💬 Chat.</p>` : ""}
       ${c.src.includes("twitch") && !S.channel ? `<p class="hint">⚠️ Indique ta chaîne Twitch dans ⚙️ › 💬 Chat.</p>` : ""}
       <div class="two">${fld("Taille du texte", `<input type="range" data-c="size" min="12" max="60" value="${c.size}">`)}${fld("Messages affichés", `<input type="number" data-c="max" min="3" max="50" value="${c.max}">`)}</div>
@@ -3334,6 +3358,7 @@
       Object.assign(c, patch);
       try { await api("/api/chatscreen", { method: "POST", body: JSON.stringify({ cfg: c }) }); toast("Enregistré ✓", true); } catch (e) { toast(e.message); }
     };
+    ttAutoBind(box);
     box.querySelectorAll("#cseSrc [data-v]").forEach((b) => b.onchange = async () => {
       const src = [...box.querySelectorAll("#cseSrc [data-v]")].filter((x) => x.checked).map((x) => x.dataset.v);
       if (!src.length) { b.checked = true; return toast("Garde au moins un chat"); }
@@ -4290,7 +4315,7 @@
   const gvTag = (src) => (GM.giveaway.sources.length > 1 || src !== "twitch") && GV_SRC[src] ? GV_SRC[src][0] + " " : "";
   const ttText = (t) => !t.user ? "" : t.connected ? `<i class="dot on"></i> Le chat TikTok est lu ✓ (${t.seen} message${t.seen > 1 ? "s" : ""})`
     : t.error ? `<i class="dot off"></i> ${esc(t.error)}` : t.busy ? `<i class="dot warn"></i> Recherche de ton live… (une trentaine de secondes)`
-    : t.checking ? `<i class="dot warn"></i> Pas en live sur TikTok pour l'instant` : `<i class="dot"></i> Lu pendant un tirage, ou quand son chat est affiché pendant ton live`;
+    : t.checking || t.absent ? `<i class="dot warn"></i> Pas en live sur TikTok pour l'instant` : `<i class="dot"></i> Pas chargé : TikTok s'ouvre seulement pendant un tirage, ou quand tu lances son chat`;
   function gvChats(c) {
     const has = (s) => c.src.includes(s), t = GM.tiktok;
     return `<div class="fld"><span>Dans quels chats peut-on participer ?</span>${Object.entries(GV_SRC).map(([k, [e, n]]) => `<label class="chk"><input type="checkbox" data-gvsrc="${k}"${has(k) ? " checked" : ""}> ${e} ${n}${k === "tiktok" ? " <small>(essai)</small>" : ""}</label>`).join("")}</div>
@@ -4337,7 +4362,7 @@
     setStat("stGive", g.open ? "on" : "", g.open ? `Ouvert · ${g.count}` : g.count ? `Fermé · ${g.count}` : "Fermé");
     const last = g.winners[g.winners.length - 1], ST = { ok: "🏆", wait: "⏳", absent: "💤" };
     const h = `<b>${g.open ? "🟢 Participations ouvertes" : g.count ? "✋ Participations fermées" : "⚪ Aucun tirage en cours"}</b>${g.left != null ? ` <small>· ferme dans ${Math.floor(g.left / 60)}:${String(g.left % 60).padStart(2, "0")}</small>` : ""}
-      ${g.open && !g.connected ? `<p class="hint">${g.sources.length === 1 && g.sources[0].id === "twitch" ? "⏳ Connexion au chat…" : g.sources.map((s) => `${s.on ? "✅" : "⏳"} ${s.name}${s.on ? "" : s.id === "tiktok" && GM.tiktok.error ? " : " + esc(GM.tiktok.error) : s.id === "tiktok" && !GM.tiktok.user || s.id === "youtube" && !GM.youtube ? " : indique ton @pseudo ci-dessous" : " : recherche du live…"}`).join("<br>")}</p>` : ""}
+      ${g.open && !g.connected ? `<p class="hint">${g.sources.length === 1 && g.sources[0].id === "twitch" ? "⏳ Connexion au chat…" : g.sources.map((s) => `${s.on ? "✅" : "⏳"} ${s.name}${s.on ? "" : s.id === "tiktok" && GM.tiktok.error ? " : " + esc(GM.tiktok.error) : s.id === "tiktok" && !GM.tiktok.user || s.id === "youtube" && !GM.youtube ? " : indique ton @pseudo ci-dessous" : s.id === "tiktok" && GM.tiktok.absent ? " : pas de live trouvé, touche « 🔍 Vérifier » pour réessayer" : " : recherche du live…"}`).join("<br>")}</p>` : ""}
       <p style="margin:6px 0"><span style="font-size:30px;font-weight:800">${g.count}</span> participant${g.count > 1 ? "s" : ""}</p>
       ${g.winners.length ? `<p style="margin:6px 0">${g.winners.map((w) => `${ST[w.state]} ${gvTag(w.src)}<b>${esc(w.name)}</b>${w.state === "wait" ? ` <small>(doit parler, ${g.winner?.left ?? 0} s)</small>` : w.state === "absent" ? " <small>(absent)</small>" : ""}`).join("<br>")}</p>` : ""}
       ${g.error && !GM.ready ? `<p class="hint">⚠️ ${esc(g.error)}</p>` : ""}

@@ -1348,7 +1348,7 @@ def platform_views(cfg, info):
         YOUTUBE.count()
         out["youtube"] = YOUTUBE.views
     if cfg.get("tiktok") and TIKTOK:
-        if cfg.get("tiktok_viewers"):  # sinon : connus seulement quand le chat TikTok est déjà lu
+        if cfg.get("tiktok_auto"):  # sinon : connus seulement quand la personne a lancé le chat TikTok
             TIKTOK.count()
         out["tiktok"] = TIKTOK.views
     return out
@@ -2172,7 +2172,7 @@ def public_config(cfg):
                     for b in p.get("buttons", [])],
     } for i, p in enumerate(cfg.get("pages", []))]
     return {"columns": cfg.get("columns", 4), "title": show_title(cfg),
-            "twitch": str(cfg.get("twitch") or "").strip().lstrip("#").lower(), "youtube": str(cfg.get("youtube") or ""), "tiktok": str(cfg.get("tiktok") or ""), "tiktokViewers": bool(cfg.get("tiktok_viewers")),
+            "twitch": str(cfg.get("twitch") or "").strip().lstrip("#").lower(), "youtube": str(cfg.get("youtube") or ""), "tiktok": str(cfg.get("tiktok") or ""), "tiktokAuto": bool(cfg.get("tiktok_auto")),
             "myChannel": my_channel(cfg), "liveChannel": live_channel(cfg), "viewLang": cfg.get("langue_viewers") or "",
             "pages": pages, "ui": load_ui(), "setup": bool(cfg.get("premier_lancement")),
             "version": VERSION, "number": NUMBER, "obsTag": marque.OBS, "update": ONLINE.view(), "repo": maj.REPO, "discord": DISCORD, "discordBugs": DISCORD_BUGS, "notes": NOTES}
@@ -3579,15 +3579,17 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as e:
                 return self._json({"ok": False, "error": f"impossible d'écrire : {e}"}, 500)
             return self._json({"ok": True, "myChannel": value, "liveChannel": live_channel(CONFIG.get())})
-        if path == "/api/tiktok":  # {user} | {op: "check"} : lit le chat une minute pour vérifier | {op: "read"} : le lit tant qu'il est affiché | {op: "count", on} : compter ses viewers pendant les lives
+        if path == "/api/tiktok":  # {user} | {op: "check"} : lit le chat une minute pour vérifier | {op: "read" | "stop"} : le lit tant qu'il est affiché | {op: "auto", on} : le lire tout seul pendant les lives
             try:
                 req = self._body(1000)
                 if req.get("op") == "check":
                     TIKTOK.check()
                 elif req.get("op") == "read":
                     TIKTOK.read()
-                elif req.get("op") == "count":
-                    edit_config(lambda d: d.update(tiktok_viewers=True) if req.get("on") is True else d.pop("tiktok_viewers", None))
+                elif req.get("op") == "stop":
+                    TIKTOK.stop()
+                elif req.get("op") == "auto":
+                    edit_config(lambda d: d.update(tiktok_auto=True) if req.get("on") is True else d.pop("tiktok_auto", None))
                     CONFIG.get()
                 else:
                     value = tiktok.clean_user(_text(req.get("user"), 300))
