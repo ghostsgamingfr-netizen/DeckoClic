@@ -9,6 +9,7 @@ Puis ouvre sur ton téléphone l'adresse affichée dans la console (même Wi-Fi 
 """
 import base64
 import copy
+import gzip
 import hashlib
 import json
 import os
@@ -56,6 +57,7 @@ if _HERE not in sys.path:
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 from urllib.parse import parse_qs, unquote, urlparse  # noqa: E402
 
+import acces  # noqa: E402
 import fichiers  # noqa: E402
 import hue  # noqa: E402
 import langue  # noqa: E402
@@ -2468,9 +2470,32 @@ def edit_info(cfg, local):
 #  Serveur HTTP
 # --------------------------------------------------------------------------- #
 CONFIG = None
+TRIES = acces.Tries()
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
         ".css": "text/css; charset=utf-8", ".json": "application/json",
         ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon"}
+ZIPPED = (".html", ".js", ".css", ".json", ".svg")  # le reste (images, sons) est déjà compressé
+
+
+class Pages:
+    """Fichiers de l'interface : version compressée et empreinte, gardées tant que le fichier ne change pas. Avec l'empreinte, le
+    navigateur garde sa copie et ne retélécharge la page que si elle a changé."""
+
+    def __init__(self):
+        self.kept, self.lock = {}, threading.Lock()
+
+    def get(self, key, version, load, small=True):
+        """(empreinte, version compressée ou None) ; load() donne le contenu, appelé seulement si `version` a changé."""
+        with self.lock:
+            k = self.kept.get(key)
+            if not k or k[0] != version:
+                body = load()
+                k = self.kept[key] = (version, 'W/"%s"' % hashlib.sha256(body).hexdigest()[:20], gzip.compress(body, 6) if small else None)
+            return k[1], k[2]
+
+
+PAGES = Pages()
+STRANGE = set()  # noms de sites refusés déjà notés dans le journal
 
 
 def sound_output(cfg):
@@ -2572,6 +2597,46 @@ class Handler(BaseHTTPRequestHandler):
         for i in range(0, len(body), 16384):
             self.wfile.write(body[i:i + 16384])
 
+    def _page(self, ctype, key, version, load, small=True):
+        """Fichier de l'interface : rien à renvoyer si le navigateur a déjà le bon, sinon compressé s'il sait le lire."""
+        tag, zipped = PAGES.get(key, version, load, small)
+        same = tag in (self.headers.get("If-None-Match") or "")
+        zipped = zipped if re.search(r"\bgzip\b(?!\s*;\s*q=0(\.0*)?\s*(,|$))", self.headers.get("Accept-Encoding") or "") else None
+        body = b"" if same else zipped or load()
+        self.protocol_version = "HTTP/1.1"  # en 1.0, Edge et Chrome ignorent l'ETag et retéléchargent tout ; la connexion est fermée ensuite, comme partout
+        self.send_response(304 if same else 200)
+        self.send_header("Connection", "close")
+        self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-cache")  # gardé par le navigateur, mais toujours vérifié avant de servir
+        self.send_header("ETag", tag)
+        self.send_header("Vary", "Accept-Encoding")
+        if zipped and not same:
+            self.send_header("Content-Encoding", "gzip")
+        if not same:
+            self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self._send(body)
+
+    def parse_request(self):
+        """Avant toute réponse : l'adresse demandée doit être celle du programme, pas le nom d'un site (voir acces.py)."""
+        if not super().parse_request():
+            return False
+        host = self.headers.get("Host")
+        if acces.known(host, CONFIG.get().get("adresses") or ()):
+            return True
+        host = re.sub(r"[^\w.:-]", "?", acces.name(host))[:80]
+        if host not in STRANGE and len(STRANGE) < 50:  # une seule ligne par nom dans le journal
+            STRANGE.add(host)
+            print(f"[accès] demande refusée : « {host} » n'est pas une adresse du programme")
+        text = langue.t("Adresse non reconnue : ouvre le programme avec l'adresse affichée par le bouton 📱 (des chiffres, comme 192.168…).")
+        body = f'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><p style="font:18px sans-serif;margin:40px">{text}</p>'.encode("utf-8")
+        self.send_response(403)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self._send(body)
+        return False
+
     def _json(self, obj, code=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
@@ -2583,9 +2648,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def _authorized(self, cfg):
         token = self.headers.get("X-Token") or parse_qs(urlparse(self.path).query).get("t", [""])[0]
-        ok = secrets.compare_digest(str(token), str(cfg["token"]))
+        ip = self.client_address[0]
+        if not self._is_local() and TRIES.blocked(ip):
+            return False
+        ok = secrets.compare_digest(str(token).encode("utf-8", "replace"), str(cfg["token"]).encode("utf-8", "replace"))
+        if not ok and token and not self._is_local() and TRIES.wrong(ip, token):
+            print(f"[accès] trop de codes faux depuis {ip} : refusé pendant 5 minutes")
         self._visit(ok)
         return ok
+
+    def _refused(self):
+        """Réponse quand le code d'accès n'est pas accepté."""
+        if not self._is_local() and TRIES.blocked(self.client_address[0]):
+            return self._json({"error": "trop de codes d'accès faux : réessaie dans 5 minutes"}, 429)
+        return self._json({"error": "code d'accès invalide"}, 401)
 
     def _visit(self, ok=None):
         """Un appareil du réseau est arrivé jusqu'ici (diagnostic du téléphone)."""
@@ -2599,14 +2675,11 @@ class Handler(BaseHTTPRequestHandler):
         full = os.path.normpath(os.path.join(WEB_DIR, rel))
         if not full.startswith(os.path.normpath(WEB_DIR) + os.sep) or not os.path.isfile(full):
             return self._json({"error": "introuvable"}, 404)
-        with open(full, "rb") as f:
-            body = f.read()
-        self.send_response(200)
-        self.send_header("Content-Type", MIME.get(os.path.splitext(full)[1], "application/octet-stream"))
-        self.send_header("Cache-Control", "no-cache")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self._send(body)
+        def load():
+            with open(full, "rb") as f:
+                return f.read()
+        st, ext = os.stat(full), os.path.splitext(full)[1]
+        self._page(MIME.get(ext, "application/octet-stream"), full, (st.st_mtime_ns, st.st_size), load, ext in ZIPPED)
 
     def do_GET(self):
         cfg = CONFIG.get()
@@ -2615,13 +2688,9 @@ class Handler(BaseHTTPRequestHandler):
             self._visit()
             return self._static("index.html")
         if path == "/langue.js":  # moteur de traduction + dictionnaire (rien de personnel) ; ?v=1 : pages affichées dans OBS
-            body = langue.script(WEB_DIR, urlparse(self.path).query == "v=1")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/javascript; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            return self._send(body)
+            view = urlparse(self.path).query == "v=1"
+            body = langue.script(WEB_DIR, view)
+            return self._page(MIME[".js"], "langue.js" + ("?v=1" if view else ""), hashlib.sha256(body).digest(), lambda: body)
         if path.startswith("/son/"):  # OBS vient chercher le son à jouer : lien aléatoire de quelques secondes, sans code d'accès
             try:
                 name, lead = OBS_SOUNDS.file_for(path[5:].rsplit(".", 1)[0]) or ("", 0)
@@ -2728,7 +2797,7 @@ class Handler(BaseHTTPRequestHandler):
                                "detected": describe(cfg)})
         if path.startswith("/api/"):
             if not self._authorized(cfg):
-                return self._json({"error": "code d'accès invalide"}, 401)
+                return self._refused()
             if path == "/api/licence":
                 return self._json(LICENCE.status())
             if not LICENCE.ok():  # bloqué : seulement de quoi entrer un code ou mettre à jour
@@ -3618,7 +3687,7 @@ class Handler(BaseHTTPRequestHandler):
                         "/api/resume", "/api/resume/test", "/api/chatscreen", "/api/mychannel", "/api/studio", "/api/wheels", "/api/giveaway", "/api/countdowns", "/api/counters", "/api/socials", "/api/credits", "/api/loyalty", "/api/test", "/api/title", "/api/undo", "/api/pack") and not path.startswith(("/api/fonts/", "/api/twitch/", "/api/hue/", "/api/lsc/", "/api/update/", "/api/sound/", "/api/backup/", "/api/alerts/")):
             return self._json({"error": "introuvable"}, 404)
         if not self._authorized(cfg):
-            return self._json({"error": "code d'accès invalide"}, 401)
+            return self._refused()
         if path == "/api/langue":  # aussi pendant le blocage : la personne doit pouvoir lire l'écran
             try:
                 req = self._body(500)

@@ -857,6 +857,10 @@ pour demander de l'aide, sans ton code d'accès ni tes mots de passe.
 
 - Le téléphone ne peut déclencher **que les boutons de config.json**. Il ne peut pas envoyer de commande arbitraire au PC.
 - Un code d'accès est généré au premier lancement (champ `token` de `data/config.json`). Efface-le pour en générer un nouveau.
+- Un appareil qui essaie 20 codes d'accès différents est refusé pendant 5 minutes (le PC lui-même n'est jamais bloqué).
+- Le programme ne répond qu'à ses propres adresses : `localhost`, une adresse IP, le nom du PC ou un nom de réseau privé (`.local`, `.lan`, `.ts.net`…).
+  Un site piégé ne peut donc pas lui parler à ta place. Tu passes par ton propre nom de domaine ? Ajoute-le dans `data/config.json` :
+  `"adresses": ["deck.mon-domaine.fr"]`.
 - N'ouvre **pas** le port 8765 sur ta box : le système est fait pour ton réseau local uniquement.
 
 ## Problèmes fréquents

@@ -430,6 +430,8 @@
   #login { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
   #login h2 { margin: 0; font-size: 20px; }
   #login p { margin: 0; color: var(--muted); max-width: 320px; }
+  #login #loginMsg { color: var(--err); font-weight: 600; }
+  #loginMsg::first-letter { text-transform: uppercase; }
   #login input { font: inherit; font-size: 20px; letter-spacing: 3px; text-align: center; width: 220px; padding: 12px; border-radius: 12px;
     border: 1px solid var(--line); background: var(--panel); color: var(--text); }
   #login button { font: inherit; font-weight: 650; padding: 12px 28px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; }
@@ -828,6 +830,7 @@
   <p>Entre le code d'accès affiché dans la console du PC (ou scanne le QR code).</p>
   <input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="code">
   <button id="go">Connexion</button>
+  <p id="loginMsg" role="alert"></p>
 </div>
 
 <script>
@@ -1006,7 +1009,7 @@
   const api = async (path, opts = {}) => {
     const res = await fetch(path, { ...opts, headers: { "X-Token": token, "Content-Type": "application/json" } });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401) { showLogin(); throw new Error("code invalide"); }
+    if (res.status === 401 || res.status === 429) { showLogin(res.status === 429 && data.error); throw new Error("code invalide"); }  // 429 : trop de codes faux
     if (!res.ok || data.ok === false) throw new Error(data.error || "erreur " + res.status);
     LG.mine(data, path === "/api/diag" ? "-" : "");
     if (data.undo) { const u = undoTok = data.undo; setTimeout(() => { if (undoTok === u) toast(u.text + " ✓", true); }, 400); }  // aucun message affiché entre-temps : on en montre un
@@ -1040,7 +1043,7 @@
   const layoutBack = () => { const was = JSON.stringify(L); return () => { L = JSON.parse(was); saveL(); render(); if (!$("settings").classList.contains("hidden")) buildSettings(); toast("C'est annulé ✓", true); }; };
   const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 
-  function showLogin() { $("login").classList.remove("hidden"); $("code").value = token; }
+  function showLogin(msg) { $("login").classList.remove("hidden"); $("code").value = token; $("loginMsg").textContent = msg || ""; }
   $("go").onclick = () => { token = $("code").value.trim(); store.set("sd_token", token); $("login").classList.add("hidden"); load(); };
   $("code").onkeydown = (e) => { if (e.key === "Enter") $("go").click(); };
 
