@@ -208,8 +208,9 @@ Bouton **✏️** en haut à droite → mode édition :
 - **▶ Essayer** (dans l'éditeur) : lance l'action tout de suite, sans enregistrer, pour vérifier que c'est le bon réglage.
   Pour ce qui agit pour de vrai (live, pub, raid, programme…), une confirmation est demandée avant.
 - **Largeur** : en mode ✏️, tire la **poignée ⟷** sur le bord droit d'un curseur ou d'un bouton (ou choisis « Largeur sur
-  la grille » dans l'éditeur) : toute la ligne, ou 1 à 4 cases. Deux curseurs de 2 cases l'un après
-  l'autre se mettent **côte à côte** ; un bouton de 2 cases fait un gros bouton (pratique pour « Live »).
+  la grille » dans l'éditeur) : toute la ligne, ou la largeur que tu veux. Deux curseurs d'une demi-ligne l'un après
+  l'autre se mettent **côte à côte** ; un bouton de 2 cases fait un gros bouton (pratique pour « Live »). Un curseur garde
+  la même part de la ligne sur tous tes écrans.
 - **Fenêtres (ordinateur)** : en mode ✏️, chaque fenêtre a une barre : **⠿** pour la glisser dans une autre colonne,
   au-dessus ou en dessous d'une autre (lâchée sur le côté d'une colonne = nouvelle colonne), le choix de ce qu'elle
   affiche (onglets, une page, chat Twitch / YouTube), sa hauteur, les boutons par ligne et ✕ pour la retirer.

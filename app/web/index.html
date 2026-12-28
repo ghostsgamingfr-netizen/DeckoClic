@@ -766,7 +766,7 @@
     <button class="hbtn" id="editBtn" title="Modifier les boutons" aria-label="Modifier les boutons">✏️</button>
     <button class="hbtn" id="setBtn" title="Réglages : configuration et personnalisation" aria-label="Réglages">⚙️</button>
   </header>
-  <div id="editBar" class="hidden"><span>✏️ <b>Mode édition</b> : glisse un bouton pour le déplacer (appui long sur téléphone), lâche-le sur un onglet pour le changer de page, touche-le pour le modifier, ou « ＋ » pour en ajouter.<b> Largeur</b> : tire la poignée ⟷ d'un curseur ou d'un bouton (deux curseurs de 2 cases = côte à côte).<span class="deskonly"> Fenêtres : ⠿ pour les déplacer (sur le côté d'une colonne = nouvelle colonne), tire le bord entre deux colonnes pour leur largeur, le bas d'une fenêtre pour sa hauteur.</span></span><button class="sb" id="editTpl">📄 Page toute prête</button><button class="sb primary" id="editDone">Terminé</button></div>
+  <div id="editBar" class="hidden"><span>✏️ <b>Mode édition</b> : glisse un bouton pour le déplacer (appui long sur téléphone), lâche-le sur un onglet pour le changer de page, touche-le pour le modifier, ou « ＋ » pour en ajouter.<b> Largeur</b> : tire la poignée ⟷ d'un curseur ou d'un bouton (deux curseurs d'une demi-ligne = côte à côte).<span class="deskonly"> Fenêtres : ⠿ pour les déplacer (sur le côté d'une colonne = nouvelle colonne), tire le bord entre deux colonnes pour leur largeur, le bas d'une fenêtre pour sa hauteur.</span></span><button class="sb" id="editTpl">📄 Page toute prête</button><button class="sb primary" id="editDone">Terminé</button></div>
   <div id="alert" class="hidden" role="alert"><span id="alertT"></span><button id="alertX">OK</button></div>
   <main id="work"></main>
   <div id="dc" class="hidden"><a id="dcGo" target="_blank" rel="noopener noreferrer" title="Besoin d'aide ? Ouvre le Discord"></a><button type="button" id="dcX" aria-label="Fermer le raccourci Assistance Discord" title="Fermer">✕</button></div>
@@ -1171,6 +1171,9 @@
 
   // Taille auto : un bouton n'est jamais plus large que le nombre de cases qui tiennent vraiment. Sinon le navigateur ajoute
   // des colonnes en trop, minuscules. On compte SANS les largeurs demandées (elles fausseraient le compte).
+  // Cases prises sur une ligne de n cases (0 = toute la ligne). wn = part de la ligne : « 7 sur 14 » reste la moitié partout,
+  // arrondie en dessous pour que deux moitiés tiennent toujours côte à côte.
+  const spanOf = (w, wn, n) => { const s = wn ? Math.max(n > 6 ? 1 : 2, Math.floor(w * n / wn + .001)) : Math.min(w, n); return wn && s >= n ? 0 : s; };
   function fitSpans(grid) {
     if (!grid.isConnected) return GRO.unobserve(grid);
     if (!grid.clientWidth) return;
@@ -1181,8 +1184,9 @@
     grid._n = n;
     grid.querySelectorAll("[data-w]").forEach((e) => {
       if (e.classList.contains("resizing")) return;  // en train d'être élargi à la souris
-      const w = +e.dataset.w, s = w > 0 ? Math.min(w, n) : 0;
+      const s = spanOf(+e.dataset.w, +e.dataset.wn, n);
       e.style.gridColumn = s ? `span ${s}` : "1 / -1";
+      if (e.classList.contains("sl")) e.classList.toggle("sm", s > 0 && (s <= 2 || s * grid.clientWidth / n < 240));
       if (!e.classList.contains("btn")) return;
       e.style.setProperty("--sp", s || n);
       if (s) e.style.aspectRatio = s > 1 ? `${s} / 1` : "";
@@ -1194,11 +1198,11 @@
     const fixed = cols > 0;
     if (fixed) grid.style.setProperty("--cols", cols); else grid.classList.add("auto");
     const buttons = config.pages[p]?.buttons || [];
-    // largeur sur la grille : w = 0 → toute la ligne, 1-4 cases (curseur : toute la ligne par défaut)
-    const span = (b) => { const w = b.w == null ? (b.type === "slider" ? 0 : 1) : +b.w; return w > 0 && fixed ? Math.min(w, cols) : w; };
+    // largeur sur la grille : w = 0 → toute la ligne, N cases, ou part de la ligne w / wn (curseur : toute la ligne par défaut)
+    const span = (b) => { const w = b.w == null ? (b.type === "slider" ? 0 : 1) : +b.w; return fixed ? spanOf(w, b.wn, cols) : w; };
     const place = (e, b) => {
       const w = span(b);
-      e.dataset.w = w;
+      e.dataset.w = b.wn ? b.w : w; e.dataset.wn = b.wn || 0;
       e.style.gridColumn = w > 0 ? `span ${w}` : "1 / -1";
       if (b.type !== "slider" && w !== 1) e.style.aspectRatio = w > 0 ? `${w} / 1` : "auto";
       if (b.type !== "slider") e.style.setProperty("--sp", w > 0 ? w : fixed ? cols : 4);
@@ -1206,7 +1210,7 @@
       if (b.type === "slider" && w > 0 && w <= 2) e.classList.add("sm");
       return e;
     };
-    const grip = (e) => { if (editing) { const g = el("span", "wgrip", "⟷"); g.title = "Glisse pour changer la largeur (deux curseurs de 2 cases = côte à côte)"; e.appendChild(g); } return e; };
+    const grip = (e) => { if (editing) { const g = el("span", "wgrip", "⟷"); g.title = "Glisse pour changer la largeur (deux curseurs d'une demi-ligne = côte à côte)"; e.appendChild(g); } return e; };
     buttons.forEach((b, i) => {
       if (b.type === "slider") return grid.appendChild(grip(place(makeSlider(b, p, i), b)));
       const e = place(el("button", "btn"), b);
@@ -1466,8 +1470,8 @@
   function gridRows(items, n) {  // nombre de lignes : b = avec des boutons, f = un bouton sur toute la ligne, s = curseurs seulement
     const r = { b: 0, f: 0, s: 0 };
     let pos = 0, k = "";
-    items.forEach(({ w, sl }) => {
-      const s = w > 0 ? Math.min(w, n) : n, t = sl ? "s" : w > 0 ? "b" : "f";
+    items.forEach(({ w, wn, sl }) => {
+      const s = spanOf(w, wn, n) || n, t = sl ? "s" : w > 0 ? "b" : "f";
       if (pos + s > n) { r[k]++; pos = 0; k = ""; }
       pos += s;
       k = k === "b" || t === "b" ? "b" : k === "f" || t === "f" ? "f" : "s";
@@ -1492,8 +1496,8 @@
     clearFit(grid); fitSpans(grid);
     const cs = getComputedStyle(grid), n = cs.gridTemplateColumns.split(" ").filter(Boolean).length || 1, gap = parseFloat(cs.columnGap) || 0, W = grid.clientWidth;
     const G = { key, W, gap, n, cw: (W - gap * (n - 1)) / n, h: grid.offsetHeight, rows: {}, auto: grid.classList.contains("auto"),
-      items: [...grid.children].map((e) => ({ w: e.dataset.w == null ? 1 : +e.dataset.w, sl: e.classList.contains("sl") })) };
-    G.max = G.auto ? Math.max(n, Math.min(Math.floor((W + 4) / (TILE + 4)), G.items.reduce((s, x) => s + (x.w || 1), 0))) : n;
+      items: [...grid.children].map((e) => ({ w: e.dataset.w == null ? 1 : +e.dataset.w, wn: +e.dataset.wn || 0, sl: e.classList.contains("sl") })) };
+    G.max = G.auto ? Math.max(n, Math.min(Math.floor((W + 4) / (TILE + 4)), G.items.reduce((s, x) => s + (!x.wn && x.w || 1), 0))) : n;
     G.min = Infinity;
     for (let k = n; k <= G.max; k++) G.min = Math.min(G.min, gridDim(G, k, .1).h);
     G.min = Math.min(G.h, Math.ceil(G.min) + 1);
@@ -6599,7 +6603,9 @@
     const tip = el("div", "wtip"); document.body.appendChild(tip);
     try { g.setPointerCapture(e.pointerId); } catch {}
     t.classList.add("resizing"); document.body.classList.add("dragmode");
-    let span = Math.max(1, Math.round((t.getBoundingClientRect().width + gap) / (cell + gap)));
+    const low = slider && n > 2 && n <= 6 ? 2 : 1;  // un curseur d'une seule case serait inutilisable sur téléphone
+    let span = clamp(Math.round((t.getBoundingClientRect().width + gap) / (cell + gap)), 1, n);
+    const first = span;
     const show = (x, y) => {
       t.style.gridColumn = `span ${span}`;
       if (!slider) { t.style.aspectRatio = `${span} / 1`; t.style.setProperty("--sp", span); }
@@ -6608,12 +6614,13 @@
       Object.assign(tip.style, { left: x + "px", top: y + "px" });
     };
     show(e.clientX, e.clientY);
-    const move = (ev) => { span = clamp(Math.round((ev.clientX - left + gap / 2) / (cell + gap)), 1, n); show(ev.clientX, ev.clientY); };
+    const move = (ev) => { span = clamp(Math.round((ev.clientX - left + gap / 2) / (cell + gap)), low, n); show(ev.clientX, ev.clientY); };
     const up = async () => {
       removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
       tip.remove(); t.classList.remove("resizing"); document.body.classList.remove("dragmode");
-      const w = span >= n ? (slider || n > 4 ? 0 : n) : Math.min(span, 4), cur = b.w == null ? (slider ? 0 : 1) : +b.w;
-      if (w === cur) { Object.assign(t.style, { gridColumn: old.gc, aspectRatio: old.ar }); t.style.setProperty("--sp", old.sp); return; }
+      // curseur : part de la ligne, car le nombre de cases change avec l'écran et la hauteur ; bouton : nombre de cases
+      const w = span >= n ? (slider || n > 4 ? 0 : n) : slider ? `${span}/${n}` : span;
+      if (span === first) { Object.assign(t.style, { gridColumn: old.gc, aspectRatio: old.ar }); t.style.setProperty("--sp", old.sp); if (grid._n) { grid._n = 0; fitSpans(grid); } return; }
       buzz(10);
       await editOp({ op: "resize", page: p, index: i, w });
     };
@@ -7138,6 +7145,8 @@
     const d = src ? JSON.parse(JSON.stringify(src))
       : { kind: "button", label: "", icon: "⭐", color: "#0090ff", action: { type: "stream", do: "scene", scene: "" }, ...(pre || {}) };
     d.action = d.action || { type: "stream", do: "toggle_mute", source: d.source || "" };
+    if (d.wn) d.w = `${d.w}/${d.wn}`;  // part de la ligne
+    delete d.wn;
     d.page = p;
     d.stateMode = !src ? "auto" : !d.state ? "none" : d.state === autoState(d) ? "auto" : "pick";
     d.pick = d.stateMode === "pick" ? (d.state.startsWith("all:") ? d.state.slice(4).split("\n") : [d.state]) : [];
@@ -7151,6 +7160,15 @@
   function closeEditor() { if (ed?.pick) return ed.pick.back(); MO.clear(); $("editor").classList.add("hidden"); ed = null; }
   $("editor").addEventListener("click", (e) => { if (e.target.id === "editor") closeEditor(); });
 
+  // Largeur : un curseur prend une part de la ligne (pareille sur tous les écrans), un bouton un nombre de cases
+  function widthOpts(cur, slider) {
+    const v = String(cur ?? (slider ? 0 : 1)), part = (x) => { const [a, n] = x.split("/").map(Number); return n ? a / n : null; };
+    const list = slider ? [["0", "Toute la ligne · par défaut"], ["3/4", "Trois quarts de la ligne"], ["2/3", "Deux tiers de la ligne"], ["1/2", "Une demi-ligne"], ["1/3", "Un tiers de la ligne"], ["1/4", "Un quart de la ligne"]]
+      : [["0", "Toute la ligne"], ["1", "1 case · par défaut"], ...[2, 3, 4, 5, 6, 8, 10, 12].map((k) => [String(k), `${k} cases`])];
+    const sel = (list.find(([x]) => x === v || part(v) != null && part(x) != null && Math.abs(part(x) - part(v)) < .001) || [])[0];
+    if (sel == null) list.push([v, part(v) == null ? `${v} case${+v > 1 ? "s" : ""}` : `Sur mesure (${Math.round(part(v) * 100)} %)`]);
+    return list.map(([x, t]) => opt(x, t, x === (sel ?? v))).join("");
+  }
   function drawPreview() {
     const pv = $("edPrev");
     if (!pv || !ed) return;
@@ -7160,8 +7178,8 @@
     pv.innerHTML = ""; pv.appendChild(b);
     const wh = $("edWHint");
     if (wh) {
-      const cols = config.columns || 4, w = d.w == null ? (d.kind === "button" ? 1 : 0) : +d.w;
-      wh.innerHTML = `<span class="wbar" style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:3px;margin-top:6px">${w > 0 ? `<i style="grid-column:span ${Math.min(w, cols)};height:10px;border-radius:3px;background:${d.color || "var(--accent)"}"></i>` : `<i style="grid-column:1/-1;height:10px;border-radius:3px;background:${d.color || "var(--accent)"}"></i>`}</span>` +
+      const cols = config.columns || 4, [a, n] = String(d.w ?? (d.kind === "button" ? 1 : 0)).split("/").map(Number), w = n ? a / n * cols : a;
+      wh.innerHTML = `<span class="wbar" style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:3px;margin-top:6px">${w > 0 ? `<i style="${n ? `grid-column:1/-1;width:${Math.round(a / n * 100)}%` : `grid-column:span ${Math.min(w, cols)}`};height:10px;border-radius:3px;background:${d.color || "var(--accent)"}"></i>` : `<i style="grid-column:1/-1;height:10px;border-radius:3px;background:${d.color || "var(--accent)"}"></i>`}</span>` +
         (d.kind !== "button" && w > 0 && w < cols ? `<span class="hint">Astuce : mets un 2e curseur juste après, avec la même largeur, pour les avoir côte à côte.</span>` : "");
     }
   }
@@ -7518,9 +7536,9 @@
       ${more("bt", isSl ? "largeur, page" : "double appui, allumage, largeur, page", `${isSl ? "" : `<label class="chk"><input type="checkbox" id="edConf"${d.confirm ? " checked" : ""}> Demander un double appui (sécurité)</label>` +
           fld("S'allume quand…", `<select id="edState">${opt("auto", st ? "Automatique (" + stText(st) + ")" : "Automatique (rien pour cette action)", d.stateMode === "auto")}${opt("none", "Jamais", d.stateMode === "none")}${opt("pick", "Au choix…", d.stateMode === "pick")}</select>` + (d.stateMode === "pick" ? stPick(d) : "")) +
           (st.startsWith("all:") && d.stateMode === "auto" ? `<p class="hint">Allumé si tout est en cours, <b style="color:#ff9f1c">orange</b> si une partie seulement, éteint sinon.</p>` : multi && st && d.stateMode === "none" && i != null ? `<p class="hint">💡 Ce bouton peut s'allumer tout seul : choisis « Automatique ».</p>` : "")}
-      ${fld("Largeur sur la grille", `<select data-k="w">${(() => { const w = d.w == null ? (isSl ? 0 : 1) : +d.w, c = config.columns || 4; return [[0, "Toute la ligne"], [1, "1 case"], [2, `2 cases${c === 4 ? " (une demi-ligne)" : ""}`], [3, "3 cases"], [4, "4 cases"]].map(([v, t]) => opt(v, t + (v === (isSl ? 0 : 1) ? " · par défaut" : ""), w === v)).join(""); })()}</select><div id="edWHint"></div>`)}
+      ${fld("Largeur sur la grille", `<select data-k="w">${widthOpts(d.w, isSl)}</select><div id="edWHint"></div>`)}
       ${fld(i == null ? "Ajouter à la page" : "Page", `<select id="edPage">${config.pages.map((pg, k) => opt(k, pg.name, k === d.page)).join("")}</select>`)}`,
-        d.confirm || d.w != null && +d.w !== (isSl ? 0 : 1) || !isSl && (d.stateMode === "pick" || d.stateMode === "none" && !!st))}
+        d.confirm || d.w != null && String(d.w) !== (isSl ? "0" : "1") || !isSl && (d.stateMode === "pick" || d.stateMode === "none" && !!st))}
       <div class="edfoot">${i == null ? "" : `<button class="sb danger" id="edDel">Supprimer</button><button class="sb" id="edDup" title="Copie le bouton enregistré sur la page choisie ci-dessus">📄 Dupliquer</button>`}${isSl ? "" : `<button class="sb" id="edTry" title="Lance l'action tout de suite, sans enregistrer">▶ Essayer</button>`}<span class="grow"></span><button class="sb" id="edCancel">Annuler</button><button class="sb primary" id="edSave">Enregistrer</button></div>`;
 
     box.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("input", () => {
@@ -7662,7 +7680,7 @@
       if (await editOp(i == null ? { op: "eventAdd", event } : { op: "eventUpdate", index: i, event }, "Enregistré ✓")) closeEditor(); else $("edSave").disabled = false;
       return;
     }
-    const payload = { kind: d.kind, label: d.label || "", icon: d.icon || "", color: d.color || "", w: d.w == null ? (d.kind === "button" ? 1 : 0) : +d.w };
+    const payload = { kind: d.kind, label: d.label || "", icon: d.icon || "", color: d.color || "", w: d.w == null ? (d.kind === "button" ? 1 : 0) : d.w };
     if (d.kind === "slider") payload.source = d.source || "";
     else if (d.kind === "hue") payload.hue = d.hue || "";
     else {

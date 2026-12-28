@@ -1804,16 +1804,14 @@ def build_button(old, data, local):
             b["color"] = data["color"]
         else:
             b.pop("color", None)
-    if "w" in data:  # largeur sur la grille : 0 = toute la ligne, 1-4 cases (curseur : 0 par défaut, bouton : 1)
+    if "w" in data:
         try:
-            w = max(0, min(4, int(data["w"])))
+            wide = _width(data["w"], data.get("kind") in ("slider", "hue"))
         except (ValueError, TypeError):
-            w = None
-        slider = data.get("kind") in ("slider", "hue")
-        if w is None or w == (0 if slider else 1):
-            b.pop("w", None)
-        else:
-            b["w"] = w
+            wide = {}
+        b.pop("w", None)
+        b.pop("wn", None)
+        b.update(wide)
     if data.get("kind") == "slider":
         b["type"] = "slider"
         b["source"] = _required(data.get("source"), "le nom de la source audio")
@@ -2058,13 +2056,12 @@ def apply_edit(cfg, req, local):
         lst = buttons(req.get("page"))
         b = lst[index(lst, req.get("index"))]
         try:
-            w = max(0, min(4, int(req.get("w"))))
+            wide = _width(req.get("w"), b.get("type") == "slider")
         except (ValueError, TypeError):
             raise ValueError("largeur invalide")
-        if w == (0 if b.get("type") == "slider" else 1):
-            b.pop("w", None)
-        else:
-            b["w"] = w
+        b.pop("w", None)
+        b.pop("wn", None)
+        b.update(wide)
     elif op == "copy":  # copie exacte, y compris les actions avancées ; juste après l'original si c'est la même page
         src = buttons(req.get("page"))
         i = index(src, req.get("index"))
@@ -2168,7 +2165,7 @@ def public_config(cfg):
     """Ce que voit le navigateur : pages et boutons SANS les actions."""
     pages = [{
         "name": p.get("name", f"Page {i + 1}"),
-        "buttons": [{k: b.get(k) for k in ("type", "label", "icon", "color", "state", "confirm", "source", "hue", "w")}
+        "buttons": [{k: b.get(k) for k in ("type", "label", "icon", "color", "state", "confirm", "source", "hue", "w", "wn")}
                     for b in p.get("buttons", [])],
     } for i, p in enumerate(cfg.get("pages", []))]
     return {"columns": cfg.get("columns", 4), "title": show_title(cfg),
@@ -2260,9 +2257,20 @@ def apply_setup(cfg, req):
     cfg.pop("premier_lancement", None)
 
 
+def _width(v, slider):
+    """Largeur sur la grille → champs à enregistrer. 0 = toute la ligne, N = N cases, « 9/14 » (curseur) = cette part de la ligne :
+    le nombre de cases par ligne change avec l'écran et la hauteur de la fenêtre, la part reste la même."""
+    a, _, n = str(v).partition("/")
+    a, n = int(a), int(n) if n else 0
+    if slider and n:
+        return {} if a >= n else {"w": max(1, a), "wn": min(99, n)} if n <= 99 else {"w": max(1, a * 99 // n), "wn": 99}
+    a = max(0, min(99, a))
+    return {} if a == (0 if slider else 1) else {"w": a}
+
+
 def edit_view(b, local):
     """Détail d'un bouton pour l'éditeur. Programmes et commandes : visibles uniquement depuis le PC."""
-    v = {k: b.get(k) for k in ("label", "icon", "color", "state", "confirm", "source", "hue", "w")}
+    v = {k: b.get(k) for k in ("label", "icon", "color", "state", "confirm", "source", "hue", "w", "wn")}
     if b.get("type") == "slider":
         v["kind"] = "hue" if b.get("hue") else "slider"
         return v
