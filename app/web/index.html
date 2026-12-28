@@ -6525,23 +6525,48 @@
   }
 
   // ---- Mode édition des boutons ----------------------------------------------
-  async function refreshEditInfo() {
-    editInfo = await api("/api/edit-info");
+  // Rien ne doit attendre le logiciel de stream ni les lampes : on ouvre avec les dernières réponses connues du PC (?part=fast),
+  // puis EIP redemande les scènes, sources, plugins (app) et les lampes en arrière-plan.
+  const EIP = {}, pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  let EIF = null;  // demande rapide en cours
+  function mergeEditInfo(r) {  // vrai si quelque chose a changé
+    const old = editInfo || {}, moved = Object.keys(r).some((k) => JSON.stringify(old[k]) !== JSON.stringify(r[k]));
+    editInfo = { ...old, ...r };
     const d = editInfo.detected || {};
     $("dlScenes").innerHTML = (d.scenes || []).map((s) => `<option value="${esc(s)}">`).join("");
     $("dlAudio").innerHTML = (d.audio || []).map((s) => `<option value="${esc(s)}">`).join("");
-    await loadFonts();
-    if (!OV) await loadOv();  // miniatures des GIF dans l'éditeur d'alerte
+    return moved;
+  }
+  const askPart = (part) => EIP[part] = EIP[part] || api("/api/edit-info?part=" + part).then((r) => { if (mergeEditInfo(r)) lateInfo(); }).catch(() => {}).finally(() => { EIP[part] = null; });
+  // Une réponse arrive alors qu'un bouton est ouvert : ses listes sont refaites, sans gêner la frappe ni une liste dépliée
+  function lateInfo(n = 0) {
+    const box = $("editor");
+    if (!ed || box.classList.contains("hidden") || !$("edAct")) return;
+    const f = box.contains(document.activeElement) ? document.activeElement : null;
+    if (f?.tagName === "SELECT") { if (n < 40) setTimeout(() => lateInfo(n + 1), 500); return; }
+    const all = () => [...box.querySelectorAll("input, textarea")], i = all().indexOf(f), a = f?.selectionStart, b = f?.selectionEnd, top = box.firstElementChild.scrollTop, len = all().length;
+    drawEditor();
+    box.firstElementChild.scrollTop = top;
+    if (i >= 0 && all().length === len) { const e = all()[i]; e.focus({ preventScroll: true }); try { if (a != null) e.setSelectionRange(a, b); } catch {} }
+  }
+  async function refreshEditInfo() {
+    EIF = EIF || Promise.all([api("/api/edit-info?part=fast"), loadFonts()]).then(([r]) => { mergeEditInfo(r); return r; }).finally(() => { EIF = null; });
+    const r = await EIF, parts = [askPart("app"), askPart("lamps")];
+    const ov = OV || loadOv().then(() => { if (/^alert/.test(ed?.d?.action?.type || "")) lateInfo(); });  // miniatures des GIF dans l'éditeur d'alerte
+    if (!r.known) await Promise.race([Promise.all(parts), pause(2500)]);  // jamais demandé : première ouverture
+    else await Promise.race([ov, pause(400)]);
   }
   async function setEditing(on) {
-    if (on) {
-      try { await refreshEditInfo(); } catch (e) { return toast("Édition impossible : " + e.message); }
-    }
-    editing = on;
-    document.body.classList.toggle("editing", on);
-    $("editBar").classList.toggle("hidden", !on);
-    $("editBtn").classList.toggle("on", on);
-    render();
+    const show = () => {
+      editing = on;
+      document.body.classList.toggle("editing", on);
+      $("editBar").classList.toggle("hidden", !on);
+      $("editBtn").classList.toggle("on", on);
+      render();
+    };
+    show();
+    if (!on) return;
+    try { await refreshEditInfo(); } catch (e) { if (editing) { on = false; show(); } toast("Édition impossible : " + e.message); }
   }
   $("editBtn").onclick = () => setEditing(!editing);
   $("editDone").onclick = () => setEditing(false);
@@ -7106,6 +7131,7 @@
   }
 
   function openEditor(p, i, pre, guide) {
+    if (EIF) return EIF.then(() => openEditor(p, i, pre, guide), () => {});  // édition à peine ouverte : quelques millisecondes
     if (!editInfo) return;
     const src = i == null ? null : editInfo.pages[p]?.[i];
     if (i != null && !src) return toast("Bouton introuvable : recharge la page");

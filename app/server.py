@@ -2381,6 +2381,73 @@ def event_view(r, local):
             "action": action_view(r["action"], local) if isinstance(r.get("action"), dict) else {"type": "none"}}
 
 
+class Slow:
+    """Réponses lentes de l'éditeur (logiciel de stream, lampes) : la dernière est gardée en mémoire pour que l'édition s'ouvre
+    tout de suite, et redemandée en arrière-plan. Une seule demande à la fois."""
+
+    def __init__(self, ask):
+        self.ask_fn, self.lock = ask, threading.Lock()
+        self.data, self.at, self.turn, self.job = None, 0.0, 0, None
+
+    def start(self, cfg):
+        with self.lock:
+            if self.job and self.job[0] == self.turn:
+                return self.job[1]
+            turn, done = self.turn, threading.Event()
+            self.job = (turn, done)
+        threading.Thread(target=self._run, args=(cfg, turn, done), daemon=True).start()
+        return done
+
+    def _run(self, cfg, turn, done):
+        try:
+            data = self.ask_fn(cfg)
+        except Exception as e:  # noqa: BLE001  (l'édition doit s'ouvrir quand même)
+            print(f"  éditeur : {e.__class__.__name__} : {e}")
+            data = None
+        with self.lock:
+            if turn == self.turn:
+                self.data, self.at, self.job = data if data is not None else self.data, time.monotonic(), None
+        done.set()
+
+    def ask(self, cfg):
+        """Réponse à jour (attend)."""
+        self.start(cfg).wait(20)
+        return self.data or {}
+
+    def warm(self, cfg):
+        """La page vient de s'ouvrir : on prépare la réponse, sauf si elle est récente."""
+        if self.data is None or time.monotonic() - self.at > 600:
+            self.start(cfg)
+
+    def forget(self):
+        """Connexion ou lampes changées : l'ancienne réponse ne vaut plus rien."""
+        with self.lock:
+            self.turn += 1
+            self.data, self.job = None, None
+
+
+def _slow_app(cfg):
+    out = {"detected": describe(cfg), "items": {}, "hotkeys": [], "plugins": {}}
+    if current_app(cfg) == "obs":
+        out["plugins"] = {"multistream": None, "vertical": None}
+        if "error" not in out["detected"]:  # injoignable : inutile de reposer trois questions qui attendraient chacune
+            out.update(items=items_by_scene(cfg), hotkeys=obs_hotkeys(cfg), plugins=plugins_info(cfg))
+    return out
+
+
+def _slow_lamps(cfg):
+    out = {}
+    th = threading.Thread(target=lambda: out.update(hue=HUE.inventory()), daemon=True)
+    th.start()
+    out["lsc"] = LSC.inventory()
+    th.join(15)
+    return out
+
+
+SLOW = {"app": Slow(_slow_app), "lamps": Slow(_slow_lamps)}
+SLOW_EMPTY = {"detected": {}, "items": {}, "hotkeys": [], "plugins": {}, "hue": {"paired": False}, "lsc": {"paired": False, "lights": []}}
+
+
 def edit_info(cfg, local):
     lst = cfg.get("evenements")
     return {"local": local,
@@ -2662,22 +2729,27 @@ class Handler(BaseHTTPRequestHandler):
                                        "update": ONLINE.view(), "ui": load_ui(), "pages": [], "title": show_title(cfg)})
                 return self._json({"ok": False, "locked": True, "error": LOCKED}, 403)
             if path == "/api/config":
+                for s in SLOW.values():
+                    s.warm(cfg)
                 return self._json(public_config(cfg))
-            if path == "/api/edit-info":
+            if path == "/api/edit-info":  # ?part=fast : tout de suite, avec les dernières réponses connues ; ?part=app | lamps : redemande une partie
+                part = parse_qs(urlparse(self.path).query).get("part", [""])[0]
+                if part in SLOW:
+                    return self._json(SLOW[part].ask(cfg))
                 info = edit_info(cfg, self._is_same_pc())
-                info["detected"] = describe(cfg)
-                info["hue"] = HUE.inventory()
-                info["lsc"] = LSC.inventory()
+                info.update(SLOW_EMPTY)
+                for s in SLOW.values():
+                    info.update((s.data or {}) if part == "fast" else s.ask(cfg))
+                if part == "fast":  # known : déjà demandé une fois (et pas « injoignable » alors que la connexion est revenue)
+                    info["known"] = all(s.data is not None for s in SLOW.values()) and not (
+                        "error" in info["detected"] and (OBS if current_app(cfg) == "obs" else SL).sock is not None)
                 info["sounds"] = SOUNDS.list()
-                info["items"] = items_by_scene(cfg)
                 info["alertFiles"] = ALERTS.list()
                 info["goals"] = [{"id": g["id"], "title": g["title"]} for g in GOALS.list()]
                 info["titles"] = titres.models(cfg)
                 info["wheels"] = [{"id": w["id"], "name": w["name"]} for w in WHEELS.list()]
                 info["counters"] = [{"id": c["id"], "name": c["name"], "icon": c["icon"], "color": c["color"]} for c in COUNT.list()]
                 info["countdowns"] = [{"id": t["id"], "name": t["name"], "kind": t["kind"]} for t in CDOWN.list()]
-                info["hotkeys"] = obs_hotkeys(cfg)
-                info["plugins"] = plugins_info(cfg) if current_app(cfg) == "obs" else {}
                 return self._json(info)
             if path == "/api/state":
                 return self._json(get_state(cfg))
@@ -3446,9 +3518,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not HUE.pair(req.get("host")):
                     return self._json({"ok": True, "waiting": True})
                 self.log_message("pont Hue associé")
+                SLOW["lamps"].forget()
                 return self._json({"ok": True, "hue": HUE.inventory()})
             if op == "forget":
                 HUE.forget()
+                SLOW["lamps"].forget()
                 self.log_message("pont Hue oublié")
                 return self._json({"ok": True, "hue": HUE.inventory()})
         except (hue.HueError, ValueError, TypeError) as e:
@@ -3465,6 +3539,7 @@ class Handler(BaseHTTPRequestHandler):
             req = self._body(2000)
             if op == "pair":
                 n = LSC.pair(str(req.get("id") or "").strip()[:100], str(req.get("secret") or "").strip()[:100], req.get("keep") is not False)
+                SLOW["lamps"].forget()
                 self.log_message("%d lampe(s) LSC / Smart Life ajoutée(s)", n)
                 return self._json({"ok": True, "added": n, "lsc": {**LSC.inventory(), "local": True}})
             if op == "check":
@@ -3474,6 +3549,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "lsc": {**LSC.inventory(), "local": True}})
             if op == "forget":
                 LSC.forget()
+                SLOW["lamps"].forget()
                 return self._json({"ok": True, "lsc": {**LSC.inventory(), "local": True}})
         except (hue.HueError, ValueError, TypeError) as e:
             return self._json({"ok": False, "error": str(e)}, 400)
@@ -3683,6 +3759,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": False, "error": f"impossible d'écrire config.json : {e}"}, 500)
             self.log_message("paramètres de connexion modifiés")
             cfg = CONFIG.get()  # recharge : le client OBS/Streamlabs se reconnecte avec les nouveaux paramètres
+            SLOW["app"].forget()
             return self._json({"ok": True, "connection": connection_view(cfg, local), "detected": describe(cfg)})
         if path == "/api/setup":  # assistant du premier lancement
             try:
