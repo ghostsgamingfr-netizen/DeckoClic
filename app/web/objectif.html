@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Objectif (Stream Deck)</title>
+<title>Objectif</title>
 <style>
   html, body { margin: 0; background: transparent; overflow: hidden; color-scheme: normal; }
   body { font-family: "Segoe UI", system-ui, sans-serif; color: #fff; padding: 14px 18px; box-sizing: border-box; }
@@ -32,10 +32,11 @@
 <body>
 <div class="goal" id="g"><div class="top"><span class="title" id="t"></span><span class="num" id="n"></span></div>
   <div class="track"><div class="fill" id="f"></div><div class="pct" id="p"></div></div></div>
+<script src="/polices.js"></script>
 <script>
   const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
   const UNIT = { subs: "subs", bits: "bits", follows: "follows", yt_super: "", manual: "" };
-  let last = null;
+  let last = null, font = "";
   async function poll() {
     try {
       const r = await fetch(`/objectif/poll?k=${encodeURIComponent(q.get("k") || "")}&id=${encodeURIComponent(q.get("id") || "")}`, { cache: "no-store" });
@@ -45,6 +46,7 @@
       const pct = Math.min(100, Math.round(d.count * 100 / d.target)), done = d.count >= d.target;
       g.className = `goal show ${d.style || "barre"}${done ? " done" : ""}`;
       g.style.setProperty("--c", d.color);
+      if (d.font !== font) { font = d.font; document.body.style.fontFamily = await sdFont(font, q.get("k") || ""); }
       $("t").textContent = (done ? "🎉 " : "") + d.title;
       $("n").innerHTML = `${d.count.toLocaleString("fr-FR")} <small>/ ${d.target.toLocaleString("fr-FR")} ${UNIT[d.kind] || ""}</small>`;
       $("f").style.width = Math.max(pct, d.count ? 4 : 0) + "%";

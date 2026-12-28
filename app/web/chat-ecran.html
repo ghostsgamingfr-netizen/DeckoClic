@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Chat à l'écran (Stream Deck)</title>
+<html lang="fr"><head><meta charset="utf-8"><title>Chat à l'écran</title>
 <style>
   html, body { margin: 0; background: transparent; overflow: hidden; height: 100%; }
   body { font-family: "Segoe UI", system-ui, sans-serif; color: #fff; --size: 22px; font-size: var(--size); }
@@ -20,8 +20,9 @@
 </style></head>
 <body>
 <div id="list"></div>
+<script src="/polices.js"></script>
 <script>
-  // Chat à l'écran pour OBS : Twitch (lu directement, en anonyme) et/ou YouTube (par le Stream Deck). Fond transparent.
+  // Chat à l'écran pour OBS : Twitch (lu directement, en anonyme) et/ou YouTube (par le programme). Fond transparent.
   const q = new URLSearchParams(location.search), K = q.get("k") || "";
   const list = document.getElementById("list");
   let C = null, chan = "", ws = null, ytSince = -1, ytTimer = null, hide = new Set();
@@ -78,7 +79,7 @@
     });
   }
 
-  // ---- YouTube : par le Stream Deck ----
+  // ---- YouTube : par le programme ----
   function ytRuns(runs) { return (runs || []).map((r) => r.e ? `<img class="e" src="${esc(r.e)}" alt="${esc(r.a)}">` : esc(r.t)).join(""); }
   async function youtube() {
     try {
@@ -108,16 +109,31 @@
       C = r.cfg;
       hide = new Set(String(C.hide || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
       document.body.style.setProperty("--size", C.size + "px");
+      document.body.style.fontFamily = await sdFont(C.font, K);
       document.body.classList.toggle("dark", C.bg === "dark");
       document.body.classList.toggle("anim", !!C.anim);
       const ch = r.channel || "";
       if (!first && old !== JSON.stringify(C) + ch) return location.reload();  // réglages changés dans ⚙️ : on repart propre
       chan = ch;
-      if (C.src !== "youtube") { if (chan) twitch(); else add("⚠️ Indique ta chaîne Twitch dans ⚙️ › Personnalisation › Chat", "sys"); }
+      if (C.src !== "youtube") { if (chan) twitch(); else add("⚠️ Indique ta chaîne Twitch dans ⚙️ › 💬 Chat", "sys"); }
       if (C.src !== "twitch" && !ytTimer) youtube();
       if (q.get("p") === "1" && first) add(`<span class="who" style="color:${esc(nameCol("#b9a3ff"))}">Aperçu</span> : les messages de ton chat s'afficheront ici 👋`);
     } catch {}
   }
+  // ---- Mode test : faux messages ----
+  let tn = null;
+  async function test() {
+    try {
+      const r = await (await fetch(`/chat-ecran/test?k=${encodeURIComponent(K)}&since=${tn ?? 0}`)).json();
+      if (tn !== null && C) for (const m of r.items || []) {
+        const who = m.kind === "bot" ? "🤖 Bot" : m.who;
+        if (!skip(who.toLowerCase(), m.text)) add(`${twBadges({ mod: "moderator/1", vip: "vip/1", sub: "subscriber/1" }[m.role] || "")}<span class="who" style="color:${esc(nameCol(m.color || "#c9a6ff"))}">${esc(who)}</span> : ${esc(m.text)}`);
+      }
+      if (typeof r.n === "number") tn = r.n;
+      setTimeout(test, r.on ? 700 : 3000);
+    } catch { setTimeout(test, 5000); }
+  }
+  test();
   config();
   setInterval(config, 5000);
 </script>

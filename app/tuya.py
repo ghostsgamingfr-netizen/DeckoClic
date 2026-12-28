@@ -348,7 +348,7 @@ class Cloud:
 
 
 # --------------------------------------------------------------------------- #
-#  Les lampes du Stream Deck. data/tuya.json : {uuid: {"id", "name", "key", "ip"}}
+#  Les lampes du programme. data/tuya.json : {uuid: {"id", "name", "key", "ip"}}
 #  uuid = numéro gravé dans la lampe : il ne change pas quand on la réassocie (contrairement à l'id et à la clé).
 #  Une cible s'écrit "lsc:<uuid>" ou "lsc:all", et "lsc:<uuid>-tige" / "lsc:<uuid>-base" pour un lampadaire en deux parties. Mêmes actions que les lampes Hue, sauf scène et arc-en-ciel.
 # --------------------------------------------------------------------------- #
@@ -399,7 +399,7 @@ def color_of(dps):
 
 
 def build(dps, a):
-    """Action du Stream Deck → réglages à envoyer, d'après ce que la lampe sait faire (dps = son état)."""
+    """Action du programme → réglages à envoyer, d'après ce que la lampe sait faire (dps = son état)."""
     sw, do = switch_of(dps), a["do"]
     if not sw:
         raise TuyaError("cet appareil n'a pas d'interrupteur reconnu")

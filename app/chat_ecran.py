@@ -5,10 +5,12 @@ anim, color (pseudos : twitch = couleur du pseudo, sinon #rrggbb), hide (pseudos
 """
 import re
 
+import polices
+
 SOURCE = "Chat à l'écran (Stream Deck)"
 SRC = ("twitch", "youtube", "both")
 DEFAULT = {"src": "twitch", "size": 22, "max": 12, "fade": 0, "badges": True, "bg": "dark", "anim": True, "color": "twitch",
-           "hide": "nightbot, streamelements, streamlabs, moobot, fossabot, wizebot", "cmds": True}
+           "hide": "nightbot, streamelements, streamlabs, moobot, fossabot, wizebot", "cmds": True, "font": ""}
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
@@ -31,6 +33,7 @@ def clean(c):
         out[k] = bool(c.get(k, DEFAULT[k]))
     col = str(c.get("color") or "twitch")
     out["color"] = col if col == "twitch" or COLOR_RE.match(col) else "twitch"
+    out["font"] = polices.ref(c.get("font"))
     hide = [w.strip().lstrip("@").lower() for w in str(c.get("hide", DEFAULT["hide"]) or "").split(",")]
     out["hide"] = ", ".join(w for w in hide if re.match(r"^[\w.-]{1,40}$", w))[:500]
     return out

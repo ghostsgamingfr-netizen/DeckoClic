@@ -1,6 +1,6 @@
 """
 Lecture à voix haute : la voix de Windows (SAPI, ctypes + COM, sans rien installer) écrit un fichier WAV,
-joué ensuite comme un son du soundboard (par ce PC ou par OBS, selon ⚙️ › Sons).
+joué ensuite comme un son du soundboard (par ce PC ou par OBS, selon ⚙️ › 🔴 Mon live › Sons).
 
 Action : {"type": "tts", "message": "{pseudo} dit : {message}", "rate": -5..5, "volume": 0-100, "max": 50-300}
 - Le texte des spectateurs n'est JAMAIS lu comme du XML SAPI (SPF_IS_NOT_XML) : pas de balise <volume>, <silence>…

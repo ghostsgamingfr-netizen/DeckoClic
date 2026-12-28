@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Générique de fin</title>
+<!-- Générique de fin pour OBS : fond transparent, s'adapte à son cadre. Une seule animation programmée d'un coup (fluide). p=1 : aperçu avec de faux pseudos. -->
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; color-scheme: normal; font-family: "Segoe UI", system-ui, sans-serif; }
+  #w { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); }
+  #r { position: absolute; left: 0; right: 0; top: 0; padding: 0 24px; will-change: transform; visibility: hidden; color: var(--n); font-size: var(--s); line-height: 1.35; text-align: var(--a); }
+  section { margin-bottom: 2.2em; } section:last-child { margin-bottom: 0; }
+  h2 { margin: 0 0 .45em; font-size: 1.25em; line-height: 1.2; color: var(--t); font-weight: 800; overflow-wrap: anywhere; }
+  p { margin: 0; font-size: 1.25em; font-weight: 700; white-space: pre-line; overflow-wrap: anywhere; }
+  .g { display: flex; flex-wrap: wrap; justify-content: var(--j); } .g div { box-sizing: border-box; width: calc(100% / var(--c)); padding: .1em .35em; font-weight: 600; overflow-wrap: anywhere; } .g small { font-size: .72em; opacity: .8; font-weight: 600; margin-left: .3em; }
+  .m { opacity: .8; font-size: .85em; margin-top: .3em; }
+  .ombre { text-shadow: 0 0 5px #000, 0 2px 8px #000, 0 0 2px #000; } .contour h2, .contour p, .contour .g div, .contour .m { -webkit-text-stroke: .14em #000; paint-order: stroke fill; }
+  .fond { background: rgba(10,10,18,.72); }
+</style></head>
+<body><div id="w"><div id="r"></div></div>
+<script src="/polices.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), K = q.get("k") || "", P = q.get("p") === "1", W = document.getElementById("w"), R = document.getElementById("r");
+  let font = null, last = null, anim = null, sig = "", len = 0, cur = null;
+  const add = (tag, text, to, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; to.appendChild(e); return e; };
+  function build(d) {
+    R.textContent = "";
+    for (const [k, v] of [["--n", d.color], ["--t", d.tcolor], ["--s", d.size + "px"], ["--a", d.align], ["--c", d.cols], ["--j", { left: "flex-start", right: "flex-end" }[d.align] || "center"]]) W.style.setProperty(k, v);
+    d.data.forEach((s) => {
+      const e = add("section", "", R);
+      if (s.title) add("h2", s.title, e);
+      if (s.text) add("p", s.text, e);
+      if (s.names.length) { const g = add("div", "", e, "g"); s.names.forEach((x) => { const n = add("div", x.w, g); if (x.d) add("small", x.d, n); }); }
+      if (s.more) add("div", `et ${s.more} autre${s.more > 1 ? "s" : ""}`, e, "m");
+    });
+  }
+  function play(d, age) {  // age en secondes : reprend au bon endroit si la page est rechargée
+    anim?.cancel(); build(d); W.className = d.look; cur = d;
+    const H = innerHeight, h = R.offsetHeight, l = R.lastElementChild, hold = d.hold && !d.loop && !P && d.data.length > 1;
+    const end = hold ? H / 2 - l.offsetTop - l.offsetHeight / 2 : -h - 10;  // le dernier texte s'arrête au milieu
+    len = d.mode === "time" && !P ? d.secs : (H - end) / (P ? Math.max(d.speed, 60) : d.speed);
+    R.style.visibility = "visible";
+    anim = R.animate([{ transform: `translateY(${H}px)` }, { transform: `translateY(${end}px)` }], { duration: len * 1000, delay: -age * 1000, iterations: d.loop || P ? Infinity : 1, fill: "both", easing: "linear" });
+    if (P) anim.currentTime = H * .75 / (H - end) * len * 1000;  // aperçu : du texte tout de suite
+    if (!hold) anim.onfinish = hide;
+  }
+  function hide() { anim?.cancel(); anim = null; R.style.visibility = ""; W.className = ""; }
+  let was = innerHeight + "x" + innerWidth;
+  addEventListener("resize", () => { const now = innerHeight + "x" + innerWidth; if (now !== was) { was = now; if (P) sig = ""; else last = null; } });  // cadre changé dans le studio
+  async function poll() {
+    try {
+      const r = await fetch(`/generique/poll?k=${encodeURIComponent(K)}${P ? "&p=1" : last ? `&n=${last}&d=${len.toFixed(1)}` : ""}`, { cache: "no-store" }), d = await r.json();
+      if (r.ok) {
+        if (d.font !== font) { document.body.style.fontFamily = await sdFont(d.font, K); font = d.font; if (P) sig = ""; }
+        if (P) { const s = JSON.stringify(d); if (s !== sig) { sig = s; if (d.data.length) play(d, 0); else hide(); } }
+        else if (d.n !== last) { last = d.n; if (d.n) play(d, d.age); else hide(); }
+      }
+    } catch {}
+    setTimeout(poll, P ? 1500 : 600);
+  }
+  poll();
+</script></body></html>

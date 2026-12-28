@@ -22,4 +22,4 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version du Stream Deck
+      label: Version du programme

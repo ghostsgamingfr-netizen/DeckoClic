@@ -1,6 +1,6 @@
 {
-  "name": "Stream Deck",
-  "short_name": "Deck",
+  "name": "Télécommande de live",
+  "short_name": "Live",
   "start_url": "/",
   "display": "fullscreen",
   "orientation": "any",

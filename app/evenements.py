@@ -77,7 +77,7 @@ class Reader:
         lot = tags.get("msg-param-community-gift-id") or tags.get("msg-param-origin-id")
         if kind in ("sub", "resub", "giftpaidupgrade", "anongiftpaidupgrade", "primepaidupgrade"):
             sort = "resub" if kind == "resub" else "prime" if tags.get("msg-param-sub-plan") == "Prime" else "new"
-            return {"event": "sub", "n": 1, "who": who, "sub": sort, "months": _int(tags.get("msg-param-cumulative-months")) or 1}
+            return {"event": "sub", "n": 1, "who": who, "sub": sort, "tier": tags.get("msg-param-sub-plan") or "1000", "months": _int(tags.get("msg-param-cumulative-months")) or 1}
         if kind in ("submysterygift", "anonsubmysterygift"):  # annonce du lot ; un message « subgift » par personne suit
             if lot:
                 self.lots = (self.lots + [lot])[-50:]
@@ -186,6 +186,8 @@ def fill(action, who, n=None, months=None, text=None):
         if action.get("type") == "alert":  # la page d'alertes remplace {pseudo} {n} {mois} {message} elle-même (pseudo en couleur)
             return {**action, "who": str(who or "").strip().lstrip("/.!@ ")[:40] or "?", "n": n if n is not None else 1,
                     "months": months or 1, "said": " ".join(str(text or "").split())[:300]}
+        if action.get("type") == "wheel":  # {pseudo} du résultat ; attend son tour si une roue tourne
+            return {**action, "who": str(who or "").strip().lstrip("/.!@ ")[:40]}
         return {k: fill(v, who, n, months, text) if isinstance(v, (dict, list)) else v for k, v in action.items()}
     if isinstance(action, list):
         return [fill(x, who, n, months, text) for x in action]
@@ -206,6 +208,7 @@ class Events:
         self.extra = lambda: False  # True = lire le chat même sans réaction (ex. un objectif de subs ou de bits)
         self.on_chat = None  # appelé pour chaque ligne du chat (commandes !discord…)
         self.shout = None  # shout(login) : shoutout Twitch (réaction à un raid)
+        self.carry = lambda fn: fn  # mode test : une réaction d'essai le reste, même terminée après l'arrêt
         self.game = None  # game(login) → catégorie Twitch de la personne, pour {jeu}
 
     def start(self):
@@ -364,7 +367,7 @@ class Events:
             if "{jeu}" in repr((rule.get("chat"), rule.get("action"))):
                 rule["_game"] = ev.get("login") or str(ev["who"]).strip().lower()
         try:
-            self.todo.put_nowait(rule)
+            self.todo.put_nowait((self.carry(self._react), rule))
         except queue.Full:
             print("[réactions] trop d'événements d'un coup : réaction ignorée")
             return False
@@ -373,20 +376,23 @@ class Events:
     def _work(self):
         """Une réaction à la fois : la suivante attend que les lampes aient fini."""
         while True:
-            rule = self.todo.get()
-            name = rule.get("label") or rule.get("event")
-            try:
-                if "_game" in rule:  # {jeu} : catégorie Twitch de la personne (cherchée ici, hors du fil du chat)
-                    g = (self.game(rule["_game"]) if self.game and rule["_game"] else "") or "?"
-                    rule = {**rule, "chat": game_in(rule.get("chat"), g), "action": game_in(rule.get("action"), g)}
-                if rule.get("chat") and rule.get("event") in TW_ALL:  # remerciement dans le chat, avant les lampes / sons
-                    self.run({"type": "twitch", "do": "say", "message": rule["chat"], "channel": self.channel or self.channel_fn()})
-                if isinstance(rule.get("action"), dict):
-                    self.run(rule["action"])
-                if rule.get("shoutout") and rule.get("_login") and self.shout:  # après le merci : Twitch limite à 1 shoutout / 2 min
-                    self.shout(rule["_login"])
-                print(f"[réactions] « {name} » OK")
-            except Exception as e:
-                self.last = (self.last + [{"text": f"« {name} » : {e}", "t": int(time.time()), "bad": True}])[-5:]
-                print(f"[réactions] « {name} » ERREUR : {e}")
+            fn, rule = self.todo.get()
+            fn(rule)
             self.settle()
+
+    def _react(self, rule):
+        name = rule.get("label") or rule.get("event")
+        try:
+            if "_game" in rule:  # {jeu} : catégorie Twitch de la personne (cherchée ici, hors du fil du chat)
+                g = (self.game(rule["_game"]) if self.game and rule["_game"] else "") or "?"
+                rule = {**rule, "chat": game_in(rule.get("chat"), g), "action": game_in(rule.get("action"), g)}
+            if rule.get("chat") and rule.get("event") in TW_ALL:  # remerciement dans le chat, avant les lampes / sons
+                self.run({"type": "twitch", "do": "say", "message": rule["chat"], "channel": self.channel or self.channel_fn()})
+            if isinstance(rule.get("action"), dict):
+                self.run(rule["action"])
+            if rule.get("shoutout") and rule.get("_login") and self.shout:  # après le merci : Twitch limite à 1 shoutout / 2 min
+                self.shout(rule["_login"])
+            print(f"[réactions] « {name} » OK")
+        except Exception as e:
+            self.last = (self.last + [{"text": f"« {name} » : {e}", "t": int(time.time()), "bad": True}])[-5:]
+            print(f"[réactions] « {name} » ERREUR : {e}")

@@ -1,4 +1,4 @@
-"""Commandes du chat Twitch (!discord, !reseaux…) : le Stream Deck répond tout seul avec le compte Twitch connecté.
+"""Commandes du chat Twitch (!discord, !reseaux…) : le programme répond tout seul avec le compte Twitch connecté.
 
 config.json « commandes » : [{cmd, aliases[], reply, on, pause (s), level all|sub|vip|mod}]. Le chat est lu par evenements.py
 (IRC anonyme côté serveur) ; chaque message qui commence par « ! » passe par Commands.line().
@@ -39,7 +39,7 @@ def clean(c):
             aliases.append(a)
     reply = " ".join(str(c.get("reply") or "").split())[:450]
     if not reply:
-        raise ValueError("écris la réponse du Stream Deck")
+        raise ValueError("écris la réponse du programme")
     if reply[0] in "/.!":
         raise ValueError("la réponse ne peut pas commencer par / . ou !")
     level = c.get("level") if c.get("level") in LEVELS else "all"

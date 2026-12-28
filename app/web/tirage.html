@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Tirage au sort</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; color-scheme: normal; font-family: "Segoe UI", system-ui, sans-serif; }
+  #b { --c: #9146ff; position: absolute; inset: 12px; box-sizing: border-box; padding: 14px 26px; border-radius: 24px; color: #fff; background: rgba(12,13,20,.86); border: 4px solid var(--c); box-shadow: 0 0 26px color-mix(in srgb, var(--c) 55%, transparent);
+       display: flex; align-items: center; gap: 24px; opacity: 0; transform: translateY(20px); transition: opacity .4s, transform .4s; }
+  #b.show { opacity: 1; transform: none; }
+  #l { flex: 1; min-width: 0; } #t { font-size: 34px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #m { font-size: 40px; font-weight: 800; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #m i { font-style: normal; background: var(--c); padding: 2px 16px; border-radius: 12px; }
+  #n { text-align: center; font-size: 70px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; } #n small { display: block; font-size: 22px; opacity: .85; margin-top: 6px; }
+  .win #m { font-size: 58px; animation: pop .6s cubic-bezier(.2,1.6,.4,1); } @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+</style></head>
+<body><div id="b"><div id="l"><div id="t"></div><div id="m"></div></div><div id="n"></div></div>
+<script src="/polices.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), K = q.get("k") || "", P = q.get("p") === "1", $ = (i) => document.getElementById(i);
+  const ms = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, E = (t) => { const d = document.createElement("i"); d.textContent = t; return d.outerHTML; };
+  let font = null, was = "";
+  async function poll() {
+    try {
+      const r = await fetch(`/tirage/poll?k=${encodeURIComponent(K)}`, { cache: "no-store" }), d = await r.json();
+      if (r.ok) {
+        const b = $("b"), w = d.winner;
+        if (d.font !== font) { font = d.font; document.body.style.fontFamily = await sdFont(font, K); }
+        b.style.setProperty("--c", d.color); b.classList.toggle("win", !!w);
+        b.classList.toggle("show", P || d.open || !!w);
+        const lot = d.lot || "Tirage au sort";
+        let m;
+        if (w) { $("t").textContent = `🎉 ${d.lot ? "Gagne " + d.lot : "Bravo !"}`; m = [w.name]; $("n").innerHTML = w.left == null ? "🏆" : `${w.left}<small>s pour parler</small>`; }
+        else { $("t").textContent = "🎁 " + lot; m = null; $("n").innerHTML = `${d.count}<small>participant${d.count > 1 ? "s" : ""}${d.left != null ? " · " + ms(d.left) : ""}</small>`; }
+        const k = JSON.stringify([m, d.word]);
+        if (k !== was) { was = k; const e = $("m"), n = e.cloneNode(false); if (m) n.textContent = m[0]; else n.innerHTML = "Écris " + E("!" + d.word); e.replaceWith(n); }
+      }
+    } catch {}
+    setTimeout(poll, 1000);
+  }
+  poll();
+</script></body></html>

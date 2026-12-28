@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Roue</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; color-scheme: normal; font-family: "Segoe UI", system-ui, sans-serif; }
+  #w { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transform: scale(.85); transition: opacity .4s, transform .5s cubic-bezier(.2,1.3,.4,1); }
+  #w.show { opacity: 1; transform: none; }
+  #c { display: block; }
+  #r { min-height: 13vh; display: flex; align-items: center; justify-content: center; max-width: 96vw; }
+  #r b { font-size: min(8vh, 9vw); line-height: 1.1; font-weight: 800; color: #fff; padding: .15em .6em; border-radius: .4em; background: #101119e6; border: .08em solid var(--c, #fff); text-align: center;
+         max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  #r b.t { background: #101119a0; border-color: transparent; font-size: min(5vh, 7vw); animation: none; }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } }
+</style></head>
+<body><div id="w"><canvas id="c"></canvas><div id="r"></div></div>
+<script src="/polices.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), K = q.get("k") || "", P = q.get("p") === "1", M = q.get("m") === "1", $ = (i) => document.getElementById(i), cv = $("c"), x = cv.getContext("2d");
+  const URLP = `/roue/poll?k=${encodeURIComponent(K)}${P ? "&p=1&id=" + encodeURIComponent(q.get("id") || "") : ""}`;
+  let cur = null, wheel = null, off = 0, ffam = SD_FONTS.sys, shown = "", lastTick = -1, S = 0, ac = null, played = 0;
+  // Sons fabriqués ici (petits « tac » puis un accord) : aucun fichier. Jamais dans l'aperçu.
+  function beep(f, t0, d, v, type) {
+    try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0; o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch {}
+  }
+  const light = (h) => { const n = parseInt(h.slice(1), 16); return .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255) > 165; };
+  function cut(t, max) { if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; }
+  // La roue est dessinée une fois, puis tournée : fluide même avec 60 cases.
+  function build(d) {
+    S = Math.max(100, Math.floor(Math.min(innerWidth * .98, innerHeight * .86)));
+    const z = devicePixelRatio || 1; cv.width = cv.height = S * z; cv.style.width = cv.style.height = S + "px";
+    wheel = document.createElement("canvas"); wheel.width = wheel.height = S * z;
+    const g = wheel.getContext("2d"), R = S * .455, tot = d.items.reduce((a, i) => a + i.w, 0); g.scale(z, z); g.translate(S / 2, S / 2);
+    let a = 0;
+    d.items.forEach((i) => {
+      const s = i.w / tot * Math.PI * 2; i.a0 = a; i.a1 = a + s;
+      g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a, a + s); g.closePath(); g.fillStyle = i.c; g.fill();
+      if (d.items.length > 1) { g.strokeStyle = "#ffffffb0"; g.lineWidth = Math.max(1, S * .004); g.stroke(); }
+      let size = Math.min(S * .055, Math.max(S * .016, 2 * Math.sin(Math.min(s, Math.PI) / 2) * R * .62));
+      g.save(); g.rotate(a + s / 2); x.font = `700 ${size}px ${ffam}`; size *= Math.max(.5, Math.min(1, R * .74 / (x.measureText(i.t).width || 1)));  // texte long : plus petit avant d'être coupé
+      g.font = x.font = `700 ${size}px ${ffam}`; g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = light(i.c) ? "#15161c" : "#fff";
+      g.fillText(cut(i.t, R * .75), R * .94, 0); g.restore(); a += s;
+    });
+    g.beginPath(); g.arc(0, 0, R, 0, 7); g.lineWidth = S * .022; g.strokeStyle = "#15161c"; g.stroke(); g.lineWidth = S * .006; g.strokeStyle = "#fff"; g.stroke();
+    g.beginPath(); g.arc(0, 0, S * .06, 0, 7); g.fillStyle = "#15161c"; g.fill(); g.lineWidth = S * .008; g.stroke();
+  }
+  function draw(rot) {
+    const z = cv.width / S; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+    x.translate(cv.width / 2, cv.height / 2); x.rotate(rot); x.drawImage(wheel, -cv.width / 2, -cv.height / 2);
+    x.setTransform(z, 0, 0, z, 0, 0);  // flèche en haut
+    x.beginPath(); x.moveTo(S / 2, S * .1); x.lineTo(S / 2 - S * .035, S * .012); x.lineTo(S / 2 + S * .035, S * .012); x.closePath();
+    x.fillStyle = "#fff"; x.fill(); x.lineWidth = S * .008; x.strokeStyle = "#15161c"; x.stroke();
+  }
+  function banner(html, cls, c) { const k = html + cls; if (k === shown) return; shown = k; $("r").innerHTML = html ? `<b class="${cls}"></b>` : ""; if (html) { const b = $("r").firstChild; b.textContent = html; b.style.setProperty("--c", c || "#fff"); } }
+  function frame() {
+    if (!cur) return;
+    if (cur.idle) { draw(-Math.PI / 2); return; }
+    const age = performance.now() / 1000 - off, i = cur.items[cur.win], end = cur.turns * Math.PI * 2 - Math.PI / 2 - (i.a0 + (i.a1 - i.a0) * cur.frac);
+    const p = Math.min(1, age / cur.secs), rot = -Math.PI / 2 + (end + Math.PI / 2) * (1 - Math.pow(1 - p, 3.4));
+    draw(rot);
+    if (p < 1) {
+      banner(cur.title, "t");
+      const at = ((-Math.PI / 2 - rot) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), n = cur.items.findIndex((k) => at < k.a1);
+      if (n !== lastTick) { lastTick = n; if (cur.sound && !P && !M) beep(1300, 0, .035, .12, "square"); }
+    } else {
+      banner(i.t, "", i.c);
+      if (cur.sound && !P && !M && played !== cur.n && age < cur.secs + 1) { played = cur.n; [523, 659, 784, 1047].forEach((f, j) => beep(f, j * .09, .7, .16, "triangle")); }
+    }
+    if (age > cur.secs + cur.show && !P) { $("w").classList.remove("show"); cur = null; return; }
+    requestAnimationFrame(frame);
+  }
+  async function set(d) {
+    ffam = await sdFont(d.font, K); document.body.style.fontFamily = ffam;
+    const run = cur && !cur.idle;
+    cur = d; off = performance.now() / 1000 - (d.age || 0); lastTick = -1; build(d); $("w").classList.add("show");
+    if (d.idle) banner(d.title, "t");
+    if (!run || d.idle) frame();
+  }
+  addEventListener("resize", () => { if (cur) { build(cur); if (cur.idle) frame(); } });
+  let sig = "";
+  async function poll() {
+    try {
+      const r = await fetch(URLP, { cache: "no-store" }), d = await r.json();
+      if (r.ok) {
+        const s = d.n ? "n" + d.n : JSON.stringify(d);
+        if (s !== sig) { sig = s; if (d.items.length) await set(d); else if (P || !cur) { $("w").classList.remove("show"); cur = null; } }
+      }
+    } catch {}
+    setTimeout(poll, 400);
+  }
+  poll();
+</script></body></html>

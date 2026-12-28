@@ -2,7 +2,7 @@
 Icône dans la zone de notification de Windows (en bas à droite), avec un menu au clic droit.
 Bibliothèque standard uniquement (ctypes + API Win32). Sous Linux/macOS ce module n'est pas utilisé.
 
-    tray = Tray(icone, "Stream Deck mobile", menu, on_click)
+    tray = Tray(icone, "Télécommande de live", menu, on_click)
     tray.run()          # boucle de messages (bloquante) ; tray.stop() depuis n'importe quel fil pour quitter
 
 `menu()` renvoie une liste d'éléments : None (séparateur) ou dict(label, action, checked=False, default=False).
@@ -72,8 +72,13 @@ _sig(shell32.Shell_NotifyIconW, w.BOOL, w.DWORD, ctypes.POINTER(NOTIFYICONDATAW)
 _sig(kernel32.GetModuleHandleW, w.HMODULE, w.LPCWSTR)
 
 
-def message_box(text, title="Stream Deck mobile", error=False):
+def message_box(text, title="Télécommande de live", error=False):
     user32.MessageBoxW(None, text, title, 0x10 if error else 0x40)
+
+
+def ask_box(text, title="Télécommande de live"):
+    """Question Oui / Non, au premier plan."""
+    return user32.MessageBoxW(None, text, title, 0x04 | 0x20 | 0x10000 | 0x40000) == 6
 
 
 def _dark_menus():
@@ -178,7 +183,7 @@ class Tray:
         wc.lpfnWndProc, wc.hInstance, wc.lpszClassName = self._proc, hinst, "StreamDeckMobileTray"
         user32.RegisterClassExW(ctypes.byref(wc))
         self._taskbar_created = user32.RegisterWindowMessageW("TaskbarCreated")
-        self.hwnd = user32.CreateWindowExW(0, wc.lpszClassName, "Stream Deck mobile", 0, 0, 0, 0, 0, None, None, hinst, None)
+        self.hwnd = user32.CreateWindowExW(0, wc.lpszClassName, "Télécommande de live", 0, 0, 0, 0, 0, None, None, hinst, None)
         small = user32.GetSystemMetrics(SM_CXSMICON) or 16
         self.icon, self.big_icon = self._load_icon(small), self._load_icon(48)
         self._add()

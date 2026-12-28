@@ -12,6 +12,8 @@ import re
 import secrets
 import threading
 
+import polices
+
 KINDS = {"subs": "subs", "bits": "bits", "follows": "follows", "yt_super": "Super Chat", "manual": "compteur manuel"}
 MAX_GOALS = 10
 SOURCE = "Objectif : {} (Stream Deck)"
@@ -44,14 +46,18 @@ def clean(data, old=None):
     return {"id": (old or {}).get("id") or secrets.token_hex(4), "title": title, "kind": kind, "target": target,
             "count": _int(data.get("count", (old or {}).get("count", 0)), 0, 100_000_000, 0), "color": color,
             "style": data.get("style") if data.get("style") in STYLES else "barre",
+            "font": polices.ref(data.get("font")),
             "on": data.get("on", (old or {}).get("on", True)) is not False}
 
 
 class Goals:
     def __init__(self, path):
         self.path, self.lock, self.v = path, threading.Lock(), 0
+        self.load()
+
+    def load(self):
         try:
-            with open(path, encoding="utf-8") as f:
+            with open(self.path, encoding="utf-8") as f:
                 d = json.load(f)
             self.goals = [g for g in d.get("goals") or [] if isinstance(g, dict) and g.get("id")][:MAX_GOALS]
         except (OSError, ValueError, AttributeError):
@@ -135,7 +141,7 @@ class Goals:
         if not g:
             return None
         return {"title": g["title"], "count": g["count"], "target": g["target"], "color": g["color"], "kind": g["kind"],
-                "style": g.get("style", "barre"), "on": g.get("on", True), "v": self.v}
+                "style": g.get("style", "barre"), "font": g.get("font", ""), "on": g.get("on", True), "v": self.v}
 
 
 def clean_action(a):

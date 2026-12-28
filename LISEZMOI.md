@@ -1,4 +1,4 @@
-# 🎛️ Stream Deck mobile
+# 🎛️ Télécommande de live
 
 Ton téléphone devient une télécommande pour ton PC : lancer des logiciels, piloter ton stream (live, enregistrement, scènes, micro, clips), raccourcis clavier, contrôle média…
 
@@ -6,13 +6,19 @@ Ton téléphone devient une télécommande pour ton PC : lancer des logiciels, p
 
 ## 1. Installation (5 minutes)
 
+**Avec l'installateur** (`Telecommande-de-live-Installation-V….exe`, Windows 10 ou 11 en 64 bits) : double-clique dessus et suis les
+étapes, il n'y a **rien d'autre à installer**. Si Windows affiche « Windows a protégé votre ordinateur », clique sur *Informations
+complémentaires* puis *Exécuter quand même* (autre blocage : « Windows ou l'antivirus bloque », à la fin). Passe ensuite à l'étape 2. Tu as déjà le programme ? Voir « Passer à la version installée ».
+
+**Avec le zip** (tous les Windows) :
+
 1. Double-clique sur **`Lancer.bat`**. Il faut **Python 3.8+** (gratuit, python.org) ; tu n'as besoin d'aucun module en plus.
    **Si Python n'est pas installé**, Lancer.bat le détecte : il ouvre un **guide illustré** dans le navigateur
    (`app/aide/installer-python.html`) et propose de **l'installer tout de suite** avec winget, l'installeur intégré à
    Windows (réponds **O**). Sinon, il ouvre python.org pour une installation à la main (coche « Add python.exe to PATH »).
    Il trouve aussi un Python déjà installé hors du PATH (dossiers habituels, Anaconda, Miniconda).
 2. Si Windows demande l'autorisation pour le pare-feu, coche **Réseaux privés** et accepte.
-   Pour avoir un raccourci **Stream Deck mobile** (avec son icône) sur le Bureau et dans le menu Démarrer : bouton
+   Pour avoir un raccourci **Télécommande de live** (avec son icône) sur le Bureau et dans le menu Démarrer : bouton
    **🖥️ Créer le raccourci sur le Bureau** à la fin de l'assistant ou dans ⚙️, ou clic droit sur l'icône en bas à droite.
    (Le raccourci est créé directement par le programme, sans fichier .bat : pas d'alerte d'antivirus.)
    Si tu déplaces le dossier du programme, recrée le raccourci de la même façon.
@@ -31,10 +37,10 @@ Sans l'assistant : **⚙️ → 🔌 Connexions → OBS / Streamlabs** pour l'ad
 
 ### 🔽 L'icône en bas à droite
 
-Le serveur tourne **sans fenêtre noire** : une icône Stream Deck apparaît en bas à droite, près de l'horloge.
+Le serveur tourne **sans fenêtre noire** : une icône apparaît en bas à droite, près de l'horloge.
 Sous Windows 11, elle peut être cachée derrière la flèche **^** : fais-la glisser sur la barre des tâches pour la garder visible.
-- **Clic gauche** : ouvre le Stream Deck.
-- **Clic droit** : Ouvrir le Stream Deck · Connecter un téléphone (QR code) · Paramètres · Assistant de configuration ·
+- **Clic gauche** : ouvre le programme.
+- **Clic droit** : Ouvrir le programme · Connecter un téléphone (QR code) · Paramètres · Assistant de configuration ·
   **Lancer au démarrage de Windows** (case à cocher) · Créer le raccourci sur le Bureau · Ouvrir le journal · Ouvrir le dossier des données · **Quitter**.
 
 Relancer le raccourci alors que le serveur tourne déjà ouvre simplement l'interface (pas de 2e serveur).
@@ -55,16 +61,25 @@ Depuis un autre appareil que le PC du serveur, il faut retaper le mot de passe p
 
 ### ⚙️ Le menu Réglages
 
-- **🔴 Live** : réactions au live, alertes pendant le live, messages automatiques, alertes et objectifs à l'écran.
-- **🔌 Connexions** : OBS / Streamlabs, compte Twitch, lampes, sauvegarde, mise à jour, code d'activation. Un voyant montre
-  l'état de chaque connexion (vert = connecté, rouge = problème, gris = pas utilisé).
-- **🎨 Personnalisation** : apparence, zoom, chat, pages de boutons, colonnes, sons.
+- **🔎 Chercher** : tape un mot (gif, micro, sub, police…), la bonne section s'affiche.
+- **🔴 Mon live** : titre et jeu, réactions, sons, compteurs, chiffres des lives, avertissements, mode test.
+- **🎉 Événement** : tirage au sort, roues, comptes à rebours et subathon.
+- **🖥️ Écran OBS** : ce que voient tes viewers (studio, alertes, objectifs, bandeau, chat à l'écran, générique).
+- **💬 Chat** : affichage du chat, commandes, messages automatiques, fidélité.
+- **🎨 Apparence** : thème, polices, zoom, pages de boutons, colonnes.
+- **🔌 Connexions** : logiciel de stream, Twitch, lampes.
+- **🛠️ Système** : mise à jour, sauvegarde, code d'activation. **❓ Aide** : visite guidée, assistant, assistance Discord, signaler un bug.
+- **Assistance Discord** (la bouée), en bas à gauche de l'écran : ouvre le Discord du programme. La croix ferme ce raccourci sur l'appareil ;
+  pour le remettre, coche la case dans ⚙️ › ❓ Aide › Assistance Discord.
+
+Le voyant d'une section : vert = tout va bien, orange = quelque chose manque (touche « Connecter Twitch » pour régler le
+problème), rouge = problème, gris = pas utilisé. Le bouton **?** explique à quoi sert la section.
 
 Touche une section pour l'ouvrir.
 
 ### 💾 Sauvegarder / restaurer ses réglages
 
-Sur le PC : **⚙️ → Connexions → Sauvegarder / restaurer**. Le bouton **Sauvegarder** crée un fichier `mes-reglages-….zip`
+Sur le PC : **⚙️ → 🛠️ Système → Sauvegarder / restaurer**. Le bouton **Sauvegarder** crée un fichier `mes-reglages-….zip`
 (boutons, pages, apparence, sons) dans `data/sauvegardes/` et ouvre le dossier. **Restaurer un fichier** le remet en place,
 sur ce PC ou sur un autre ; tes réglages actuels sont d'abord sauvegardés.
 
@@ -72,15 +87,27 @@ sur ce PC ou sur un autre ; tes réglages actuels sont d'abord sauvegardés.
 - Sans cette case, il n'y a pas de connexions dedans, mais tes boutons y sont (programmes et commandes compris).
 - Ne restaure que des fichiers de confiance : des boutons peuvent lancer des programmes. Ils sont listés avant de valider.
 
+### 📦 Passer à la version installée
+
+Tu utilises le zip et `Lancer.bat` ? Tu peux passer à la version installée (Python est fourni) **sans rien reparamétrer** : dans la fenêtre
+d'accueil ou **⚙️ → Mise à jour du programme**, clique sur **Voir comment ça se passe**, puis **Télécharger et installer**. Tu peux aussi
+lancer l'installateur à la main : au premier démarrage, il retrouve ton ancien dossier et te demande s'il faut reprendre tes réglages.
+
+- Tout est repris : pages, boutons, code d'activation, comptes, alertes, sons, lampes. Le téléphone et OBS gardent la même adresse.
+- **Ton ancien dossier n'est jamais effacé.** Si quelque chose se passe mal, rien n'est changé et il marche toujours.
+- Fais-le en dehors d'un live : c'est refusé pendant un live ou un enregistrement.
+- Windows peut redemander l'autorisation du **pare-feu** : coche **Réseaux privés** et accepte, sinon le téléphone ne pourra plus se connecter.
+- Ensuite, les mises à jour se font comme avant, depuis ⚙️. Si tu désinstalles le programme, tes réglages (dossier `data/`) sont gardés.
+
 ### 🔄 Mettre à jour (sans rien reparamétrer)
 
 **En ligne** : quand une nouvelle version sort, une notification s'affiche près de l'horloge et une pastille verte apparaît
-sur ⚙️. Sur le PC : **⚙️ → Mise à jour du Stream Deck → Mettre à jour** (ou clic droit sur l'icône). Rien ne s'installe sans
+sur ⚙️. Sur le PC : **⚙️ → Mise à jour du programme → Mettre à jour** (ou clic droit sur l'icône). Rien ne s'installe sans
 ton accord. La recherche (au démarrage, puis toutes les 6 heures) interroge GitHub sans envoyer aucune de tes infos ; tu
 peux la désactiver au même endroit.
 
-**Avec un fichier** : sur le PC, **⚙️ → Mise à jour du Stream Deck → 📦 Choisir le fichier zip**, prends le `StreamDeck-mobile-….zip` reçu
-(sans le décompresser), puis **Mettre à jour maintenant**. Le Stream Deck vérifie la nouvelle version, remplace le
+**Avec un fichier** : sur le PC, **⚙️ → Mise à jour du programme → 📦 Choisir le fichier zip**, prends le `StreamDeck-mobile-….zip` reçu
+(sans le décompresser), puis **Mettre à jour maintenant**. Le programme vérifie la nouvelle version, remplace le
 programme, redémarre tout seul et recharge la page. Tes boutons, ta connexion OBS, ton apparence, Twitch et Hue restent
 en place, et les téléphones restent connectés. Impossible depuis un téléphone (sécurité).
 
@@ -89,7 +116,7 @@ en place, et les téléphones restent connectés. Impossible depuis un télépho
   `reglages-….zip` contient tes mots de passe : ne le partage pas.
 - N'installe que des zips reçus d'une personne de confiance : une mise à jour remplace le programme.
 
-**À la main** (si ta version n'a pas encore ce bouton, ou si le Stream Deck ne démarre plus) : clic droit sur l'icône ›
+**À la main** (si ta version n'a pas encore ce bouton, ou si le programme ne démarre plus) : clic droit sur l'icône ›
 **Quitter**, copie le dossier `StreamDeck-mobile` du zip **par-dessus l'ancien** en acceptant de remplacer les fichiers,
 puis relance. Ne supprime pas l'ancien dossier : tes réglages sont dans `data/`.
 
@@ -186,16 +213,16 @@ Bouton **✏️** en haut à droite → mode édition :
 - **Fenêtres (ordinateur)** : en mode ✏️, chaque fenêtre a une barre : **⠿** pour la glisser dans une autre colonne,
   au-dessus ou en dessous d'une autre (lâchée sur le côté d'une colonne = nouvelle colonne), le choix de ce qu'elle
   affiche (onglets, une page, chat Twitch / YouTube), sa hauteur, les boutons par ligne et ✕ pour la retirer.
-  Tire le **bord entre deux colonnes** pour régler leur largeur ; « ＋ Fenêtre » et « ＋ Colonne » pour en ajouter.
+  Tire le **bord entre deux colonnes** pour régler leur largeur (double-clic : même largeur) ; « ＋ Fenêtre » et « ＋ Colonne » pour en ajouter.
 - **Icônes** : tape un mot (micro, feu, pause, pizza, cœur…) dans la recherche au-dessus des icônes.
 - **📄 Page toute prête** (barre du mode édition, ou ⚙️ › Pages) : crée une page entière remplie avec ce qui est trouvé
   dans OBS et tes appareils : Débutant (live, enregistrement, clip, micro, son du PC, scènes), Mes scènes, Table de
   mixage, Modération Twitch, Ambiance lumières, Soundboard, Multistream. Tout reste modifiable ensuite.
-- **Nouvelle scène dans OBS** : le Stream Deck le remarque et propose de créer son bouton (« Créer », « Plus tard » ou
+- **Nouvelle scène dans OBS** : le programme le remarque et propose de créer son bouton (« Créer », « Plus tard » ou
   « Ne plus proposer »). Rien n'est ajouté sans ton clic.
 - **Quand un bouton échoue**, le message explique quoi faire et propose la réparation : « Modifier ce bouton »,
   « Connexion OBS », compte Twitch, lampes… selon l'erreur.
-- **Pages** : ajouter / renommer / supprimer dans ⚙️ → Personnalisation.
+- **Pages** : ajouter / renommer / supprimer dans ⚙️ → 🎨 Apparence.
 
 Actions disponibles dans l'éditeur : live, enregistrement, replay, scène, couper/rétablir une source, **afficher/masquer une source**,
 raccourci clavier, lien web, **son**, **minuteur**, **plusieurs actions** (à la suite ou en même temps). **Lancer un programme** et **commande** : uniquement depuis le navigateur du PC du serveur (sécurité).
@@ -203,6 +230,23 @@ Lampes Philips Hue (pont associé) : voir « 💡 Lampes Philips Hue ».
 Actions Twitch (compte connecté) : marqueur, pub, vider le chat, modes du chat on/off, raid, message, annonce.
 Les requêtes OBS ou Streamlabs brutes se font toujours dans config.json ; l'éditeur les conserve, y compris au milieu d'un
 bouton à plusieurs actions ou d'un minuteur.
+
+### 🎁 Packs prêts à l'emploi
+
+⚙️ › 🎨 Apparence › Pages de boutons › **🎁 Packs prêts à l'emploi** (ou depuis une page vide). Trois packs : **Je débute**, **Jeu** et
+**Discussion**. Chacun ajoute une page de boutons, des réactions au live et des affichages, préparés avec tes scènes et tes sources. Tu vois
+tout avant, tu décoches ce que tu ne veux pas, et rien de ce que tu as déjà n'est modifié. **↩️ Tout annuler** à la fin si ça ne te plaît pas.
+
+### ↩️ Annuler
+
+Après une suppression ou une modification (bouton, page, réaction, message automatique, commande, compteur, objectif, roue, minuteur, fenêtre),
+un bouton **↩️ Annuler** s'affiche pendant 7 secondes. Il refuse si autre chose a changé entre-temps. Les fichiers (GIF, sons, polices), l'historique
+des lives et la fidélité ne sont pas concernés : là, une suppression est définitive.
+
+### ⚙️ Plus d'options
+
+Les fenêtres de réglage montrent l'essentiel ; le reste est dans **Plus d'options** (« ● déjà réglé » si tu y as changé quelque chose).
+Pour tout voir à chaque fois : ⚙️ › 🎨 Apparence › Affichage et zoom › **Toujours déplier « Plus d'options »**.
 
 ### 🧩 Plusieurs actions avec un seul bouton
 
@@ -220,7 +264,7 @@ Action **⏲️ Faire plus tard (minuteur)** : un nom, une durée (12 h maximum)
 rebours s'affiche en haut de l'écran et le bouton reste allumé pendant ce temps. Exemple « Ending » avec **Plusieurs actions** : scène de fin, puis un minuteur de 2 minutes qui arrête le live.
 - **Seulement si on est encore sur la scène…** : si tu as changé de scène entre-temps, rien ne se passe.
 - **✋ Annuler un minuteur** : un minuteur précis, ou tous ceux en cours.
-- Fermer le Stream Deck sur le PC annule les minuteurs en cours.
+- Fermer le programme sur le PC annule les minuteurs en cours.
 
 ### 👁️ Afficher ou masquer une source d'OBS
 
@@ -232,25 +276,33 @@ moment-là ») puis la source. Le bouton est allumé quand la source est visible
 Cette partie est encore en test : essaie-la avant ton live, surtout la sortie « Dans OBS ».
 
 Action **Jouer un son** : ajoute un fichier MP3 ou WAV (20 Mo maximum), même depuis le téléphone, et règle son volume.
-**21 sons sont inclus** (applaudissements, ba dum tss, trombone triste, corne de stade, criquets, buzzer…), créés pour le
-Stream Deck et libres de droits. Pour les avoir tous d'un coup : ⚙️ → Personnalisation → Sons du soundboard → **Créer une
-page « Sons »**. Le bouton reste allumé pendant la lecture ; **Arrêter tous les sons** coupe tout. Pour écouter ou
-supprimer des sons : ⚙️ → Personnalisation → Sons du soundboard.
+Aucun son n'est fourni : mets les tiens, que tu as le droit de passer en live. Pour avoir un bouton par son : ⚙️ → 🔴 Mon
+live → Sons (soundboard) → **Créer une page « Sons »**. Le bouton reste allumé pendant la lecture ; **Arrêter tous les sons** coupe tout. Pour écouter ou
+supprimer des sons : ⚙️ → 🔴 Mon live → Sons (soundboard).
+
+Tu viens d'une version qui avait des sons fournis ? Ceux que tes boutons et tes réactions utilisent sont gardés dans
+« Mes sons » au premier lancement.
+
+#### Le début du son est coupé en live ?
+
+⚙️ → 🔴 Mon live → Sons (soundboard) → **Décalage au lancement** (0 à 5 s) : un silence est ajouté avant chaque son, le temps
+que tout s'ouvre. Commence par 0,3 s, puis **🔊 Essayer pour de vrai**. Un bouton peut avoir son propre décalage. Le silence
+part avec le son : il compte aussi dans l'enregistrement.
 
 #### Où sortent les sons, et comment les garder hors de la VOD
 
-Dans ⚙️ → Personnalisation → Sons du soundboard :
+Dans ⚙️ → 🔴 Mon live → Sons (soundboard) :
 
-- **Sur ce PC** (par défaut, Windows) : mélangés au son du PC du Stream Deck. OBS ne peut pas les séparer : ils sont aussi
+- **Sur ce PC** (par défaut, Windows) : mélangés au son du PC du programme. OBS ne peut pas les séparer : ils sont aussi
   dans la VOD.
-- **Dans OBS** (OBS Studio) : le Stream Deck ajoute une source « Soundboard (Stream Deck) » à tes scènes et OBS joue les sons
+- **Dans OBS** (OBS Studio) : le programme ajoute une source « Soundboard (Stream Deck) » à tes scènes et OBS joue les sons
   lui-même, même s'il est sur un autre PC. Tu choisis leurs **pistes audio** (la 6 au départ).
 
-Pour des sons **dans le live mais pas dans la VOD** : coche la piste de ton live et pas celle de ta VOD. Le Stream Deck lit ces
+Pour des sons **dans le live mais pas dans la VOD** : coche la piste de ton live et pas celle de ta VOD. Le programme lit ces
 pistes dans OBS et te prévient si quelque chose ne va pas. Dans OBS, il faut une piste à part pour la VOD : Paramètres ›
 Sortie (mode avancé) › Streaming › **Piste VOD Twitch**.
 
-À savoir : OBS joue un seul son à la fois. Règle le volume dans le Stream Deck plutôt que dans le mixeur d'OBS. Si les sons ne
+À savoir : OBS joue un seul son à la fois. Règle le volume dans le programme plutôt que dans le mixeur d'OBS. Si les sons ne
 partent pas, autorise Python dans le pare-feu de ce PC (réseau privé). « Jouer aussi sur ce PC » te permet de t'entendre, mais
 si OBS capte le son de ce PC, les sons reviennent dans la VOD. **Retirer d'OBS** enlève la source.
 
@@ -263,7 +315,7 @@ La même adresse fonctionne dans un navigateur d'ordinateur. Au-delà de 900 px 
 automatiquement en **mode ordinateur** : des colonnes côte à côte, avec un ou plusieurs panneaux empilés dans chaque
 colonne (ex. Stream en haut, Audio en dessous, et le chat dans une 2e colonne).
 
-Bouton **⚙️** (en haut à droite) → **🎨 Personnalisation** :
+Bouton **⚙️** (en haut à droite) → **🎨 Apparence** :
 - **Disposition** : automatique, téléphone (onglets) ou ordinateur (colonnes).
 - **Zoom** de toute la page (50 à 250 %), réglé à part pour le mode téléphone et le mode ordinateur.
   Clavier : `+` / `-`, `0` pour revenir à 100 %.
@@ -285,9 +337,16 @@ Bouton **⚙️** (en haut à droite) → **🎨 Personnalisation** :
 Tout est **sauvegardé sur le PC** dans `affichage.json` : en rouvrant la page (même depuis un autre navigateur),
 tu retrouves ta disposition. Seul le choix « Disposition » reste propre à chaque appareil.
 
+### 📱 Glisser et verrouiller (téléphone)
+
+- **Glisse à gauche ou à droite** pour changer de page.
+- **🔓 en bas à droite** : un appui verrouille. Tu vois toujours tout, mais aucun bouton ne réagit (pratique dans la poche ou posé sur le bureau).
+  Pour déverrouiller, **reste appuyé** sur 🔒. Il peut aussi se verrouiller tout seul après 1, 5 ou 15 minutes sans appui.
+- Tout se règle ou se coupe dans ⚙️ › 🎨 Apparence › **Affichage et zoom**, pour chaque appareil.
+
 ### 📱 Chat et boutons ensemble sur le téléphone
 
-**⚙️ → Personnalisation → Chat → Chat et boutons sur le même écran** (ou le bouton « 🎛️ + 💬 » de l'onglet Chat). Glisse la
+**⚙️ → 💬 Chat → Affichage du chat → Chat et boutons sur le même écran** (ou le bouton « 🎛️ + 💬 » de l'onglet Chat). Glisse la
 petite barre pour régler la taille du chat. Il se place en bas ou en haut, et à côté des boutons en paysage.
 
 ### 📊 Santé du live
@@ -300,7 +359,7 @@ le voient). Les mesures s'affichent pendant un live ou un enregistrement, avec O
 
 Un bandeau rouge s'affiche et le téléphone vibre (Android) si OBS ou le PC ne répond plus pendant un live ou un
 enregistrement, ou si ton micro est coupé depuis plus de 10 secondes en live, ou si le live lague (OBS Studio). Bip en option. Réglages et test :
-⚙️ → 🔴 Live → Alertes pendant le live. La page doit rester ouverte, et le micro doit être utilisé par un bouton ou
+⚙️ → 🔴 Mon live → M'avertir d'un problème. La page doit rester ouverte, et le micro doit être utilisé par un bouton ou
 un curseur.
 
 ### 💬 Chat Twitch
@@ -317,8 +376,8 @@ Il faut que l'appareil ait accès à Internet (connexion directe à Twitch).
 
 #### Écrire et modérer : connecter ton compte Twitch
 
-**⚙️ → Compte Twitch → Se connecter à Twitch** : un code s'affiche. Ouvre twitch.tv/activate (sur le PC ou le
-téléphone), connecte-toi et valide le code. Ton mot de passe Twitch ne passe jamais par le Stream Deck, et le jeton
+**⚙️ → Compte Twitch → Se connecter à Twitch** : la page de Twitch s'ouvre toute seule, touche **Autoriser** (le code affiché
+doit être le même). Depuis un autre appareil : va sur twitch.tv/activate et tape le code. Ton mot de passe Twitch ne passe jamais par le programme, et le jeton
 de connexion reste sur le PC (`data/twitch.json`), jamais envoyé au téléphone.
 
 Ensuite, dans le chat :
@@ -342,13 +401,10 @@ qui compte : tu peux être connecté avec un compte modérateur et suivre le liv
 La modération marche sur ta chaîne et sur celles où ton compte est modérateur. Tu peux aussi créer des **boutons
 Twitch** avec ✏️ (marqueur, pub, raid vers une chaîne, mode lent on/off, émotes seulement, vider le chat, message, annonce…).
 
-⚠️ Toute personne qui a le code d'accès du Stream Deck peut utiliser ces actions avec ton compte : garde ce code pour toi.
+⚠️ Toute personne qui a le code d'accès du programme peut utiliser ces actions avec ton compte : garde ce code pour toi.
 
-**Première fois seulement (pour la personne qui distribue le programme)** : la connexion utilise une « appli » Twitch.
-Crée-la gratuitement sur [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) : URL de redirection
-`http://localhost`, catégorie *Chat Bot*, type de client **Public**. Colle le *Client ID* dans ⚙️ → Compte Twitch, ou
-directement dans `app/twitch.py` (`DEFAULT_CLIENT_ID = "..."`) avant de faire le paquet : les autres n'auront alors
-rien à régler. Un Client ID n'est pas secret.
+La connexion passe par l'appli Twitch officielle du programme : tu n'as rien à créer. Si tu avais mis ton propre *Client ID* dans
+une ancienne version, il reste utilisé ; ⚙️ → Compte Twitch → **Utiliser l'appli officielle** pour en changer.
 
 ## 💡 Lampes Philips Hue
 
@@ -376,14 +432,15 @@ le bon numéro ou l'identifiant de scène dans config.json.
 
 La recherche interroge d'abord ton réseau local ; si rien ne répond, elle demande l'adresse au service de découverte de
 Philips (discovery.meethue.com). La clé du pont reste dans `data/hue.json`, jamais envoyée au téléphone. Si le pont
-change d'adresse IP, le Stream Deck le recherche tout seul.
+change d'adresse IP, le programme le recherche tout seul.
 
 ## 🔑 Code d'activation
 
-Le Stream Deck a besoin d'un **code d'activation** pour fonctionner. Sans code, ou quand il a expiré, tout est bloqué
+Le programme a besoin d'un **code d'activation** pour fonctionner. Sans code, ou quand il a expiré, tout est bloqué
 (sauf la mise à jour).
 
-- Demande ton code à la personne qui t'a fourni le Stream Deck, puis colle-le sur l'écran de blocage.
+- Demande ton code sur Discord (bouton **🛟 Demander un code sur Discord** de l'écran de blocage), puis colle-le. Ne donne
+  jamais ton code à quelqu'un d'autre.
 - Un code peut durer de 1 mois à toujours, et être réservé à un PC : on te demandera alors l'**identifiant de ce PC**,
   affiché sur l'écran de blocage et dans ⚙️ › Code d'activation.
 - Pour prolonger : ⚙️ › **Code d'activation** › colle le nouveau code.
@@ -393,10 +450,10 @@ Le Stream Deck a besoin d'un **code d'activation** pour fonctionner. Sans code, 
 Si tu es en live sur YouTube en même temps que sur Twitch :
 
 1. Tape ton `@pseudo` YouTube (ou le lien de ta chaîne) en haut du chat YouTube, comme pour Twitch, ou dans
-   ⚙️ › Personnalisation › **Chat** › **Chaîne YouTube**. Le ▶ devient rouge quand tu es en live.
+   ⚙️ › 💬 Chat › **Affichage du chat** › **Chaîne YouTube**. Le ▶ devient rouge quand tu es en live.
 2. Le chat YouTube a son propre chat, séparé de Twitch :
    - sur téléphone : onglet **▶ YouTube** en bas (à côté de « 💬 Chat ») ;
-   - sur ordinateur : ⚙️ › Personnalisation › **Colonnes et panneaux** › ajoute un panneau **▶ Chat YouTube**.
+   - sur ordinateur : ⚙️ › 🎨 Apparence › **Colonnes et panneaux** › ajoute un panneau **▶ Chat YouTube**.
    Super Chats, nouveaux membres et abonnements offerts apparaissent en encadré. Le bouton ↗ ouvre le chat sur YouTube.
 3. Dans ⚙️ › **Réactions au live**, tu peux réagir à un **Super Chat** (à partir d'un montant), un **nouveau membre** ou
    des **abonnements offerts**.
@@ -411,7 +468,7 @@ Si tu es en live sur YouTube en même temps que sur Twitch :
 
 Un sub, des subs offerts, des bits, un raid, un **follow**, des **points de chaîne**, un Super Chat YouTube ou l'arrivée de quelqu'un dans le chat lancent une action tout seuls : séquence de couleurs sur tes lampes, son, scène…
 
-1. ⚙️ › 🔴 Live › **Réactions au live** › **＋ Ajouter une réaction**.
+1. ⚙️ › 🔴 Mon live › **Réactions au live** › **＋ Ajouter une réaction**.
 2. Choisis à quoi réagir (bits, subs, raid, arrivée, YouTube), puis **coche** ce qui t'intéresse : paliers de 100, 500, 1 000,
    5 000, 10 000 bits ; nouvel abonnement, réabonnement, sub Prime, 1 / 5 / 10 / 20 / 50 subs offerts ; raids de 1, 10, 50, 100 personnes…
 3. Choisis quoi faire : **💬 remercier dans le chat** (un message tout prêt pour chaque palier, que tu peux changer),
@@ -423,10 +480,10 @@ Un sub, des subs offerts, des bits, un raid, un **follow**, des **points de cha�
 (⚙️ › Compte Twitch), seul ou avec une action. Remplacé tout seul : `{pseudo}`, `{n}` (nombre de bits, de subs offerts, de
 personnes du raid) et `{mois}` (mois d'abonnement). Ex. « Merci {pseudo} pour tes {mois} mois d'abonnement ! 💜 ».
 Pour les subs, tu peux réagir seulement aux **nouveaux abonnements**, aux **réabonnements** ou aux **subs Prime**.
-YouTube : le Stream Deck lit le chat mais ne peut pas y écrire.
+YouTube : le programme lit le chat mais ne peut pas y écrire.
 
-- Le PC lit ton chat Twitch : aucune connexion de compte, et la page peut être fermée. Le Stream Deck doit être lancé sur le PC.
-- La chaîne écoutée est celle du chat (⚙️ › Personnalisation › Chat).
+- Le PC lit ton chat Twitch : aucune connexion de compte, et la page peut être fermée. Le programme doit être lancé sur le PC.
+- La chaîne écoutée est celle du chat (⚙️ › 💬 Chat).
 - **Séquence de couleurs** : 1 à 8 couleurs, puis la lampe revient comme avant. Elle existe aussi pour les boutons normaux.
 - **🚀 Raid** : `{jeu}` dans le message = la catégorie de la personne qui te raid (ex. « Il/elle était sur {jeu} »).
   Coche « 📣 Shoutout automatique » pour faire un /shoutout Twitch vers la chaîne qui te raid (après le merci).
@@ -452,6 +509,143 @@ Action **🗣️ Lire un texte à voix haute** (boutons et réactions) : la voix
 - Vitesse et volume réglables. La voix se change dans Windows (Paramètres › Heure et langue › Voix).
 - Le son sort comme le soundboard : par ce PC ou par OBS (⚙️ › Sons), pour choisir s'il va dans le live et la VOD.
 
+## 🖼️ Studio des affichages OBS
+
+⚙️ › 🖥️ Écran OBS › **Studio des affichages** : place tes alertes, ton chat et tes objectifs sur ton écran, à la souris ou au doigt.
+
+1. **➕ Ajouter dans OBS** : une seule source, « Affichages (Stream Deck) », est mise dans tes scènes. Avec Streamlabs : copie l'adresse dans une
+   source **Navigateur** de 1920 × 1080.
+2. **🖼️ Ouvrir le studio** : coche ce que tu veux afficher, glisse pour déplacer, tire le coin pour agrandir. OBS suit tout seul.
+3. **📷 Ma scène OBS** met l'image de ta scène en fond pour bien placer. **Scènes** : un élément peut n'apparaître que sur certaines scènes.
+
+Tu avais déjà des sources séparées ? Elles continuent de marcher, mais n'utilise pas les deux en même temps : tout s'afficherait en double.
+Le bouton **🧹 Retirer les anciennes sources** fait le ménage.
+
+## 🔤 Tes polices
+
+⚙️ › 🎨 Apparence › **Mes polices** : importe des fichiers TTF, OTF, WOFF ou WOFF2 (10 Mo maximum). Elles apparaissent dans tous les choix de
+police : alertes, chat, objectifs, police commune du studio, et le programme lui-même. Rien à installer dans Windows, même si OBS est sur un autre PC.
+Vérifie la licence : certaines polices gratuites interdisent l'usage commercial.
+
+## 📺 Ma chaîne
+
+⚙️ › 🔌 Connexions › **Ma chaîne et compte Twitch** : indique ta chaîne une fois. Réactions, commandes, messages automatiques, tirage, roues, chat à
+l'écran et boutons Twitch l'utilisent toujours, même si tu regardes le chat de quelqu'un d'autre. Sans ce réglage, ils suivent le chat affiché.
+
+## 📝 Titre et jeu du live
+
+⚙️ › 🔴 Mon live › **Titre et jeu du live** (aussi dans le menu 🛡️ du chat) : change le titre et la catégorie de ton live Twitch depuis
+ton téléphone. Tape le début du nom du jeu, choisis-le dans la liste, puis **✅ Changer sur Twitch**.
+
+- **Modèles** : garde tes titres habituels avec **💾 Garder comme modèle**, puis remets-les d'un appui sur ▶.
+- **En bouton** : ✏️ › ＋ Ajouter › **📝 Titre et jeu**, ou dans « Plusieurs actions » (titre + jeu + scène d'un seul appui).
+- Variables du titre : `{jeu}`, `{date}`, `{jour}` et tes compteurs. Un titre vide n'est pas changé, un jeu vide non plus.
+- Il faut le compte Twitch **du streameur** (celui d'un modérateur ne suffit pas). Twitch seulement : YouTube est en lecture seule.
+
+## 💡 Un bouton qui s'allume
+
+Dans l'éditeur d'un bouton, **« S'allume quand… »** :
+
+- **Automatique** : d'après l'action. Pour « Plusieurs actions » qui lance le live à plusieurs endroits : éteint = rien en live,
+  **allumé** = tout est en live, **orange** = une partie seulement.
+- **Au choix…** : coche ce que tu veux suivre (live, enregistrement, scène, micro coupé, source visible, lampe…), un ou plusieurs.
+- **Jamais**. Tes boutons déjà créés gardent leur réglage.
+
+## 🎡 Roues
+
+**Le plus simple** : ⚙️ › 🎉 Événement › Roues › **＋ Nouvelle roue**. Un assistant te guide : modèle, cases (une par ligne), qui la lance, puis
+essai, OBS et bouton. « Tout régler dans l'éditeur complet » donne accès à tout.
+
+⚙️ › 🎉 Événement › **Roues** : crée une roue (jeux, défis, gages…), avec le texte, la couleur et les chances de chaque case. Tu peux coller une liste d'un coup.
+
+- **Dans OBS** : **🖼️ Afficher la roue dans OBS** ouvre le studio pour la placer. Elle n'apparaît que pendant qu'elle tourne.
+- **La lancer** : ▶ dans ⚙️, un bouton du programme, une réaction au live (sub, bits, points de chaîne…) ou une commande du chat (ex. !roue),
+  ouverte à tous, aux abonnés, aux VIP, aux modérateurs ou à toi seul.
+- **Options** : retirer la case une fois sortie, durée, son, message dans le chat avec le résultat.
+
+## 🎁 Tirage au sort dans le chat
+
+**Le plus simple** : ⚙️ › 🎉 Événement › Tirage au sort › **✨ Préparer un tirage pas à pas** : lot et mot-clé, qui participe, durée et
+gagnant, messages, puis essai, OBS et boutons.
+
+⚙️ › 🎉 Événement › **Tirage au sort** : choisis un mot-clé et ce qu'il y a à gagner, puis **Ouvrir**. Les viewers écrivent par exemple `!participer` dans ton
+chat **Twitch**. **Fermer**, puis **🏆 Tirer un gagnant**.
+
+- Une participation par personne. Toi, les bots connus et les pseudos exclus ne participent pas. Possible : seulement les abonnés et / ou les VIP.
+- **🔁 Il est absent** : en tire un autre. Tu peux aussi demander que le gagnant parle dans le chat dans un délai.
+- Le gagnant peut être désigné sur la roue. Le nombre de participants s'affiche en haut du programme (🎁), même sur le téléphone.
+- Lire le chat ne demande pas de compte ; écrire les messages demande ton compte Twitch connecté.
+
+## 💬 Personnaliser les messages du chat
+
+Sous chaque message, ouvre **＋ Variables et exemples** : touche une variable (`{pseudo}`, `{n}`, `{temps}`…) pour l'ajouter là où est ton curseur, ou choisis un message tout prêt.
+Tu as tout effacé ? Reprends simplement un exemple.
+
+## 🧪 Mode test
+
+⚙️ › 🔴 Mon live › **Mode test** : essaie tout sans être en live. De faux viewers écrivent, s'abonnent, participent au tirage… et tes fonctions réagissent pour de vrai.
+
+- **▶ Simuler un live** : messages et événements au hasard (rythme, nombre de viewers et durée au choix). Ou déclenche un événement précis, ou écris comme un viewer.
+- Chaque fonction a aussi son bouton **🧪 Tester** dans sa section. **👁️ Voir l'écran OBS** montre le résultat sans ouvrir OBS.
+- Rien ne part sur Twitch et le live ne démarre pas. À la fin, compteurs, objectifs, tirage, roues, minuteurs, générique et fidélité reviennent comme avant.
+- Tes scènes, lampes et sons réagissent vraiment. Le mode test est bloqué pendant un vrai live.
+
+## 🎬 Générique de fin
+
+⚙️ › 🖥️ Écran OBS › **Générique de fin** : à la fin du live, un texte défile dans OBS et remercie raids, subs, bits, follows, modérateurs, présents dans le chat…
+
+- Active **Retenir les pseudos pendant mes lives**, puis **🖼️ Afficher dans OBS**. Le programme doit rester lancé pendant le live.
+- Rubriques à cocher, renommer et ranger ; textes de début et de fin libres.
+- Il démarre avec un bouton, ou tout seul quand ta scène de fin s'affiche. Durée fixe possible, pour finir avant la coupure du live.
+- « Présents » = ceux qui ont écrit dans le chat. Les pseudos restent sur ton PC et sont effacés au live suivant.
+
+## 🏅 Fidélité des viewers
+
+⚙️ › 💬 Chat › **Fidélité des viewers** : compte à combien de tes lives chaque viewer Twitch est venu. Dans le chat, **!fidelite** lui répond.
+
+- Une venue = au moins un message pendant le live, comptée une seule fois. Une coupure de moins de 30 minutes reste le même live ; un essai de moins de 2 minutes ne compte pas.
+- Commande, réponses, pauses et seuil des habitués sont réglables. `!fidelite @pseudo` donne le chiffre de quelqu'un d'autre (désactivable).
+- Le comptage commence quand tu l'actives : les anciens lives ne peuvent pas être retrouvés, mais tu peux corriger un viewer avec ✏️.
+- Un changement de pseudo ne remet pas à zéro. Toi, les bots connus et les pseudos de ta liste ne sont pas comptés.
+- Les habitués ont leur rubrique dans le générique de fin. Les chiffres restent sur ton PC et dans tes sauvegardes ; tu peux effacer une personne ou tout.
+
+## 📣 Bandeau de tes réseaux sociaux
+
+⚙️ › 🖥️ Écran OBS › **Bandeau des réseaux** : ajoute tes réseaux (pseudo ou lien, couleur, emoji ou ta propre image), puis **🖼️ Afficher dans OBS**.
+
+- Tu règles tous les temps à la seconde : entre deux passages, avant le premier, durée de chaque réseau (commune ou différente pour chacun), pause entre deux réseaux.
+- Il passe tout seul, puis disparaît : tous tes réseaux à la suite, ou un seul à tour de rôle.
+- Il peut ne passer que pendant tes lives, et il attend la fin d'une alerte.
+- Boutons : afficher maintenant, pause / reprendre. Il peut aussi écrire un message dans le chat.
+- L'endroit, la taille et les scènes où il s'affiche se règlent dans le studio.
+
+## 🔢 Compteurs (morts, victoires…)
+
+**Le plus simple** : ⚙️ › 🔴 Mon live › Compteurs › **＋ Nouveau compteur**. Un assistant demande ce que tu veux compter, à quoi il ressemble
+(avec l'aperçu en direct) et si le chat peut s'en servir, puis propose l'essai, OBS et les boutons +1, −1 et remise à 0.
+
+Tous les réglages (police, pause entre deux réponses…) : le bouton ✏️ du compteur, ou « Tout régler dans l'éditeur complet » dans l'assistant.
+
+- **Boutons** : +1, −1, valeur précise ou remise à zéro. La valeur s'affiche en haut à droite du bouton.
+- **Chat** : `!mort` donne la valeur à tout le monde ; `!mort +1`, `-1`, `=5` ou `reset` la change (modérateurs et toi par défaut).
+- **Dans tes messages** : écris `{compteur:Morts}` dans une commande, une réaction, un message automatique ou une alerte.
+- **Remise à zéro** à chaque nouveau live, si tu le veux. Un live relancé moins de 30 minutes après une coupure compte comme le même.
+
+## ⏳ Comptes à rebours et subathon
+
+**Le plus simple** : ⚙️ › 🎉 Événement › Comptes à rebours et subathon › **＋ Nouveau minuteur** ou **🔥 Préparer un subathon**. Un assistant
+demande la durée, ce qui ajoute du temps (subathon) et ce qui se passe à la fin, puis propose l'essai, OBS et les boutons.
+
+Tous les réglages : ⚙️ › 🎉 Événement › **Comptes à rebours et subathon**. Pars d'un exemple (début du live, live à 21 h, pause, subathon), puis **🖼️ Afficher dans OBS** et **▶ Lancer**.
+
+- **Alarmes et fin** : un message dans le chat et / ou une action (son, scène, alerte, lampes…) à un moment choisi. Le live n'est jamais coupé sans que tu l'aies choisi.
+- **Subathon** : choisis combien de minutes ajoute chaque sub (niveau 1, 2, 3, Prime), réabonnement, sub offert, tranche de bits, follow, raid, récompense de points
+  de chaîne, Super Chat ou membre YouTube. 0 = ne compte pas. Un lot de subs offerts n'est compté qu'une fois.
+- **Limites (facultatif)** : maximum par événement, durée totale maximale, temps gagné pendant la pause, et la commande `!subathon` qui répond le temps restant.
+- **Rien n'est perdu** si OBS, le programme ou le PC s'arrête. Par défaut, le temps d'arrêt n'est pas décompté. Les subs reçus pendant que le programme
+  est fermé ne sont pas comptés : ajoute-les avec +1 min / +5 min.
+- **Boutons** : lancer / pause, ajouter ou retirer du temps, arrêter.
+
 ## 🎯 Objectifs à l'écran (barre dans OBS)
 
 Une barre « 12 / 20 subs » qui se remplit toute seule pendant le live.
@@ -473,8 +667,8 @@ Avec ton compte Twitch connecté (compte **du streameur**, chaîne Affiliée ou 
 
 ## 🤖 Commandes du chat (!discord, !reseaux…)
 
-⚙️ › 🔴 Live › **Commandes du chat** › **＋ Nouvelle commande** : quand quelqu'un écrit la commande dans ton chat Twitch,
-le Stream Deck répond tout seul avec ton compte Twitch connecté (le PC lit le chat, même page fermée).
+⚙️ › 💬 Chat › **Commandes du chat** › **＋ Nouvelle commande** : quand quelqu'un écrit la commande dans ton chat Twitch,
+le programme répond tout seul avec ton compte Twitch connecté (le PC lit le chat, même page fermée).
 - Idées toutes prêtes : !discord, !reseaux, !planning, !so, !lurk. Autres noms possibles (ex. !disco).
 - Réponse : `{pseudo}` = qui a écrit la commande, `{cible}` = le mot qui suit (« !so unami » → unami),
   `{jeu}` = la catégorie Twitch de {cible} (jeu de son live en cours ou de son dernier live).
@@ -482,18 +676,27 @@ le Stream Deck répond tout seul avec ton compte Twitch connecté (le PC lit le 
 
 ## 💬 Chat à l'écran (OBS)
 
-⚙️ › 🔴 Live › **Chat à l'écran** : ton chat sur le stream, sur fond transparent. Choisis **Twitch, YouTube ou les deux**
+⚙️ › 🖥️ Écran OBS › **Chat à l'écran** : ton chat sur le stream, sur fond transparent. Choisis **Twitch, YouTube ou les deux**
 (petit carré violet ou rouge devant chaque message), la taille du texte, le nombre de messages, s'ils disparaissent,
 le fond (bulle sombre ou texte avec ombre), la couleur des pseudos, les badges, et les pseudos à cacher (bots).
 Les commandes (!…) sont cachées si tu veux. **🎬 Ajouter dans OBS** la met dans la scène affichée (500 × 700) ;
 les changements de réglages s'appliquent tout seuls dans OBS.
 
-## 📊 Résumé de fin de live
+## 📈 Évolution et résumé des lives
 
-⚙️ › 🔴 Live › **Résumé de fin de live** : coche « Faire un résumé de chaque live ». À la fin du live : durée, pic de
-spectateurs, subs, bits, follows, raids, récompenses, Super Chat et nombre de personnes qui ont parlé.
-**Discord (facultatif)** : colle l'adresse d'un webhook de ton serveur (Paramètres du salon › Intégrations › Webhooks) ;
-le résumé y est posté tout seul, **🧪 Envoyer un test** pour vérifier. Les 5 derniers résumés restent visibles dans ⚙️.
+⚙️ › 🔴 Mon live › **Évolution et résumé des lives** : coche « Garder les chiffres de chaque live ». Le PC note tout seul la durée, le pic
+de viewers, les follows, les subs, les subs offerts, les bits, les raids, le Super Chat et le nombre de personnes qui ont parlé.
+
+- **📈 Évolution** : une courbe par chiffre, sur les 10, 20, 50 derniers lives ou tous. Touche la courbe pour lire un live.
+- **⚖️ Comparer** : un live avec le précédent, avec n'importe quel autre ou avec la moyenne.
+- **📋 Tous les lives** : la liste complète (300 au plus), où tu peux en effacer un.
+- **« inconnu »** = Twitch ou YouTube ne répondait pas, ce n'est donc pas zéro. **« ≥ »** = compté pendant une partie du live seulement
+  (programme lancé en cours de live, par exemple). Pour les follows, il faut connecter ton compte Twitch.
+- Un live relancé moins de 30 minutes après est compté comme le même. Un essai de moins de 2 minutes est ignoré.
+
+**Résumé sur Discord (facultatif)** : colle l'adresse d'un webhook de ton serveur (Paramètres du salon › Intégrations › Webhooks) ;
+le résumé y est posté à la fin de chaque live, avec l'écart par rapport au live précédent si tu coches la case. **🧪 Envoyer un test**
+pour vérifier. Les chiffres restent sur ton PC et dans tes sauvegardes.
 
 ## 🎞️ Alertes à l'écran (GIF dans OBS)
 
@@ -509,7 +712,7 @@ transparente, comme les alertes de StreamElements ou Streamlabs.
    - **Réactions au live** : coche « 🎞️ Alerte à l'écran » dans l'assistant (un texte et une animation adaptés à chaque palier).
    - **Boutons** : action **🎞️ Afficher une alerte** (ex. un GIF « GG » ou « Pause »).
    - **🔁 Rejouer la dernière alerte** (action de bouton, ou bouton dans ⚙️ › Alertes à l'écran) : remontre la dernière
-     alerte avec le même pseudo et le même son, si OBS l'a ratée. Les alertes sont oubliées quand le Stream Deck redémarre.
+     alerte avec le même pseudo et le même son, si OBS l'a ratée. Les alertes sont oubliées quand le programme redémarre.
 
 Réglages de chaque alerte : GIF, animation, texte (`{pseudo}` en couleur, `{n}`, `{mois}`, `{message}`), durée, taille, position, entrée
 (zoom, glisse, rebond, fondu), couleurs, son. Le son est joué **par OBS** : règle son volume et ses pistes dans le mixeur d'OBS.
@@ -528,7 +731,7 @@ précise** (code promo toutes les 20 minutes de 20 h à 23 h).
    Pour une date ou chaque semaine, coche « seulement si je suis en live » si tu veux.
 5. **Fréquence** (toutes les X minutes, ou une seule fois) et **délai** avant le premier message.
 
-Une phrase résume ce qui va se passer. C'est le PC qui envoie : la page peut être fermée, mais le Stream Deck doit tourner.
+Une phrase résume ce qui va se passer. C'est le PC qui envoie : la page peut être fermée, mais le programme doit tourner.
 La liste montre le prochain envoi, et **📤 Envoyer** envoie le message suivant tout de suite. Au moins 2 minutes entre deux
 messages, et jamais de commande du chat (/…).
 
@@ -536,7 +739,7 @@ messages, et jamais de commande du chat (/…).
 
 > 🧪 **Alpha expérimental** : testé sur une seule lampe. Ça peut ne pas marcher avec la tienne, ou changer dans une prochaine version.
 
-Lampes **Wi-Fi** LSC Smart Connect (Action) et autres lampes de l'appli Smart Life (système Tuya, protocole 3.5). Le Stream Deck
+Lampes **Wi-Fi** LSC Smart Connect (Action) et autres lampes de l'appli Smart Life (système Tuya, protocole 3.5). Le programme
 leur parle directement sur le Wi-Fi de la maison ; Internet ne sert qu'à récupérer leur clé, une seule fois.
 
 **Pour utilisateurs avancés** : il faut créer un compte développeur gratuit sur un site en anglais (environ 15 minutes).
@@ -565,10 +768,10 @@ plugins compris. Ça marche même si OBS est sur un autre PC, et même si aucune
 
 ## 📡 Plugins Aitum (Multistream, Vertical)
 
-**Aitum Stream Suite** (le nouveau plugin qui remplace Multistream) est aussi reconnu pour démarrer / arrêter tes plateformes : le Stream Deck essaie d'abord Stream Suite, puis l'ancien Multistream.
+**Aitum Stream Suite** (le nouveau plugin qui remplace Multistream) est aussi reconnu pour démarrer / arrêter tes plateformes : le programme essaie d'abord Stream Suite, puis l'ancien Multistream.
 
 Certains plugins ont leurs propres boutons dans OBS, et le bouton « Démarrer le streaming » ne les lance pas.
-Le Stream Deck sait piloter ces deux plugins (éditeur d'un bouton › groupe **Plugins OBS : Aitum**) :
+Le programme sait piloter ces deux plugins (éditeur d'un bouton › groupe **Plugins OBS : Aitum**) :
 
 - **Aitum Multistream** : démarrer, arrêter, ou démarrer / arrêter une plateforme (Twitch, YouTube, TikTok…) ou
   **toutes les plateformes du plugin** d'un coup. La liste vient du plugin. Le bouton s'allume quand la plateforme est en live.
@@ -583,21 +786,27 @@ découvrir tout seul les commandes des plugins : chaque plugin est ajouté à la
 ## 🎓 Visite guidée
 
 Au premier lancement, après l'assistant de configuration, une visite guidée montre chaque partie de l'écran (boutons,
-pages, chat, voyant OBS, ✏️, 📱, plein écran) puis les menus des réglages (Live, Connexions et Personnalisation).
-Elle se relance depuis ⚙️ › **🎓 Visite guidée** (aussi proposée dans la fenêtre d'accueil d'un nouvel appareil).
+pages, chat, voyant OBS, ✏️, 📱, plein écran) puis les menus des réglages (recherche et rubriques).
+Elle se relance depuis ⚙️ › **❓ Aide** (aussi proposée dans la fenêtre d'accueil d'un nouvel appareil).
 Flèches ← → du clavier pour avancer, Échap pour quitter.
 
 ## ✨ Nouveautés et mises à jour
 
 À l'ouverture, une fenêtre montre ta version, ses nouveautés et s'il existe une mise à jour (une fois par session du
 navigateur). Coche « Ne plus afficher avant la prochaine version » pour la cacher. Elle se rouvre depuis
-⚙️ › Mise à jour du Stream Deck › ✨ Nouveautés.
+⚙️ › Mise à jour du programme › ✨ Nouveautés.
 
 ## 📨 Signaler un bug ou proposer une idée
 
-⚙️ › **Signaler un bug / une idée** : ouvre le formulaire sur la page GitHub du Stream Deck, avec ta version déjà remplie.
-Il faut un compte GitHub (gratuit). Le message est **public** : n'y mets jamais ton mot de passe OBS, ton code d'activation
-ni ton code d'accès.
+⚙️ › ❓ Aide › **Signaler un bug / une idée** : ouvre le Discord du programme. Pour un bug, recopie la ligne affichée (version et type
+d'appareil). Les autres membres voient ton message : n'y mets jamais ton mot de passe OBS, ton code d'activation ni ton code d'accès.
+
+## 🩺 Ton téléphone n'arrive pas à se connecter ?
+
+Sur le PC : **📱 → 🩺 Ça ne marche pas ? Trouver pourquoi** (aussi dans ⚙️ › ❓ Aide). Le programme vérifie l'adresse du PC, le type de réseau
+(public ou privé), le pare-feu et les VPN, puis te dit **la cause la plus probable et quoi faire**. Il ne change rien dans Windows à ta place.
+Laisse la fenêtre ouverte et essaie avec ton téléphone : elle te dit en direct s'il arrive jusqu'au PC. « Copier le rapport » prépare un texte
+pour demander de l'aide, sans ton code d'accès ni tes mots de passe.
 
 ## 3. Sécurité
 
@@ -609,12 +818,13 @@ ni ton code d'accès.
 
 | Problème | Solution |
 |---|---|
-| Le téléphone n'arrive pas à se connecter | Vérifie que le PC et le téléphone sont sur le même Wi-Fi, puis autorise Python dans le pare-feu Windows (réseau privé) |
+| Le téléphone n'arrive pas à se connecter | Sur le PC : **📱 → 🩺 Ça ne marche pas ?** trouve la cause. Sinon, vérifie que le PC et le téléphone sont sur le même Wi-Fi, puis autorise Python dans le pare-feu Windows (réseau privé) |
 | Le voyant Streamlabs/OBS est rouge | Touche le voyant pour voir l'erreur : logiciel fermé, télécommande désactivée, ou token/mot de passe faux |
 | Les lampes Hue ne répondent pas | ⚙️ › Lampes Philips Hue affiche l'erreur. Vérifie que le pont est allumé et sur la même box ; au besoin, « Oublier ce pont » puis associe-le à nouveau |
 | « scène introuvable » | Corrige le nom dans config.json : le message liste les noms disponibles |
 | Je ne vois pas l'icône en bas à droite | Clique sur la flèche **^** près de l'horloge (Windows 11 range les nouvelles icônes là) |
 | L'antivirus (Avast, AVG…) a supprimé `Lancer.bat` | Restaure-le depuis la quarantaine et ajoute-le aux exceptions. Ou installe Python (guide `app/aide/installer-python.html`) puis lance une fois `app\outils\Lancer-avec-console.bat` et crée le raccourci depuis l'icône (clic droit › Créer le raccourci sur le Bureau) |
-| « Python n'a pas le module SSL » / « unknown url type: https » | Le Stream Deck corrige ça tout seul pour Anaconda. Sinon, installe Python depuis python.org |
+| Windows ou un antivirus bloque l'installateur | N'éteins jamais ton antivirus. Vérifie que le fichier vient du bon lien, puis suis le guide en images : ⚙️ › ❓ Aide › **🛡️ Windows ou l'antivirus bloque** (`app/web/windows-bloque.html`, il s'ouvre aussi par double-clic) |
+| « Python n'a pas le module SSL » / « unknown url type: https » | Le programme corrige ça tout seul pour Anaconda. Sinon, installe Python depuis python.org |
 | Le serveur ne démarre pas | Lance `app/outils/Lancer-avec-console.bat` pour voir l'erreur, ou ouvre `data/journal.log` |
 | Un bouton de lancement ne fait rien | Vérifie le chemin du .exe (clic droit sur le raccourci → *Ouvrir l'emplacement du fichier*) |

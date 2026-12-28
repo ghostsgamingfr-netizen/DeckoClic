@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alertes — Stream Deck</title>
-<!-- Page pour OBS (source navigateur, fond transparent) : affiche les alertes envoyées par le Stream Deck. -->
+<title>Alertes</title>
+<!-- Page pour OBS (source navigateur, fond transparent) : affiche les alertes envoyées par le programme. -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
   body { font-family: "Segoe UI", "Arial Black", system-ui, sans-serif; }
@@ -24,24 +24,26 @@
 <div id="fx"></div>
 <div id="stage"></div>
 <div id="err"></div>
+<script src="/polices.js"></script>
 <script>
 (() => {
   const q = new URLSearchParams(location.search), K = q.get("k") || "", PREVIEW = q.get("p") === "1";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const file = (kind, name) => `/alertes/${kind}/${encodeURIComponent(name)}?k=${encodeURIComponent(K)}`;
-  let since = -1, queue = [], busy = false, fails = 0;
+  let common = "", since = -1, queue = [], busy = false, fails = 0;
 
   // ---- Récupère les nouvelles alertes (toutes les 0,7 s) ----
   async function poll() {
     try {
       const r = await fetch(`/alertes/poll?k=${encodeURIComponent(K)}&since=${since}${PREVIEW ? "&p=1" : ""}`, { cache: "no-store" });
-      if (r.status === 403) { showErr("Adresse d'alertes périmée : recopie-la depuis le Stream Deck (⚙️ › Alertes à l'écran)"); return setTimeout(poll, 10000); }
+      if (r.status === 403) { showErr("Adresse d'alertes périmée : recopie-la depuis le programme (⚙️ › Alertes à l'écran)"); return setTimeout(poll, 10000); }
       const d = await r.json();
+      common = d.font || "";
       if (since >= 0) queue.push(...d.items);
       since = d.last; fails = 0; $("err").style.display = "none";
       next();
-    } catch { if (++fails === 5) showErr("Stream Deck injoignable (il est fermé ?)"); }
+    } catch { if (++fails === 5) showErr("Programme injoignable (il est fermé ?)"); }
     setTimeout(poll, 700);
   }
   function showErr(t) { if (!PREVIEW && fails < 5) return; $("err").textContent = t; $("err").style.display = "block"; }
@@ -77,6 +79,7 @@
     if (a.text) {
       const t = document.createElement("div");
       t.className = "txt"; t.style.color = a.tcolor || "#fff"; t.style.fontSize = Math.max(3.2, size * 0.14).toFixed(2) + "vh";
+      t.style.fontFamily = await sdFont(a.font || common, K);
       t.innerHTML = textHtml(a);
       box.appendChild(t);
     }

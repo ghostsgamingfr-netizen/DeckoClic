@@ -1,5 +1,5 @@
 """
-Crée les codes d'activation du Stream Deck (pour la personne qui le distribue, pas dans le paquet).
+Crée les codes d'activation du programme (pour la personne qui le distribue, pas dans le paquet).
 
   Double-clic sur ce fichier (ou python dev/codes.py) → questions : pour qui, combien de temps, quel PC.
   python dev/codes.py nouveau "Pseudo" --duree 1m        → 1, 3, 6 ou 12 mois : 1m 3m 6m 12m · ou 1a, 45j, permanent
@@ -48,7 +48,7 @@ def init():
     os.makedirs(KEYS, exist_ok=True)
     key = secrets.token_bytes(32)
     with open(SECRET, "w", encoding="utf-8") as f:
-        f.write("Clé SECRÈTE des codes d'activation du Stream Deck. Ne la donne à personne, ne la publie pas, garde une copie.\n"
+        f.write("Clé SECRÈTE des codes d'activation du programme. Ne la donne à personne, ne la publie pas, garde une copie.\n"
                 f"clé : {key.hex()}\n")
     path = os.path.join(ROOT, "app", "licence.py")
     with open(path, encoding="utf-8") as f:
@@ -100,7 +100,7 @@ def new(name, duration, pc=None):
     used = {r.get("numéro") for r in given()}
     number = next(n for n in iter(lambda: secrets.randbelow(2 ** 32), None) if str(n) not in used)
     code = licence.make(key, number, until, pc)
-    licence.read(code)  # contrôle : le Stream Deck l'acceptera
+    licence.read(code)  # contrôle : le programme l'acceptera
     fresh = not os.path.exists(BOOK)
     with open(BOOK, "a", encoding="utf-8-sig" if fresh else "utf-8", newline="") as f:
         w = csv.writer(f, delimiter=";")
@@ -116,12 +116,12 @@ def show(code, until, name, pc):
           f"{' — réservé au PC ' + pc if pc else ''}\n")
     print(code)
     print("=" * 70)
-    print("À coller dans le Stream Deck (écran de blocage, ou ⚙️ › Code d'activation).")
+    print("À coller dans le programme (écran de blocage, ou ⚙️ › Code d'activation).")
     print(f"Noté dans {BOOK}")
 
 
 def ask():
-    print("Nouveau code d'activation du Stream Deck\n")
+    print("Nouveau code d'activation du programme\n")
     name = input("Pour qui ? (pseudo) : ")
     print("Durée : 1m, 3m, 6m, 12m, 1a, 30j… ou permanent")
     duration = input("Combien de temps ? : ")

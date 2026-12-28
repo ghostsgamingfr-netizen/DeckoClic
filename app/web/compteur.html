@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Compteur</title>
+<!-- Compteur pour OBS (600 × 160, fond transparent) : icône, nom, valeur.
+     #{json} = aperçu d'un compteur pas encore enregistré (assistant de création). -->
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; color-scheme: normal; font-family: "Segoe UI", system-ui, sans-serif; }
+  #b { --c: #e5484d; position: absolute; left: 0; top: 0; width: 600px; height: 160px; box-sizing: border-box; padding: 12px; color: #fff; }
+  #in { height: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 20px; padding: 0 28px; border-radius: 26px; }
+  #i { font-size: 72px; line-height: 1; } #i:empty { display: none; }
+  #n { flex: 1; min-width: 0; font-size: 46px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #v { font-size: 92px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .carte #in { background: rgba(12,13,20,.86); border: 4px solid var(--c); }
+  .simple { text-shadow: 0 0 6px #000, 0 3px 10px #000, 0 0 2px #000; } .simple #v { color: var(--c); -webkit-text-stroke: 6px #000b; paint-order: stroke fill; }
+  .neon #in { background: rgba(8,8,16,.6); border: 3px solid var(--c); box-shadow: 0 0 9px var(--c), inset 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); } .neon #v { text-shadow: 0 0 9px var(--c), 0 0 26px var(--c); }
+  .bump { animation: bump .6s cubic-bezier(.2,1.6,.4,1); } @keyframes bump { 35% { transform: scale(1.4); } }
+</style></head>
+<body><div id="b" hidden><div id="in"><span id="i"></span><span id="n"></span><span id="v"></span></div></div>
+<script src="/polices.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), K = q.get("k") || "", $ = (i) => document.getElementById(i);
+  let font = null, was = null;
+  async function show(d) {
+    if (d.font !== font) { document.body.style.fontFamily = await sdFont(d.font, K); font = d.font; }
+    const b = $("b"), v = $("v");
+    b.hidden = false; b.className = d.style; b.style.setProperty("--c", d.color); $("i").textContent = d.icon; $("n").textContent = d.name;
+    if (d.value !== was) { v.textContent = d.value.toLocaleString("fr-FR"); v.classList.remove("bump"); if (was !== null) { void v.offsetWidth; v.style.display = "inline-block"; v.classList.add("bump"); } was = d.value; }
+  }
+  const draft = () => { try { show(JSON.parse(decodeURIComponent(location.hash.slice(1)))); } catch {} };
+  async function poll() {
+    try {
+      const r = await fetch(`/compteur/poll?k=${encodeURIComponent(K)}&id=${encodeURIComponent(q.get("id") || "")}`, { cache: "no-store" }), d = await r.json();
+      if (r.ok) await show(d);
+      else if (r.status === 404) $("b").hidden = true;
+    } catch {}
+    setTimeout(poll, 700);
+  }
+  if (location.hash.length > 1) { draft(); addEventListener("hashchange", draft); } else poll();
+</script></body></html>

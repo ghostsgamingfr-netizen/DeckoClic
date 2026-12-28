@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Stream Deck mobile (console)
+title Télécommande de live (console)
 cd /d "%~dp0\..\.."
 where py >nul 2>nul
 if %errorlevel%==0 (

@@ -1,8 +1,10 @@
 """
-Publie une nouvelle version sur GitHub (pour la personne qui développe le Stream Deck, pas dans le paquet distribué).
+Publie une nouvelle version sur GitHub (pour la personne qui développe le programme, pas dans le paquet distribué).
 
   python dev/publier.py "Ce qui change"          → prépare et montre ce qui SERAIT publié, n'envoie rien
   python dev/publier.py "Ce qui change" --numero 1.4   → change d'abord le numéro montré aux gens (app/numero.txt)
+  python dev/publier.py "Ce qui change" --installateur → fabrique aussi un NOUVEL installateur ; sans ça, le dernier fabriqué est joint
+                                                         tel quel (Windows fait plus confiance à un fichier déjà connu)
   python dev/publier.py "Ce qui change" --oui    → envoie le code et crée la version : les gens reçoivent la mise à jour
 
 Il faut git et gh (GitHub CLI) installés et connectés (gh auth login), et REPO rempli dans app/maj.py.
@@ -20,6 +22,8 @@ sys.path.insert(0, os.path.join(ROOT, "app"))
 sys.path.insert(0, os.path.join(ROOT, "app", "outils"))
 import paquet  # noqa: E402  (en premier : il répare le SSL d'Anaconda avant urllib)
 import maj  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "dev"))
+import installateur  # noqa: E402
 
 FORBIDDEN = re.compile(r"(^|/)(data|dist|sauvegardes|__pycache__)/|\.(log|pyc|tmp|zip|env)$|(^|/)CLAUDE\.md$", re.I)
 
@@ -87,9 +91,9 @@ def main():
     num = maj.number()
     if not num:
         sys.exit("app/numero.txt doit contenir le numéro de version (ex. 1.4)")
-    title = f"Stream Deck mobile V{num}"
+    title = f"Mise à jour V{num}"
     names = [r["name"] for r in json.loads(run(GH, "release", "list", "--repo", maj.REPO, "--limit", "100", "--json", "name", check=False) or "[]")]
-    if title in names:
+    if any(str(n).endswith(f" V{num}") for n in names):  # l'ancien nom compte aussi
         sys.exit(f"La V{num} est déjà publiée : choisis un nouveau numéro avec --numero")
     # Nouveautés montrées dans la fenêtre d'accueil de cette version (incluses dans le zip)
     with open(os.path.join(ROOT, "app", "nouveautes.txt"), "w", encoding="utf-8", newline="\n") as f:
@@ -100,10 +104,15 @@ def main():
     with open(zips[-1], "rb") as f:
         if maj.check_files(maj.read_zip(f.read())) != ver:
             sys.exit("le zip ne correspond pas à la version")
+    if "--installateur" in sys.argv:
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "dev", "installateur.py")], cwd=ROOT)
+        if r.returncode:
+            sys.exit("l'installateur n'a pas pu être fabriqué : rien n'a été publié")
+    setup = installateur.latest()  # facultatif ; le zip, lui, reste OBLIGATOIRE : les versions installées ne cherchent que lui
     tag = "v" + ver.replace("-", ".").replace(" ", "-").replace(":", "")
     run(GIT, "add", "-A")
     files = check_staged()
-    print(f"\nDépôt   : https://github.com/{maj.REPO}\nVersion : V{num} ({tag})\nNotes   : {notes}\n{len(files)} fichiers publics. Changements :")
+    print(f"\nDépôt   : https://github.com/{maj.REPO}\nVersion : V{num} ({tag})\nInstall. : {os.path.basename(setup) if setup else 'AUCUN (ajoute --installateur)'}\nNotes   : {notes}\n{len(files)} fichiers publics. Changements :")
     print(run(GIT, "-c", "core.quotepath=off", "diff", "--cached", "--stat") or "  (aucun)")
     if "--oui" not in sys.argv:
         print("\nRien n'a été envoyé. Pour publier : même commande avec --oui")
@@ -111,11 +120,11 @@ def main():
     run(GIT, "commit", "--allow-empty", "-m", f"V{num} : {notes}")
     if '"name"' not in run(GH, "repo", "view", maj.REPO, "--json", "name", check=False):
         run(GH, "repo", "create", maj.REPO, "--public", "--description",
-            "Transforme ton téléphone en Stream Deck pour OBS Studio et Streamlabs (Windows)")
+            "Transforme ton téléphone en télécommande de live (Windows)")
     run(GIT, "push", "-u", "origin", "main")
-    print(run(GH, "release", "create", tag, zips[-1], "--repo", maj.REPO, "--target", "main",
+    print(run(GH, "release", "create", tag, zips[-1], *([setup] if setup else []), "--repo", maj.REPO, "--target", "main",
               "--title", title, "--notes", notes))
-    print("Publié : les Stream Deck installés proposeront cette version dans les 6 heures (ou au prochain démarrage).")
+    print("Publié : les programmes installés proposeront cette version dans les 6 heures (ou au prochain démarrage).")
 
 
 if __name__ == "__main__":

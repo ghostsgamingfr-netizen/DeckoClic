@@ -28,13 +28,14 @@ APP = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(APP)
 TOP = "StreamDeck-mobile/"
 MAX_ZIP = 50 * 1024 * 1024        # taille du zip
+MAX_SETUP = 150 * 1024 * 1024     # taille de l'installateur
 MAX_TOTAL = 200 * 1024 * 1024     # taille une fois décompressé
 NEEDED = ("app/server.py", "app/maj.py", "app/version.txt", "app/web/index.html", "app/config.exemple.json")
 VERSION_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
 NUMBER_RE = re.compile(r"^\d{1,3}(\.\d{1,3}){1,2}$")
 PART_RE = re.compile(r"^[^\\/:*?\"<>|\x00-\x1f]+(?<![. ])$")
 KEEP = 3                          # nombre de sauvegardes gardées
-REPO = "ghostsgamingfr-netizen/StreamDeck-mobile"                         # dépôt GitHub des mises à jour, « compte/depot » ("" = pas de mise à jour en ligne)
+REPO = "ghostsgamingfr-netizen/Tap_live"                                  # dépôt GitHub des mises à jour, « compte/depot » ("" = pas de mise à jour en ligne)
 GH_API = os.environ.get("STREAMDECK_GITHUB_API", "https://api.github.com")  # remplaçables pour les tests
 GH_WEB = os.environ.get("STREAMDECK_GITHUB_WEB", "https://github.com")
 TAG_RE = re.compile(r"^v(\d{4})\.(\d{2})\.(\d{2})-(\d{2})(\d{2})$")
@@ -43,6 +44,18 @@ EVERY = 6 * 3600                  # s entre deux recherches automatiques
 
 class UpdateError(Exception):
     pass
+
+
+def installed_mode():
+    """Vrai si le programme a été posé par l'installateur (Python fourni à côté de app/)."""
+    return os.path.isfile(os.path.join(ROOT, "python", "pythonw.exe"))
+
+
+def can_install():
+    """L'installateur est-il utile et possible ici ? Windows 10 ou plus, 64 bits, version « zip »."""
+    if sys.platform != "win32" or installed_mode():
+        return False
+    return sys.getwindowsversion().major >= 10 and (os.environ.get("PROCESSOR_ARCHITEW6432") or os.environ.get("PROCESSOR_ARCHITECTURE", "")).upper() in ("AMD64", "ARM64")
 
 
 def version():
@@ -70,13 +83,13 @@ def number(text=None):
 def read_zip(data):
     """Contenu du paquet {chemin relatif: octets}. Refuse tout ce qui sortirait du programme ou toucherait à data/."""
     if len(data) > MAX_ZIP:
-        raise UpdateError("fichier trop gros pour être une mise à jour du Stream Deck")
+        raise UpdateError("fichier trop gros pour être une mise à jour du programme")
     files, total = {}, 0
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             infos = [i for i in z.infolist() if not i.is_dir()]
             if not any(i.filename == TOP + "app/server.py" for i in infos):
-                raise UpdateError("ce zip n'est pas une version du Stream Deck (choisis le fichier StreamDeck-mobile-….zip)")
+                raise UpdateError("ce zip n'est pas une version du programme (choisis le fichier StreamDeck-mobile-….zip)")
             for i in infos:
                 rel = i.filename[len(TOP):] if i.filename.startswith(TOP) else ""
                 parts = rel.split("/")
@@ -186,6 +199,8 @@ def install(files):
     path = lambda rel: os.path.join(ROOT, *rel.split("/"))
     try:
         for rel in sorted(files):
+            if rel == "Lancer.bat" and installed_mode():
+                continue  # inutile : Python est fourni
             old = _read(path(rel))
             if old == files[rel]:
                 continue
@@ -235,6 +250,7 @@ class Online:
         self.enabled = enabled    # fonction : recherche automatique activée ?
         self.repo = os.environ.get("STREAMDECK_GITHUB_REPO", REPO) if repo is None else repo
         self.latest = None        # {"version", "notes", "url", "sha256"} si une version plus récente existe
+        self.setup = None         # {"number", "url", "sha256", "size"} : installateur joint à la dernière version
 
     def check(self):
         """Demande à GitHub la dernière version publiée. Renvoie self.latest (None = déjà à jour)."""
@@ -251,9 +267,15 @@ class Online:
         except (OSError, ValueError) as e:
             raise UpdateError("impossible de joindre GitHub : vérifie la connexion Internet du PC") from e
         ver = tag_to_version(d.get("tag_name"))
-        base = f"{GH_WEB}/{self.repo}/releases/download/"
+        # GitHub donne toujours le nom ACTUEL du dépôt (il a déjà changé et changera encore) : on vérifie le compte, pas le nom
+        base = re.compile(re.escape(f"{GH_WEB}/{self.repo.split('/')[0]}/") + r"[A-Za-z0-9._-]+/releases/download/")
+        exe = next((a for a in d.get("assets") or [] if re.match(r"^[\w.-]*Installation[\w.-]*\.exe$", str(a.get("name", "")))
+                    and base.match(str(a.get("browser_download_url", "")))), None)
+        s = re.match(r"^sha256:([0-9a-f]{64})$", str((exe or {}).get("digest") or ""))
+        v = re.search(r"V(\d{1,3}(?:\.\d{1,3}){1,2})", str((exe or {}).get("name") or ""))
+        self.setup = {"number": v.group(1) if v else "", "url": exe["browser_download_url"], "sha256": s.group(1), "size": int(exe.get("size") or 0)} if exe and s else None
         asset = next((a for a in d.get("assets") or [] if str(a.get("name", "")).startswith("StreamDeck-mobile")
-                      and str(a.get("name")).endswith(".zip") and str(a.get("browser_download_url", "")).startswith(base)), None)
+                      and str(a.get("name")).endswith(".zip") and base.match(str(a.get("browser_download_url", "")))), None)
         m = re.match(r"^sha256:([0-9a-f]{64})$", str((asset or {}).get("digest") or ""))
         if ver and asset and m and ver > self.current:
             n = re.search(r"\bV(\d{1,3}(?:\.\d{1,3}){1,2})\b", str(d.get("name") or ""))
@@ -275,10 +297,35 @@ class Online:
             raise UpdateError("fichier téléchargé incomplet ou modifié : rien n'a été changé, réessaie")
         return new["version"], data
 
+    def download_setup(self):
+        """Télécharge l'installateur dans un dossier temporaire à lui, vérifie son empreinte, renvoie son chemin."""
+        if not self.setup:
+            self.check()
+        if not self.setup:
+            raise UpdateError("l'installateur n'est pas disponible pour l'instant")
+        for old in os.listdir(tempfile.gettempdir()):  # installateurs téléchargés avant
+            if old.startswith("telecommande-installation-"):
+                shutil.rmtree(os.path.join(tempfile.gettempdir(), old), ignore_errors=True)
+        folder = tempfile.mkdtemp(prefix="telecommande-installation-")
+        path = os.path.join(folder, "Installation.exe")
+        try:
+            data = _get(self.setup["url"], MAX_SETUP, timeout=60)
+            if hashlib.sha256(data).hexdigest() != self.setup["sha256"]:
+                raise UpdateError("fichier téléchargé incomplet ou modifié : rien n'a été lancé, réessaie")
+            with open(path, "wb") as f:
+                f.write(data)
+        except (OSError, UpdateError) as e:
+            shutil.rmtree(folder, ignore_errors=True)
+            if isinstance(e, UpdateError):
+                raise
+            raise UpdateError("téléchargement impossible : vérifie la connexion Internet du PC") from e
+        return path
+
     def view(self):
         n = self.latest
         return {"online": bool(self.repo), "auto": bool(self.enabled()),
-                "version": n["version"] if n else None, "number": n["number"] if n else "", "notes": n["notes"] if n else ""}
+                "version": n["version"] if n else None, "number": n["number"] if n else "", "notes": n["notes"] if n else "",
+                "setup": {"number": self.setup["number"], "size": self.setup["size"]} if self.setup and can_install() else None, "installed": installed_mode()}
 
     def watch(self, on_new):
         """Recherche automatique en arrière-plan ; on_new(version) une seule fois par version."""

@@ -1,8 +1,8 @@
 """
-Code d'activation : sans code valide, le Stream Deck est bloqué.
+Code d'activation : sans code valide, le programme est bloqué.
 
 Un code contient un numéro unique, une date de fin (ou « permanent ») et, au choix, l'identifiant du PC autorisé.
-Il est signé (Ed25519) avec la clé secrète de la personne qui distribue le Stream Deck : seule la clé PUBLIQUE est ici,
+Il est signé (Ed25519) avec la clé secrète de la personne qui distribue le programme : seule la clé PUBLIQUE est ici,
 on peut donc vérifier un code mais pas en fabriquer. Les codes se créent avec dev/codes.py.
 
 Ed25519 écrit en Python pur, d'après la RFC 8032 (bibliothèque standard uniquement).
@@ -165,20 +165,20 @@ def read(code, key=None):
     txt = txt[3:] if txt.startswith("SDM") else txt
     txt = txt.translate(str.maketrans("018", "OIB"))  # erreurs de recopie : zéro, un, huit n'existent pas dans le code
     if not 100 <= len(txt) <= 140 or not re.match(r"^[A-Z2-7]+$", txt):
-        raise CodeError("ce n'est pas un code d'activation du Stream Deck (vérifie qu'il est complet)")
+        raise CodeError("ce n'est pas un code d'activation du programme (vérifie qu'il est complet)")
     try:
         raw = base64.b32decode(txt + "=" * (-len(txt) % 8))
     except ValueError:
         raise CodeError("code abîmé : recopie-le en entier")
     size = {1: 7, 2: 11}.get(raw[0])
     if not size:
-        raise CodeError("code inconnu : il vient peut-être d'une version plus récente du Stream Deck")
+        raise CodeError("code inconnu : il vient peut-être d'une version plus récente du programme")
     if len(raw) != size + 64:
         raise CodeError("code abîmé ou incomplet : recopie-le en entier")
     body, sig = raw[:size], raw[size:]
     key = key or PUBLIC_KEY
     if not key or not verify(bytes.fromhex(key), b"SDM" + body, sig):
-        raise CodeError("code refusé : il n'a pas été créé pour ce Stream Deck, ou une lettre est fausse")
+        raise CodeError("code refusé : il n'a pas été créé pour ce programme, ou une lettre est fausse")
     days = int.from_bytes(body[5:7], "big")
     return {"number": int.from_bytes(body[1:5], "big"),
             "until": None if days == PERMANENT else START + datetime.timedelta(days=days),

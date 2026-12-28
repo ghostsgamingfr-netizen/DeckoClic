@@ -1,5 +1,5 @@
 """
-Dessine l'icône du Stream Deck (bibliothèque standard uniquement) :
+Dessine l'icône du programme (bibliothèque standard uniquement) :
   app/icone.ico          (raccourci Windows, plusieurs tailles)
   app/web/favicon.ico    (onglet du navigateur)
   app/web/icon-192.png, app/web/icon-512.png  (écran d'accueil du téléphone)

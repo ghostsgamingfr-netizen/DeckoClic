@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Bandeau des réseaux</title>
+<!-- Bandeau des réseaux pour OBS (900 × 160, fond transparent). Le PC décide quand ; la page anime d'après « age ». p=1 : aperçu en boucle. -->
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; color-scheme: normal; font-family: "Segoe UI", system-ui, sans-serif; }
+  .b { --c: #9146ff; position: absolute; left: 14px; top: 14px; max-width: 872px; height: 132px; box-sizing: border-box; padding: 0 36px 0 18px; display: flex; align-items: center; gap: 22px; border-radius: 30px; color: #fff; visibility: hidden; will-change: transform, opacity; }
+  .i { flex: none; width: 96px; height: 96px; border-radius: 50%; background: var(--c); display: grid; place-items: center; font-size: 54px; line-height: 1; overflow: hidden; } .i img { width: 100%; height: 100%; object-fit: contain; } .i.img { background: none; border-radius: 14px; }
+  .l { min-width: 0; } .n { font-size: 28px; font-weight: 700; opacity: .85; white-space: nowrap; } .n:empty, .t:empty { display: none; }
+  .t { font-size: 50px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+  .carte { background: rgba(12,13,20,.88); border: 4px solid var(--c); }
+  .plein { background: var(--c); } .plein .i:not(.img) { background: rgba(255,255,255,.22); } .plein.dark { color: #14141a !important; }
+  .simple { text-shadow: 0 0 6px #000, 0 3px 10px #000, 0 0 2px #000; }
+  .neon { background: rgba(8,8,16,.62); border: 3px solid var(--c); box-shadow: 0 0 10px var(--c), inset 0 0 24px color-mix(in srgb, var(--c) 45%, transparent); } .neon .t { text-shadow: 0 0 10px var(--c); }
+</style></head>
+<body>
+<script src="/polices.js"></script>
+<script>
+  // Toutes les cartes sont fabriquées et leurs images décodées AVANT le passage ; les animations sont programmées d'un coup (fluides même si le PC travaille).
+  const q = new URLSearchParams(location.search), K = q.get("k") || "", P = q.get("p") === "1";
+  const FROM = { slide: { transform: "translateX(-110%)" }, zoom: { transform: "scale(.2)", opacity: 0 }, fade: { opacity: 0 }, bounce: { transform: "translateY(150%)" } };
+  const ON = { transform: "none", opacity: 1 }, IN = 600, OUT = 450, MIX = 350, cards = new Map();
+  let font = null, last = null, loop = 0, sig = "";
+  const el = (c, p) => { const e = document.createElement("div"); e.className = c; p.appendChild(e); return e; };
+  function card(x, style) {
+    const key = JSON.stringify([x.icon, x.img, x.name, x.text, x.color, style, font]);
+    if (cards.has(key)) return cards.get(key);
+    const [r, g, v] = [1, 3, 5].map((n) => parseInt(x.color.slice(n, n + 2), 16)), b = el("b " + style + (r * .3 + g * .59 + v * .11 > 170 ? " dark" : ""), document.body);
+    b.style.setProperty("--c", x.color);
+    const i = el("i", b), l = el("l", b), n = el("n", l), t = el("t", l), c = { key, b, ready: Promise.resolve() };
+    n.textContent = x.name; t.textContent = x.text;
+    if (x.img) {
+      const m = new Image(); m.src = `/alertes/f/${encodeURIComponent(x.img)}?k=${encodeURIComponent(K)}`; i.className = "i img"; i.appendChild(m);
+      c.ready = m.decode().catch(() => { m.remove(); i.className = "i"; i.textContent = x.icon || "🔗"; });
+    } else if (x.icon) i.textContent = x.icon; else i.style.display = "none";
+    let s = 50; if (t.scrollWidth > l.clientWidth) s = Math.max(22, Math.floor(50 * l.clientWidth / t.scrollWidth));  // un long lien est réduit, jamais coupé
+    t.style.fontSize = s + "px"; while (t.scrollWidth > l.clientWidth && s > 16) t.style.fontSize = --s + "px";
+    cards.set(key, c); return c;
+  }
+  function stop() { clearTimeout(loop); cards.forEach((c) => { c.b.getAnimations().forEach((a) => a.cancel()); c.b.style.visibility = ""; }); }
+  function play(items, d, age, forever) {  // age en ms : reprend au bon endroit si la page est rechargée pendant un passage
+    stop();
+    const f = { ...ON, ...(FROM[d.anim] || FROM.fade) }, pop = d.anim === "bounce" || d.anim === "zoom" ? "cubic-bezier(.2,1.5,.4,1)" : "cubic-bezier(.2,.8,.3,1)";
+    let at = age < 2500 ? 300 : 0;  // laisse OBS dessiner les cartes, encore cachées, avant de les animer
+    items.forEach((x, n) => {
+      const c = card(x, d.style), T = x.secs * 1000, end = n === items.length - 1, chain = !end && !d.rest, D = T + (chain ? MIX : 0);
+      c.b.style.zIndex = n + 1; c.b.style.visibility = "visible";
+      if (forever && items.length === 1) return;  // aperçu d'un seul réseau : il reste affiché
+      const a = c.b.animate([{ ...f, easing: pop, offset: 0 }, { ...ON, offset: IN / D }, { ...ON, easing: chain ? "linear" : "ease-in", offset: (chain ? T : T - OUT) / D }, { ...(chain ? { ...ON, opacity: 0 } : f), offset: 1 }], { duration: D, delay: at - age, fill: "both" });
+      a.onfinish = () => { c.b.style.visibility = ""; a.cancel(); };
+      at += T + d.rest * 1000;
+    });
+    if (forever && items.length > 1) loop = setTimeout(() => play(items, d, 0, true), at + 300);
+  }
+  async function poll() {
+    try {
+      const r = await fetch(`/reseaux/poll?k=${encodeURIComponent(K)}${P ? "&p=1" : ""}`, { cache: "no-store" }), t0 = performance.now(), d = await r.json();
+      if (r.ok) {
+        if (d.font !== font) { document.body.style.fontFamily = await sdFont(d.font, K); font = d.font; }
+        const L = d.items.map((x) => card(x, d.style)), keep = new Set(L.map((c) => c.key));
+        await Promise.race([Promise.all(L.map((c) => c.ready)), new Promise((ok) => setTimeout(ok, 1500))]);
+        if (P) { const s = JSON.stringify(d); if (s !== sig) { sig = s; play(d.items.map((x) => ({ ...x, secs: Math.min(x.secs, 4) })), { ...d, rest: Math.min(d.rest, 1) }, 0, true); } }
+        else if (d.n !== last) { last = d.n; if (d.n) play(d.items, d, d.age * 1000 + performance.now() - t0); else if (d.stop) stop(); }
+        cards.forEach((c, k) => { if (!keep.has(k) && !c.b.style.visibility) { c.b.remove(); cards.delete(k); } else if (!keep.has(k) && P) { c.b.remove(); cards.delete(k); } });
+      }
+    } catch {}
+    setTimeout(poll, P ? 1500 : 700);
+  }
+  poll();
+</script></body></html>

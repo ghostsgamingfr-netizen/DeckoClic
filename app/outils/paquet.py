@@ -6,6 +6,7 @@ dans les fichiers du paquet.
 Il met aussi à jour la version de Python que Lancer.bat propose d'installer (dernière version stable de winget).
 Lance :  python app/outils/paquet.py        (--sans-internet pour ne pas vérifier la version de Python)
 """
+import glob
 import json
 import os
 import re
@@ -52,11 +53,13 @@ def secrets_to_check():
             found.append(f.read().split("clé :")[-1].strip())
     except OSError:
         pass
-    try:  # adresse secrète du webhook Discord des annonces (dev/annonce_discord.py), hors du dépôt
-        with open(os.path.join(os.path.dirname(ROOT), "cles-codes", "discord-webhook.txt"), encoding="utf-8") as f:
-            found.append(f.read().strip().rsplit("/", 1)[-1])
-    except OSError:
-        pass
+    # webhooks Discord secrets (dev/annonce_discord.py), hors du dépôt
+    for hook in glob.glob(os.path.join(glob.escape(os.path.dirname(ROOT)), "cles-codes", "discord-webhook*.txt")):
+        try:
+            with open(hook, encoding="utf-8") as f:
+                found.append(f.read().strip().rsplit("/", 1)[-1])
+        except OSError:
+            pass
     try:  # Access ID / Secret Tuya mémorisés (chiffrés dans data/tuya-compte.json)
         sys.path.insert(0, os.path.join(ROOT, "app"))
         import tuya

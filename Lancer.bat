@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
-title Stream Deck mobile
+title Télécommande de live
 rem Version de Python installée si elle manque : dernière version STABLE, mise à jour par app\outils\paquet.py.
 set "PYVER=3.15"
 rem Lance le serveur sans fenêtre : une icône apparaît en bas à droite (clic droit > Quitter).
@@ -14,7 +14,7 @@ if defined PYW goto lancer
 
 echo.
 echo  ==============================================================
-echo    Stream Deck mobile a besoin de Python (gratuit et officiel)
+echo    Télécommande de live a besoin de Python (gratuit et officiel)
 echo  ==============================================================
 echo.
 echo  Python n'est pas installé sur ce PC.
@@ -50,7 +50,7 @@ goto manuel
 
 :installe
 echo.
-echo  Python est installé. Lancement du Stream Deck...
+echo  Python est installé. Lancement du programme...
 echo  Une icône apparaît en bas à droite de l'écran et la page s'ouvre dans ton navigateur.
 timeout /t 4 >nul 2>nul
 goto lancer

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ajouter une lampe LSC / Smart Life — Stream Deck mobile</title>
+<title>Ajouter une lampe LSC / Smart Life — Télécommande de live</title>
 <style>
   :root { --bg: #0e0f13; --panel: #171920; --panel2: #1f222b; --line: #2b2f3a; --text: #eceef3; --muted: #9aa0ad;
           --accent: #9147ff; --ok: #2fbf71; --warn: #ffc53d; --bad: #ff4d5e; }
@@ -65,15 +65,15 @@
 <main>
   <h1>💡 Ajouter une lampe LSC Smart Connect ou Smart Life</h1>
 <p>🧪 <b>Alpha expérimental</b> : testé sur une seule lampe. Ça peut ne pas marcher avec la tienne.</p>
-  <p class="lead">Environ 15 minutes, <b>une seule fois</b>, et gratuit. Ensuite, le Stream Deck parle directement à ta lampe sur ton Wi-Fi.
+  <p class="lead">Environ 15 minutes, <b>une seule fois</b>, et gratuit. Ensuite, le programme parle directement à ta lampe sur ton Wi-Fi.
     Les images sont des dessins simplifiés : les menus du site Tuya peuvent être un peu différents.</p>
 
   <section class="card">
     <h2>Étape 1 — Vérifier que la lampe est compatible <span class="tag">10 secondes</span></h2>
     <p>Fais-le <b>avant tout le reste</b>. La lampe peut encore être dans l'appli LSC.</p>
     <ol class="steps">
-      <li>Allume la lampe. Sur le PC du Stream Deck : <b>⚙️ → Lampes LSC / Smart Life → Ma lampe est-elle compatible ?</b>
-        <div class="shot"><div class="bar">Stream Deck — Réglages</div><div class="deck"><b>💡 Lampes LSC / Smart Life</b><br><span class="b hl">🔎 Ma lampe est-elle compatible ?</span>
+      <li>Allume la lampe. Sur le PC du programme : <b>⚙️ → Lampes LSC / Smart Life → Ma lampe est-elle compatible ?</b>
+        <div class="shot"><div class="bar">Programme — Réglages</div><div class="deck"><b>💡 Lampes LSC / Smart Life</b><br><span class="b hl">🔎 Ma lampe est-elle compatible ?</span>
           <div class="okb"><b>1 appareil compatible ✓</b></div></div></div></li>
     </ol>
     <div class="note bad">Si la réponse est « trop ancien », arrête-toi là : le reste ne servirait à rien.</div>
@@ -135,7 +135,7 @@
   </section>
 
   <section class="card">
-    <h2>Étape 5 — Donner les deux codes au Stream Deck <span class="tag">sur le PC</span></h2>
+    <h2>Étape 5 — Donner les deux codes au programme <span class="tag">sur le PC</span></h2>
     <ol class="steps">
       <li>Sur le site, ouvre l'onglet <b>Overview</b> : les deux codes y sont.
         <div class="shot"><div class="bar">iot.tuya.com</div><div class="web">
@@ -144,7 +144,7 @@
           <div class="row"><span>Access Secret/Client Secret :</span><span class="in hl">••••••••••••••••</span></div></div></div>
         <div class="note bad">L'<b>Access Secret</b> est comme un mot de passe : ne le montre pas en live et ne l'envoie à personne.</div></li>
       <li>Allume la lampe, ferme Smart Life, puis colle les codes dans <b>⚙️ → Lampes LSC / Smart Life</b> :
-        <div class="shot"><div class="bar">Stream Deck — Réglages</div><div class="deck">Access ID<div class="f">••••••••••••</div>Access Secret<div class="f">••••••••••••</div><span class="b hl">🔍 Trouver mes lampes</span></div></div>
+        <div class="shot"><div class="bar">Programme — Réglages</div><div class="deck">Access ID<div class="f">••••••••••••</div>Access Secret<div class="f">••••••••••••</div><span class="b hl">🔍 Trouver mes lampes</span></div></div>
         <p class="cap">Les deux codes ne sont pas enregistrés. Seule la clé de la lampe est gardée sur ton PC.</p></li>
       <li>C'est fini 🎉 Crée tes boutons avec <b>✏️ → ＋ Ajouter</b> : groupe « Lampes », ou « Curseur de lampe » (luminosité, et cercle chromatique avec la petite roue colorée).</li>
     </ol>
@@ -158,7 +158,7 @@
     <details><summary>« Clé de lampe refusée »</summary><p>La clé change quand on réassocie la lampe. Refais seulement l'étape 5 : tes boutons restent valables.</p></details>
     <details><summary>La lampe n'est pas trouvée</summary><p>Elle doit être allumée, en Wi-Fi (pas Zigbee) et sur la même box que le PC. Le pare-feu Windows doit autoriser Python. Ferme aussi Smart Life sur le téléphone.</p></details>
   </section>
-  <footer>Stream Deck mobile — tu peux fermer cette page une fois la lampe ajoutée.</footer>
+  <footer>Télécommande de live — tu peux fermer cette page une fois la lampe ajoutée.</footer>
 </main>
 </body>
 </html>

@@ -204,7 +204,7 @@ class Hue:
         for item in res if isinstance(res, list) else []:
             err = item.get("error") if isinstance(item, dict) else None
             if err:
-                raise HueError({1: "le pont Hue ne reconnaît plus le Stream Deck : refais l'association dans ⚙️",
+                raise HueError({1: "le pont Hue ne reconnaît plus le programme : refais l'association dans ⚙️",
                                 3: "lampe, pièce ou scène introuvable sur le pont Hue",
                                 6: "cette lampe ne gère pas ce réglage (couleur ou luminosité)",
                                 7: "réglage refusé par le pont Hue",

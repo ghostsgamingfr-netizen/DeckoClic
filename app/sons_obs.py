@@ -9,9 +9,11 @@ import secrets
 import threading
 import time
 
+import sons
+
 SOURCE = "Soundboard (Stream Deck)"
 LINK_SECS = 15
-DEFAULT = {"sortie": "pc", "pistes": [6], "volume": 100, "pc_aussi": False}
+DEFAULT = {"sortie": "pc", "pistes": [6], "volume": 100, "pc_aussi": False, "decalage": 0}  # decalage : ms de silence avant chaque son
 
 
 def settings(cfg):
@@ -23,7 +25,7 @@ def settings(cfg):
     vol = s.get("volume")
     return {"sortie": "obs" if s.get("sortie") == "obs" else "pc", "pistes": tracks or [6],
             "volume": max(1, min(100, int(vol))) if type(vol) in (int, float) and vol == vol else 100,
-            "pc_aussi": s.get("pc_aussi") is True}
+            "pc_aussi": s.get("pc_aussi") is True, "decalage": sons.lead_ms(s.get("decalage") or 0)}
 
 
 class ObsSounds:
@@ -120,10 +122,10 @@ class ObsSounds:
     def _set(self, url):
         self.request("SetInputSettings", {"inputName": SOURCE, "inputSettings": self._input(url), "overlay": True})
 
-    def play(self, name, volume):
+    def play(self, name, volume, lead=0):
         with self.lock:
             if not self.installed():
-                raise ValueError("la source Soundboard n'est plus dans OBS : ⚙️ › Personnalisation › Sons, bouton Installer")
+                raise ValueError("la source Soundboard n'est plus dans OBS : ⚙️ › 🔴 Mon live › Sons, bouton Installer")
             if not self._active():
                 self.install()  # nouvelle scène créée depuis
                 time.sleep(.1)
@@ -134,7 +136,7 @@ class ObsSounds:
             self.links = {k: v for k, v in self.links.items() if v[1] > now}
             self.count += 1
             me = self.count
-            self.links[key] = (name, now + LINK_SECS, me)
+            self.links[key] = (name, now + LINK_SECS, me, lead)
             self._set(f"{self.base_url()}/son/{key}{name[-4:].lower()}")
             self.playing = {name: me}
         threading.Thread(target=self._watch, args=(me,), daemon=True).start()
@@ -143,12 +145,12 @@ class ObsSounds:
         return bool(self.request("GetSourceActive", {"sourceName": SOURCE}).get("videoActive"))
 
     def file_for(self, key):
-        """Nom du son demandé par OBS, ou None si le lien est faux ou expiré."""
+        """(nom, décalage) du son demandé par OBS, ou None si le lien est faux ou expiré."""
         link = self.links.get(key)
         if not link or link[1] < time.time():
             return None
         self.fetched, self.problem = max(self.fetched, link[2]), ""
-        return link[0]
+        return link[0], link[3]
 
     def stop(self):
         with self.lock:

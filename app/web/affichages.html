@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Affichages</title>
+<!-- UNE source navigateur pour OBS : réunit alertes, chat et objectifs, placés dans le studio. Fond transparent. -->
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; color-scheme: normal; }
+  #s { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  iframe { position: absolute; border: 0; background: transparent; color-scheme: normal; transform-origin: 0 0; }
+  #err { position: fixed; left: 8px; top: 8px; font: 600 14px "Segoe UI", sans-serif; color: #fff; background: #e5484d; padding: 6px 10px; border-radius: 8px; display: none; }
+</style></head>
+<body><div id="s"></div><div id="err"></div>
+<script>
+  const K = new URLSearchParams(location.search).get("k") || "", k = encodeURIComponent(K), S = document.getElementById("s"), E = document.getElementById("err");
+  const V = new URLSearchParams(location.search).get("v") === "1" ? "&p=1" : "";  // aperçu du mode test : muet, ne compte pas comme OBS
+  const SRC = { alerts: () => `/alertes?k=${k}${V}`, chat: () => `/chat-ecran?k=${k}`, wheel: () => `/roue?k=${k}${V && "&m=1"}`, giveaway: () => `/tirage?k=${k}`, social: () => `/reseaux?k=${k}`, credits: () => `/generique?k=${k}`, goal: (id) => `/objectif?k=${k}&id=${encodeURIComponent(id)}`, count: (id) => `/compteur?k=${k}&id=${encodeURIComponent(id)}`, timer: (id) => `/minuteur?k=${k}&id=${encodeURIComponent(id)}` };
+  const frames = {};
+  let fails = 0, last = "", ver = null;
+  function fit() { const z = Math.min(innerWidth / 1920, innerHeight / 1080); S.style.transform = `scale(${z}) translate(-50%, -50%)`; }
+  addEventListener("resize", fit); fit();
+  function paint(items) {
+    const ids = new Set(items.map((i) => i.id));
+    for (const id in frames) if (!ids.has(id)) { frames[id].remove(); delete frames[id]; }
+    items.forEach((i, n) => {
+      const [kind, ref] = i.id.split(":");
+      if (!SRC[kind]) return;  // affichage plus récent que cette page
+      let f = frames[i.id];
+      if (!f) { f = frames[i.id] = document.createElement("iframe"); f.allow = "autoplay"; f.src = SRC[kind](ref); S.appendChild(f); }
+      const fix = { goal: [900, 170], giveaway: [900, 220], timer: [900, 260], count: [600, 160], social: [900, 160] }[kind], [w, h] = fix || [i.w, i.h];  // objectif et tirage sont agrandis, les autres s'adaptent à leur cadre
+      Object.assign(f.style, { left: i.x + "px", top: i.y + "px", width: w + "px", height: h + "px", transform: fix ? `scale(${i.w / fix[0]})` : "", zIndex: n + 1 });
+    });
+  }
+  async function poll() {
+    try {
+      const r = await fetch(`/affichages/cfg?k=${k}`, { cache: "no-store" });
+      if (r.status === 403) throw new Error("Adresse périmée : remets la source depuis le programme (⚙️ › Studio)");
+      const t = await r.text(), d = JSON.parse(t);
+      if (r.ok && ver !== null && d.v !== ver) return setTimeout(() => location.reload(), 1500);  // pages mises à jour
+      if (r.ok) ver = d.v;
+      if (r.ok && t !== last) { last = t; paint(d.items); }
+      fails = 0; E.style.display = "none";
+    } catch (e) { if (++fails > 5) { E.textContent = e.message.startsWith("Adresse") ? e.message : "Programme injoignable (il est fermé ?)"; E.style.display = "block"; } }
+    setTimeout(poll, 1000);
+  }
+  poll();
+</script></body></html>

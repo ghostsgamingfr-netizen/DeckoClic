@@ -10,6 +10,7 @@ import re
 import time
 import zipfile
 
+import polices
 import sons
 
 FILE_RE = re.compile(r"^(mes-reglages|reglages|avant-restauration)-[\w\-]{1,40}\.zip$")
@@ -43,12 +44,19 @@ def create(data_dir, secrets, kind="mes-reglages"):
     path = os.path.join(folder(data_dir), f"{kind}-{time.strftime('%Y-%m-%d_%Hh%Mm%S')}.zip")
     with zipfile.ZipFile(path + ".tmp", "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("config.json", json.dumps(cfg, indent=2, ensure_ascii=False))
-        for n in ("affichage.json",) + (("twitch.json", "hue.json", "tuya.json") if secrets else ()):
-            if os.path.isfile(os.path.join(data_dir, n)):
+        for n in ("affichage.json", "studio.json", "objectifs.json", "roues.json", "compteurs.json", "fidelite.json", "resumes.json") + (("twitch.json", "hue.json", "tuya.json") if secrets else ()):
+            if n == "resumes.json":  # le live en cours (et ses identifiants) ne se restaure pas
+                d = _load(os.path.join(data_dir, n))
+                if isinstance(d, dict):
+                    z.writestr(n, json.dumps({**d, "current": None}, ensure_ascii=False))
+            elif os.path.isfile(os.path.join(data_dir, n)):
                 z.write(os.path.join(data_dir, n), n)
         lib = sons.Sounds(os.path.join(data_dir, "sons"))
         for n in lib.list():
             z.write(lib.path(n), "sons/" + n)
+        fonts = polices.Fonts(os.path.join(data_dir, "polices"))
+        for n in fonts.list():
+            z.write(fonts.path(n), "polices/" + n)
     os.replace(path + ".tmp", path)
     if kind == "avant-restauration":
         for old in sorted(n for n in os.listdir(folder(data_dir)) if n.startswith(kind))[:-3]:
@@ -84,7 +92,7 @@ def read(data):
     """Vérifie une sauvegarde. Renvoie (contenu, résumé à montrer avant de restaurer)."""
     if len(data) > MAX_ZIP:
         raise ValueError("fichier trop gros")
-    found, sounds, total = {}, {}, 0
+    found, sounds, fonts, total = {}, {}, {}, 0
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             for i in z.infolist():
@@ -92,23 +100,27 @@ def read(data):
                 total += i.file_size
                 if total > MAX_ZIP:
                     raise ValueError("sauvegarde trop grosse")
-                if n in ("config.json", "affichage.json", "twitch.json", "hue.json", "tuya.json") and i.file_size <= MAX_JSON:
+                if n in ("config.json", "affichage.json", "studio.json", "objectifs.json", "roues.json", "compteurs.json", "fidelite.json", "resumes.json", "twitch.json", "hue.json", "tuya.json") and i.file_size <= MAX_JSON:
                     found[n] = json.loads(z.read(i).decode("utf-8"))
                 elif n.startswith("sons/") and sons.valid_name(n[5:]) and i.file_size <= sons.MAX_FILE:
                     content = z.read(i)
                     if sons.looks_like_audio(content, n):
                         sounds[n[5:]] = content
+                elif n.startswith("polices/") and polices.valid_name(n[8:]) and i.file_size <= polices.MAX_FILE:
+                    content = z.read(i)
+                    if polices.looks_like(content, n):
+                        fonts[n[8:]] = content
     except Exception as e:
-        raise ValueError("ce fichier n'est pas une sauvegarde du Stream Deck, ou il est abîmé") from e
+        raise ValueError("ce fichier n'est pas une sauvegarde du programme, ou il est abîmé") from e
     cfg = found.get("config.json")
     pages = cfg.get("pages") if isinstance(cfg, dict) else None
     ok = isinstance(pages, list) and pages and all(
         isinstance(p, dict) and isinstance(p.get("buttons", []), list)
         and all(isinstance(b, dict) for b in p.get("buttons", [])) for p in pages)
     if not ok or not all(isinstance(v, dict) for v in found.values()):
-        raise ValueError("ce fichier n'est pas une sauvegarde du Stream Deck")
+        raise ValueError("ce fichier n'est pas une sauvegarde du programme")
     programs = [str(a.get("path") or a.get("command") or "")[:120] for a in _actions([pages, cfg.get("evenements")]) if a.get("type") in ("launch", "cmd")]
-    return (found, sounds), {"pages": [str(p.get("name") or "?")[:30] for p in pages][:30],
+    return (found, sounds, fonts), {"pages": [str(p.get("name") or "?")[:30] for p in pages][:30],
                              "buttons": sum(len(p.get("buttons", [])) for p in pages), "sounds": len(sounds),
                              "connections": isinstance(cfg.get("obs"), dict) or isinstance(cfg.get("streamlabs"), dict),
                              "programs": programs[:30]}
@@ -116,7 +128,7 @@ def read(data):
 
 def restore(data_dir, content, write):
     """Remplace les réglages (write = écriture atomique d'un JSON). Le code d'accès et le port de ce PC sont gardés."""
-    found, sounds = content
+    found, sounds, fonts = content
     cur = _load(os.path.join(data_dir, "config.json")) or {}
     create(data_dir, True, "avant-restauration")
     cfg = dict(found["config.json"])
@@ -134,7 +146,11 @@ def restore(data_dir, content, write):
     for n, b in sounds.items():
         with open(os.path.join(data_dir, "sons", n), "wb") as f:
             f.write(b)
-    for n in ("affichage.json", "twitch.json", "hue.json", "tuya.json"):
+    os.makedirs(os.path.join(data_dir, "polices"), exist_ok=True)
+    for n, b in fonts.items():
+        with open(os.path.join(data_dir, "polices", n), "wb") as f:
+            f.write(b)
+    for n in ("affichage.json", "studio.json", "objectifs.json", "roues.json", "compteurs.json", "fidelite.json", "resumes.json", "twitch.json", "hue.json", "tuya.json"):
         if n in found:
             write(os.path.join(data_dir, n), found[n])
     write(os.path.join(data_dir, "config.json"), cfg)

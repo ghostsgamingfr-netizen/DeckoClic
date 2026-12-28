@@ -2,7 +2,7 @@
 animations (confettis, cœurs…) et joue un son quand une réaction se déclenche (sub, bits, raid…) ou qu'on appuie sur un bouton.
 
 - La page est servie par ce serveur : /alertes?k=CLÉ. La clé (data/alertes.json) ne permet QUE de voir les alertes :
-  pas le code d'accès du Stream Deck, qui ne doit jamais apparaître dans OBS.
+  pas le code d'accès du programme, qui ne doit jamais apparaître dans OBS.
 - La page demande les nouvelles alertes toutes les 0,7 s (/alertes/poll) et les joue l'une après l'autre.
 - Les GIF / images / vidéos de la personne sont dans data/alertes/. Les sons sont ceux du soundboard.
 - Action : {"type":"alert", gif, fx, text, ms, pos, anim, size, tcolor, hl, sound, volume}.
@@ -14,6 +14,8 @@ import re
 import secrets
 import threading
 import time
+
+import polices
 
 SOURCE = "Alertes (Stream Deck)"
 MIME = {".gif": "image/gif", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
@@ -28,7 +30,7 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 NAME_RE = re.compile(r"^[\w\-()'&!+, .]{1,70}\.(gif|png|webp|jpe?g|mp4|webm)$", re.I | re.U)
 URL_RE = re.compile(r"^https?://[^\s\"'<>]{3,500}$", re.I)
 DEFAULT = {"gif": "", "fx": "confettis", "text": "", "ms": 6000, "pos": "center", "anim": "zoom", "size": 40,
-           "tcolor": "#ffffff", "hl": "#a970ff", "sound": "", "volume": 80}
+           "tcolor": "#ffffff", "hl": "#a970ff", "sound": "", "volume": 80, "font": ""}
 
 
 def valid_name(name):
@@ -83,6 +85,7 @@ class Alerts:
         self.lock = threading.Lock()
         self.items = []          # [{id, ...action}]
         self.last = 0
+        self.until = 0           # fin estimée des alertes en file
         self.seen = 0            # dernière visite de la page par OBS (pas l'aperçu de ⚙️)
         self._key = None
 
@@ -114,11 +117,19 @@ class Alerts:
         return isinstance(k, str) and secrets.compare_digest(k.encode(), self.key().encode())
 
     # ---- File des alertes ----
+    def busy(self):
+        """Une alerte est à l'écran (ou en attente) ? Pour ne pas afficher le bandeau par-dessus."""
+        return time.time() < self.until
+
+    def _long(self):
+        self.until = max(self.until, time.time()) + self.items[-1].get("ms", 6000) / 1000 + 1
+
     def push(self, action):
         with self.lock:
             self.last += 1
             self.items.append({**view(action), "id": self.last, "who": action.get("who"), "n": action.get("n"),
                                "months": action.get("months"), "said": str(action.get("said") or "")[:300]})
+            self._long()
             del self.items[:-KEEP]
             return self.last
 
@@ -126,9 +137,10 @@ class Alerts:
         """Rejoue la dernière alerte (nouveau numéro : la page d'OBS la joue même si elle l'a déjà vue)."""
         with self.lock:
             if not self.items:
-                raise ValueError("aucune alerte à rejouer depuis le lancement du Stream Deck")
+                raise ValueError("aucune alerte à rejouer depuis le lancement du programme")
             self.last += 1
             self.items.append({**self.items[-1], "id": self.last})
+            self._long()
             del self.items[:-KEEP]
             return self.last
 
@@ -201,7 +213,8 @@ class Alerts:
                "size": _int(a.get("size"), 10, 100, DEFAULT["size"]),
                "tcolor": a["tcolor"] if HEX.match(str(a.get("tcolor") or "")) else DEFAULT["tcolor"],
                "hl": a["hl"] if HEX.match(str(a.get("hl") or "")) else DEFAULT["hl"],
-               "sound": sound, "volume": _int(a.get("volume"), 1, 100, DEFAULT["volume"])}
+               "sound": sound, "volume": _int(a.get("volume"), 1, 100, DEFAULT["volume"]),
+               "font": polices.ref(a.get("font"))}
         return out
 
 
@@ -209,16 +222,16 @@ class ObsAlerts:
     """La source navigateur dans OBS : créée une fois, mise dans chaque scène « racine » (pas dans celles incluses
     dans une autre, sinon l'alerte s'afficherait deux fois)."""
 
-    def __init__(self, request):
-        self.request = request
+    def __init__(self, request, source=SOURCE):
+        self.request, self.source = request, source
 
     def installed(self):
-        return any(i.get("inputName") == SOURCE for i in self.request("GetInputList").get("inputs", []))
+        return any(i.get("inputName") == self.source for i in self.request("GetInputList").get("inputs", []))
 
     def _items(self, scene):
         mine, nested = [], set()
         for it in self.request("GetSceneItemList", {"sceneName": scene}).get("sceneItems", []):
-            if it.get("sourceName") == SOURCE:
+            if it.get("sourceName") == self.source:
                 mine.append(it.get("sceneItemId"))
             if it.get("isGroup"):
                 for g in self.request("GetGroupSceneItemList", {"sceneName": it["sourceName"]}).get("sceneItems", []):
@@ -246,15 +259,15 @@ class ObsAlerts:
         if not roots:
             raise ValueError("aucune scène trouvée dans OBS")
         if not self.installed():
-            self.request("CreateInput", {"sceneName": roots[0], "inputName": SOURCE, "inputKind": "browser_source",
+            self.request("CreateInput", {"sceneName": roots[0], "inputName": self.source, "inputKind": "browser_source",
                                          "inputSettings": settings, "sceneItemEnabled": True})
             items[roots[0]][0].append(None)
         else:  # adresse ou taille changée (nouvelle clé, autre IP)
-            self.request("SetInputSettings", {"inputName": SOURCE, "inputSettings": settings, "overlay": True})
+            self.request("SetInputSettings", {"inputName": self.source, "inputSettings": settings, "overlay": True})
         for s in scenes:
             mine = items[s][0]
             if s in roots and not mine:
-                self.request("CreateSceneItem", {"sceneName": s, "sourceName": SOURCE, "sceneItemEnabled": True})
+                self.request("CreateSceneItem", {"sceneName": s, "sourceName": self.source, "sceneItemEnabled": True})
             elif s not in roots:
                 for i in mine:
                     self.request("RemoveSceneItem", {"sceneName": s, "sceneItemId": i})
@@ -262,8 +275,8 @@ class ObsAlerts:
 
     def update_url(self, url):
         if self.installed():
-            self.request("SetInputSettings", {"inputName": SOURCE, "inputSettings": {"url": url}, "overlay": True})
+            self.request("SetInputSettings", {"inputName": self.source, "inputSettings": {"url": url}, "overlay": True})
 
     def uninstall(self):
         if self.installed():
-            self.request("RemoveInput", {"inputName": SOURCE})
+            self.request("RemoveInput", {"inputName": self.source})

@@ -1,5 +1,5 @@
 """
-Compte Twitch du Stream Deck : connexion, envoi de messages dans le chat et actions de streameur/modérateur.
+Compte Twitch du programme : connexion, envoi de messages dans le chat et actions de streameur/modérateur.
 
 - Connexion par « code d'appareil » (Device Code Flow) : le serveur demande un code à Twitch, la personne
   le valide sur twitch.tv/activate (depuis n'importe quel appareil). Aucun mot de passe ne passe par ici.
@@ -17,11 +17,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-# Client ID de l'application Twitch (type « Public ») utilisée pour la connexion.
-# Pour distribuer le programme, crée l'application une fois sur https://dev.twitch.tv/console/apps et colle
-# son Client ID ici : les autres n'auront rien à configurer. Il peut aussi être réglé dans ⚙️ (twitch_client_id).
+# Client ID de l'application Twitch officielle du programme (type « Public », https://dev.twitch.tv/console/apps) :
+# personne n'a rien à configurer. Un Client ID réglé dans config.json (twitch_client_id) reste prioritaire.
 # Un Client ID n'est pas un secret (il n'y a pas de « Client Secret » avec ce type de connexion).
-DEFAULT_CLIENT_ID = ""
+DEFAULT_CLIENT_ID = "ouf0mgwgr8rsfpys00pqncmj0laq7h"
 
 SCOPES = [
     "user:write:chat",                   # écrire dans le chat
@@ -181,6 +180,7 @@ class Twitch:
     def status(self):
         d, p = self.data, self.pending
         out = {"configured": bool(self.client_id()), "defaultClientId": bool(DEFAULT_CLIENT_ID),
+               "customClientId": bool(DEFAULT_CLIENT_ID) and self.client_id() != DEFAULT_CLIENT_ID,
                "logged": bool(d), "login": d.get("login") if d else None, "name": d.get("name") if d else None}
         if d:
             out["missing"] = [s for s in SCOPES if s not in (d.get("scopes") or [])]
@@ -218,7 +218,7 @@ class Twitch:
             reason = getattr(e, "reason", e)
             if "unknown url type" in str(reason):
                 raise TwitchError("ton Python n'a pas le module SSL (https) : réinstalle Python depuis python.org "
-                                  "(coche « Add Python to PATH »), puis relance le Stream Deck.")
+                                  "(coche « Add Python to PATH »), puis relance le programme.")
             raise TwitchError(f"Twitch injoignable ({reason}). Vérifie la connexion Internet du PC.")
 
     # ---- Connexion par code (Device Code Flow) ----
@@ -453,6 +453,43 @@ class Twitch:
                 raise TwitchError("il y a déjà un sondage ou une prédiction en cours")
             raise
 
+    def _channel(self, act, req, me):
+        """Titre et catégorie de sa chaîne : title_get (lire), title {title?, game?, game_id?} (changer), categories {q} (chercher)."""
+        if act == "categories":
+            q = " ".join(str(req.get("q") or "").split())[:100]
+            if not q:
+                return {"ok": True, "list": []}
+            out = []
+            for g in self._helix("GET", "/search/categories", {"query": q, "first": 20}).get("data") or []:
+                if isinstance(g, dict) and str(g.get("id") or "").isdigit() and g.get("name"):
+                    img = str(g.get("box_art_url") or "").replace("{width}", "52").replace("{height}", "72")
+                    out.append({"id": str(g["id"]), "name": str(g["name"])[:100],
+                                "img": img if re.match(r"^https://static-cdn\.jtvnw\.net/[\w./%-]{1,200}$", img) else ""})
+            low = q.lower()  # le nom exact d'abord, puis ceux qui commencent pareil
+            return {"ok": True, "list": sorted(out, key=lambda g: (g["name"].lower() != low, not g["name"].lower().startswith(low)))}
+        if act == "title_get":
+            d = (self._helix("GET", "/channels", {"broadcaster_id": me}).get("data") or [{}])[0]
+            return {"ok": True, "title": str(d.get("title") or "")[:200], "game": str(d.get("game_name") or "")[:100], "game_id": str(d.get("game_id") or "")}
+        title, game, gid = str(req.get("title") or "").strip()[:140], str(req.get("game") or "").strip()[:100], str(req.get("game_id") or "")
+        if game and not gid.isdigit():
+            d = self._helix("GET", "/games", {"name": game}).get("data") or []
+            if not d:
+                raise TwitchError(f"jeu « {game} » introuvable sur Twitch : choisis-le dans la liste")
+            gid, game = str(d[0].get("id") or ""), str(d[0].get("name") or game)[:100]
+        body = {**({"title": title} if title else {}), **({"game_id": gid} if game else {})}
+        if not body:
+            raise TwitchError("écris un titre ou choisis un jeu")
+        try:
+            self._helix("PATCH", "/channels", {"broadcaster_id": me}, body=body)
+        except TwitchError as e:
+            low = str(e).lower()
+            if "title" in low and ("moderation" in low or "invalid" in low or "banned" in low):
+                raise TwitchError("Twitch refuse ce titre (mot interdit ou titre trop long)")
+            raise
+        if game:
+            self.games[self.data.get("login")] = (game, time.monotonic())
+        return {"ok": True, "info": " · ".join((["Titre changé"] if title else []) + (["Jeu : " + game] if game else []))}
+
     def do(self, req):
         """Exécute une action demandée par l'interface. Liste fermée : rien d'autre n'est possible."""
         if not isinstance(req, dict):
@@ -483,6 +520,9 @@ class Twitch:
 
         if act in POLL_ACTIONS:  # sondages et prédictions : seulement sur sa propre chaîne (compte du streameur)
             return self._polls(act, req, me)
+
+        if act in ("title", "title_get", "categories"):  # titre et jeu de sa propre chaîne
+            return self._channel(act, req, me)
 
         if act == "rewards":  # lecture seule : noms des récompenses de points de chaîne (éditeur des réactions)
             d = self._helix("GET", "/channel_points/custom_rewards", {"broadcaster_id": me})

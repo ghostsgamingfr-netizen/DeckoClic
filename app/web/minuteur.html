@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Minuteur</title>
+<!-- Compte à rebours / subathon pour OBS (900 × 260, fond transparent). Le temps vient du PC, la page l'affiche seulement. -->
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; color-scheme: normal; font-family: "Segoe UI", system-ui, sans-serif; }
+  #b { --c: #9146ff; position: absolute; left: 0; top: 0; width: 900px; height: 260px; box-sizing: border-box; padding: 12px; color: #fff; text-align: center; opacity: 0; transform: translateY(20px); transition: opacity .4s, transform .4s; }
+  #b.show { opacity: 1; transform: none; }
+  #in { position: relative; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; border-radius: 28px; padding: 6px 24px; }
+  #x { font-size: 40px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #x:empty { display: none; }
+  #t { font-weight: 800; line-height: 1.05; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .simple { text-shadow: 0 0 6px #000, 0 3px 10px #000, 0 0 2px #000; } .simple #t { color: #fff; } .simple #x { color: var(--c); -webkit-text-stroke: 5px #000b; paint-order: stroke fill; }
+  .carte #in { background: rgba(12,13,20,.86); border: 4px solid var(--c); }
+  .neon #in { background: rgba(8,8,16,.6); border: 3px solid var(--c); box-shadow: 0 0 9px var(--c), inset 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); } .neon #t { text-shadow: 0 0 9px var(--c), 0 0 26px var(--c); }
+  .pause #t { animation: blink 1.6s infinite; } @keyframes blink { 50% { opacity: .45; } }
+  .low #t { animation: beat 1s infinite; } @keyframes beat { 12% { transform: scale(1.05); } 30% { transform: none; } }
+  #p { position: absolute; left: 50%; top: 10px; translate: -50% 0; max-width: 800px; box-sizing: border-box; padding: 6px 20px; border-radius: 999px; background: var(--c); color: #fff; font-size: 34px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; text-shadow: 0 1px 3px #0009; }
+  .pop #x { visibility: hidden; }  /* la bulle prend la place du titre */
+  #p.go { animation: pop 2.6s both; } @keyframes pop { 0% { opacity: 0; transform: translateY(46px) scale(.6); } 12% { opacity: 1; transform: scale(1.08); } 18%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-22px); } }
+</style></head>
+<body><div id="b"><div id="in"><div id="x"></div><div id="t"></div><div id="p"></div></div></div>
+<script src="/polices.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), K = q.get("k") || "", P = q.get("p") === "1", $ = (i) => document.getElementById(i), z = (n) => String(n).padStart(2, "0");
+  let D = null, at = 0, font = null, seen = null, busy = false, wait = [], was = "";
+  const clock = (s) => { const h = Math.floor(s / 3600); return h ? `${h}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}` : `${Math.floor(s / 60)}:${z(s % 60)}`; };
+  const dur = (s) => { s = Math.abs(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return [h && h + " h", m && m + " min", x && x + " s"].filter(Boolean).slice(0, 2).join(" "); };
+  function paint() {
+    if (!D) return;
+    const left = Math.max(0, D.state === "run" ? D.left - (performance.now() - at) / 1000 : D.left), s = Math.ceil(left - 0.05), end = D.state === "done";
+    const big = end && D.end_text ? D.end_text : clock(end ? 0 : s), sub = end && D.end_text ? "" : D.state === "pause" ? "⏸ " + (D.text || "En pause") : D.text;
+    $("b").className = [D.style, P || D.on ? "show" : "", D.state === "pause" ? "pause" : D.state === "run" && s <= 10 ? "low" : "", busy ? "pop" : ""].join(" ");
+    const k = big + "|" + sub + "|" + font;
+    if (k === was) return;
+    was = k; $("x").textContent = sub; const t = $("t"); t.textContent = big;
+    const max = sub ? 150 : 190, w = 820; t.style.fontSize = max + "px"; t.style.width = "max-content"; const r = t.offsetWidth; t.style.width = ""; if (r > w) t.style.fontSize = Math.floor(max * w / r) + "px";
+  }
+  function pops() {  // beaucoup de subs d'un coup : un seul « + 25 min · 5 personnes »
+    if (busy || !wait.length) return;
+    const l = wait.length > 2 ? wait.splice(0) : [wait.shift()], secs = l.reduce((a, x) => a + x.secs, 0), who = [...new Set(l.map((x) => x.who).filter(Boolean))], e = $("p");
+    if (!secs) return pops();
+    e.textContent = `${secs > 0 ? "+" : "−"}${dur(secs)}${who.length === 1 ? " · " + who[0] : who.length ? ` · ${who.length} personnes` : ""}`;
+    busy = true; e.classList.remove("go"); void e.offsetWidth; e.classList.add("go");
+    setTimeout(() => { busy = false; pops(); }, 2700);
+  }
+  async function poll() {
+    try {
+      const r = await fetch(`/minuteur/poll?k=${encodeURIComponent(K)}&id=${encodeURIComponent(q.get("id") || "")}`, { cache: "no-store" }), d = await r.json();
+      if (r.ok) {
+        if (d.font !== font) { const f = await sdFont(d.font, K); document.body.style.fontFamily = f; font = d.font; }
+        D = d; at = performance.now(); $("b").style.setProperty("--c", d.color);
+        const last = Math.max(0, ...d.pops.map((p) => p.id));
+        if (seen !== null) wait.push(...d.pops.filter((p) => p.id > seen));
+        seen = Math.max(seen || 0, last); pops(); paint();
+      }
+    } catch {}
+    setTimeout(poll, 1000);
+  }
+  setInterval(paint, 100); poll();
+</script></body></html>
