@@ -108,7 +108,16 @@ def main():
         r = subprocess.run([sys.executable, os.path.join(ROOT, "dev", "installateur.py")], cwd=ROOT)
         if r.returncode:
             sys.exit("l'installateur n'a pas pu être fabriqué : rien n'a été publié")
-    setup = installateur.latest()  # facultatif ; le zip, lui, reste OBLIGATOIRE : les versions installées ne cherchent que lui
+    setup = installateur.latest()
+    if setup and installateur.python_of(setup) != installateur.PY_VERSION:  # sinon les programmes installés le proposeraient en boucle
+        sys.exit(f"L'installateur {os.path.basename(setup)} ne contient pas Python {installateur.PY_VERSION} (app/python.txt) : ajoute --installateur")
+    try:
+        new_py = installateur.python_latest()
+        if new_py:
+            print(f"\n⚠️ Une correction de Python existe ({installateur.PY_VERSION} → {new_py[0]}) : python dev/installateur.py --python, puis publie avec --installateur")
+    except (OSError, ValueError, KeyError) as e:
+        print(f"\n(Dernière version de Python non vérifiée : {e})")
+    # l'installateur est facultatif ; le zip, lui, reste OBLIGATOIRE : les versions installées ne cherchent que lui
     tag = "v" + ver.replace("-", ".").replace(" ", "-").replace(":", "")
     run(GIT, "add", "-A")
     files = check_staged()

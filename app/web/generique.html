@@ -14,6 +14,7 @@
   .fond { background: rgba(10,10,18,.72); }
 </style></head>
 <body><div id="w"><div id="r"></div></div>
+<script src="/langue.js?v=1"></script>
 <script src="/polices.js"></script>
 <script>
   const q = new URLSearchParams(location.search), K = q.get("k") || "", P = q.get("p") === "1", W = document.getElementById("w"), R = document.getElementById("r");
@@ -27,7 +28,7 @@
       if (s.title) add("h2", s.title, e);
       if (s.text) add("p", s.text, e);
       if (s.names.length) { const g = add("div", "", e, "g"); s.names.forEach((x) => { const n = add("div", x.w, g); if (x.d) add("small", x.d, n); }); }
-      if (s.more) add("div", `et ${s.more} autre${s.more > 1 ? "s" : ""}`, e, "m");
+      if (s.more) add("div", LG.t(`et ${s.more} autre${s.more > 1 ? "s" : ""}`), e, "m");
     });
   }
   function play(d, age) {  // age en secondes : reprend au bon endroit si la page est rechargée

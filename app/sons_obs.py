@@ -10,8 +10,9 @@ import threading
 import time
 
 import sons
+import marque
 
-SOURCE = "Soundboard (Stream Deck)"
+SOURCE = marque.source("Soundboard")
 LINK_SECS = 15
 DEFAULT = {"sortie": "pc", "pistes": [6], "volume": 100, "pc_aussi": False, "decalage": 0}  # decalage : ms de silence avant chaque son
 

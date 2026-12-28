@@ -6,8 +6,9 @@ anim, color (pseudos : twitch = couleur du pseudo, sinon #rrggbb), hide (pseudos
 import re
 
 import polices
+import marque
 
-SOURCE = "Chat à l'écran (Stream Deck)"
+SOURCE = marque.source("Chat à l'écran")
 SRC = ("twitch", "youtube", "both")
 DEFAULT = {"src": "twitch", "size": 22, "max": 12, "fade": 0, "badges": True, "bg": "dark", "anim": True, "color": "twitch",
            "hide": "nightbot, streamelements, streamlabs, moobot, fossabot, wizebot", "cmds": True, "font": ""}

@@ -15,6 +15,8 @@ import re
 import threading
 import time
 
+import fichiers
+import langue
 import evenements
 
 NAMES = ("Lina Tofu Comete Pixel Orage Kiwi Hibou Mango Nova Renard Citron Panda Luna Biscuit Vega Cactus Loutre Moka Astro Prune Robin Noisette Tempo Gaufre "
@@ -189,7 +191,7 @@ class Mode:
             tmp = self.path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(d, f, ensure_ascii=False)
-            os.replace(tmp, self.path)
+            fichiers.replace(tmp, self.path)
             ev = m["events"]
             with ev.lock:
                 self.mem = {"seen": ev.seen, "cool": ev.cool, "last": ev.last, "auto": copy.deepcopy(m["auto"].st)}
@@ -331,7 +333,7 @@ class Mode:
         if g.s["open"] and random.random() < 0.6:
             return self.say(v, "!" + g.cfg()["word"], run)
         words = self._words()
-        self.say(v, "!" + random.choice(words) if words and random.random() < 0.15 else random.choice(SAYS), run)
+        self.say(v, "!" + random.choice(words) if words and random.random() < 0.15 else langue.tv(random.choice(SAYS)), run)
 
     def _words(self):
         m = self.m
@@ -456,12 +458,12 @@ class Mode:
         for k, n in (("raid", 42), ("sub", 1), ("resub", 12), ("gift", 5), ("bits", 500), ("bits", 100), ("follow", 1), ("yt_super", 10), ("yt_member", 1)):
             self.fire(k, n, run=run)
         for i in range(self.opts["viewers"]):
-            self.say(self.viewer(i), SAYS[i % len(SAYS)], run)
+            self.say(self.viewer(i), langue.tv(SAYS[i % len(SAYS)]), run)
         self._do(run, self.m["credits"].start_show)
 
     def _d_loyalty(self, run, x, _):
         for i in range(6):
-            self.say(self.viewer(i), SAYS[i], run)
+            self.say(self.viewer(i), langue.tv(SAYS[i]), run)
         c = self.m["loyal"].cfg()
         if not c["cmd"]:
             return self.log("sim", "Présences comptées. Aucune commande du chat : regarde la liste dans la section Fidélité")
@@ -483,7 +485,7 @@ class Mode:
 
     def _d_chat(self, run, x, _):
         for i in range(12):
-            self.say(self.viewer(i), random.choice(SAYS), run)
+            self.say(self.viewer(i), langue.tv(random.choice(SAYS)), run)
             time.sleep(0.8)
 
     def _d_commands(self, run, x, cmds):

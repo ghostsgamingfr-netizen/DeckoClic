@@ -7,6 +7,8 @@ L'appel à Twitch est dans twitch.py (`Twitch.do`, actions title / title_get / c
 import re
 import time
 
+import langue
+
 TITLE_MAX = 140  # limite de Twitch
 MODELS_MAX = 30
 DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
@@ -44,6 +46,6 @@ def clean_models(lst):
 def fill(title, game, now=None):
     """{jeu}, {date} et {jour} dans le titre ({compteur} est remplacé avant), coupé à la limite de Twitch."""
     t = now or time.localtime()
-    for k, v in (("{jeu}", game), ("{date}", time.strftime("%d/%m/%Y", t)), ("{jour}", DAYS[t.tm_wday])):
+    for k, v in (("{jeu}", game), ("{date}", time.strftime("%d/%m/%Y", t)), ("{jour}", langue.day(t.tm_wday) or DAYS[t.tm_wday])):
         title = re.sub(re.escape(k), lambda _m, v=v: v or "", title, flags=re.I)
     return _line(title, TITLE_MAX)

@@ -13,7 +13,9 @@ import secrets
 import threading
 import time
 
+import fichiers
 import commandes
+import langue
 import polices
 
 NEED = {**commandes.NEED, "streamer": commandes.RANKS["broadcaster"]}  # « streamer » : lui seul, pas les modérateurs
@@ -90,7 +92,7 @@ class Wheels:
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"wheels": self.wheels, "history": self.history}, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, self.path)
+        fichiers.replace(tmp, self.path)
 
     def get(self, wid):
         return next((w for w in self.wheels if w["id"] == wid), None)
@@ -247,8 +249,8 @@ class Wheels:
                     return {**{k: v for k, v in s.items() if k != "t0"}, "age": round(age, 3)}
             w = (self.get(wid) or (self.wheels[0] if self.wheels else None)) if preview else None
             if not w:
-                return {"n": 0, "idle": preview, "title": "Roue", "items": [{"t": t, "w": 1, "c": COLORS[n]} for n, t in
-                        enumerate(("Défi", "Gage", "Cadeau", "Question", "Jeu", "Rien"))] if preview else [], "font": ""}
+                return {"n": 0, "idle": preview, "title": langue.tv("Roue"), "items": [{"t": langue.tv(t), "w": 1, "c": COLORS[n]} for n, t in
+                        enumerate(("Défi", "Gage", "Cadeau", "Question", "Mini-jeu", "Rien"))] if preview else [], "font": ""}
             left = [i for i in w["items"] if not i["out"]] or w["items"]
             return {"n": 0, "idle": True, "title": w["name"], "items": [{k: i[k] for k in ("t", "w", "c")} for i in left], "font": w["font"]}
 

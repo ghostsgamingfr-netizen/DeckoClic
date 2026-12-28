@@ -575,6 +575,22 @@ chat **Twitch**. **Fermer**, puis **🏆 Tirer un gagnant**.
 - **🔁 Il est absent** : en tire un autre. Tu peux aussi demander que le gagnant parle dans le chat dans un délai.
 - Le gagnant peut être désigné sur la roue. Le nombre de participants s'affiche en haut du programme (🎁), même sur le téléphone.
 - Lire le chat ne demande pas de compte ; écrire les messages demande ton compte Twitch connecté.
+- **Twitch, YouTube et TikTok** : coche les chats où on peut participer, avec le même mot-clé. Le programme écrit seulement dans le chat Twitch : annonce
+  toi-même le mot et le gagnant sur les autres (OBS les affiche aussi).
+- **TikTok est un essai** : TikTok ne propose pas d'accès officiel à son chat. Pendant un tirage, ton PC ouvre la page de ton live avec le navigateur de
+  Windows, sans fenêtre, sans son et sans compte (environ 500 Mo de mémoire), puis le referme. TikTok peut bloquer cette lecture, et ton antivirus aussi :
+  dans ce cas elle s'arrête, le programme te le dit, et tout le reste continue.
+
+## 🌍 Langue (français, anglais)
+
+⚙️ › 🎨 Apparence › **Langue** : choisis la langue du programme. Dans « Plus d'options », tu peux en choisir une autre pour ce que voient tes viewers
+(affichages OBS et messages du chat). Tes propres textes (boutons, messages, scènes) ne sont jamais traduits ; seuls les messages et mots-clés proposés
+par le programme, que tu n'as pas modifiés, changent de langue. À la première installation, le programme suit la langue de Windows.
+
+## ⭐ Tes réglages favoris
+
+Dans ⚙️, touche l'étoile ☆ d'une section : elle apparaît juste sous les catégories. Ouvre une catégorie et tes favoris laissent la place ; touche-la une
+deuxième fois et ils reviennent.
 
 ## 💬 Personnaliser les messages du chat
 
@@ -791,6 +807,9 @@ Elle se relance depuis ⚙️ › **❓ Aide** (aussi proposée dans la fenêtre
 Flèches ← → du clavier pour avancer, Échap pour quitter.
 
 ## ✨ Nouveautés et mises à jour
+
+**Version installée** : Python est fourni avec le programme. S'il lui faut un jour une mise à jour de sécurité, le programme te le propose dans
+⚙️ › Mise à jour : il ouvre le nouvel installateur, et tes réglages sont gardés.
 
 À l'ouverture, une fenêtre montre ta version, ses nouveautés et s'il existe une mise à jour (une fois par session du
 navigateur). Coche « Ne plus afficher avant la prochaine version » pour la cacher. Elle se rouvre depuis

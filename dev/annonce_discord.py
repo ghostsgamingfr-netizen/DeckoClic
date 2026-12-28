@@ -57,7 +57,7 @@ def main():
                      "Content-Type: image/png\r\n\r\n").encode() + f.read()
     body += f"\r\n--{b}--\r\n".encode()
     req = urllib.request.Request(url + "?wait=true", body, {"Content-Type": f"multipart/form-data; boundary={b}",
-                                                            "User-Agent": "StreamDeck-mobile-annonce"})
+                                                            "User-Agent": "annonce-telecommande"})
     with urllib.request.urlopen(req, timeout=60) as r:
         print("Envoyé sur Discord." if r.status in (200, 204) else f"Réponse inattendue : {r.status}")
 

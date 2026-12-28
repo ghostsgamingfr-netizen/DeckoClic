@@ -10,28 +10,35 @@ dans ce cas, seul Python est remplacé.
 Pourquoi pas PyInstaller / Nuitka : leurs .exe font partie des plus souvent bloqués à tort par les antivirus.
 Ici, tout ce qui s'exécute est signé (python.exe / pythonw.exe de la PSF) ou est un installateur Inno Setup classique.
 
-Utilisation :  python dev/installateur.py [--beta] [--compression lzma2|zip|none]
-  --beta : nom et dossier séparés (« Télécommande de live (bêta) »), pour tester sans toucher à une installation existante.
+Utilisation :  python dev/installateur.py [--beta] [--compression lzma2|zip|none] [--python]
+  --python : passe d'abord à la dernière correction de Python (3.15.3 → 3.15.4) : app/python.txt et l'empreinte. Un vrai changement
+             de version (3.15 → 3.16) se fait à la main, après les tests.
+  --beta : nom et dossier séparés (« … (bêta) »), pour tester sans toucher à une installation existante.
   --compression : zip (défaut), lzma2 (le plus petit) ou none (sans). Sert à comparer les avis des antivirus : certains se méfient
                   d'un fichier très compressé. Le nom du fichier le dit (« -zip », « -none »).
 Il faut Inno Setup 6 (winget install --id JRSoftware.InnoSetup --exact --source winget).
 """
 import hashlib
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "app", "outils"))
+sys.path.insert(0, os.path.join(ROOT, "app"))
+import marque  # noqa: E402
 import paquet  # noqa: E402  (liste des fichiers + recherche des infos personnelles)
 
-NOM = "Télécommande de live"        # nom PROVISOIRE : à changer avec NOM de server.py quand il sera choisi (AppId : ne jamais changer)
-FICHIER = "Telecommande-de-live"     # nom du fichier et du dossier d'installation ; le fichier doit contenir « Installation » (maj.py)
-PY_VERSION = "3.15.3"   # Python embarqué livré dans l'installateur (dernière version stable testée)
-PY_SHA256 = "7a81e95e5d28752c0a22b3eb6511738ce22749c78d58785bcd41678477b1be50"  # empreinte du zip officiel
+NOM, FICHIER = marque.NOM, marque.FICHIER   # changés par dev/renommer.py (AppId : ne jamais changer ; le fichier doit contenir « Installation » : maj.py)
+with open(os.path.join(ROOT, "app", "python.txt"), encoding="utf-8") as _f:
+    PY_VERSION = _f.read().strip()  # Python embarqué livré dans l'installateur. Les programmes installés avec un plus ancien proposent l'installateur (maj.python_old)
+PY_SHA256 = "7a81e95e5d28752c0a22b3eb6511738ce22749c78d58785bcd41678477b1be50"  # empreinte du zip officiel (« --python » met les deux à jour)
 PY_URL = f"https://www.python.org/ftp/python/{PY_VERSION}/python-{PY_VERSION}-embed-amd64.zip"
 COMPRESSION = "zip"  # réglage de l'installateur publié : 2 alertes VirusTotal sur 70, contre 3 avec lzma2 (28/12/2026)
 DIST = os.path.join(ROOT, "dist")
@@ -40,6 +47,46 @@ STAGE = os.path.join(DIST, "installateur")
 ISCC = [os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Inno Setup 6", "ISCC.exe"),
         os.path.join(os.environ.get("ProgramFiles(x86)", ""), "Inno Setup 6", "ISCC.exe"),
         os.path.join(os.environ.get("ProgramFiles", ""), "Inno Setup 6", "ISCC.exe")]
+
+
+def python_latest():
+    """Dernière correction publiée de la même version de Python : (« 3.15.4 », empreinte) ; None si on l'a déjà. Source : python.org."""
+    ours = tuple(map(int, PY_VERSION.split(".")))
+    base = "https://www.python.org/ftp/python/"
+    with urllib.request.urlopen(base, timeout=20) as r:
+        found = {tuple(map(int, v.split("."))) for v in re.findall(r'href="(\d+\.\d+\.\d+)/"', r.read().decode("utf-8", "replace"))}
+    for v in sorted((v for v in found if v[:2] == ours[:2] and v > ours), reverse=True):
+        num = ".".join(map(str, v))
+        try:  # le dossier existe parfois avant la version finale : il faut le zip et sa fiche officielle
+            with urllib.request.urlopen(f"{base}{num}/python-{num}-embed-amd64.zip.spdx.json", timeout=20) as r:
+                d = json.load(r)
+        except urllib.error.HTTPError:
+            continue
+        sha = next((c["checksumValue"] for p in d["packages"] if p["name"] == "CPython" and p.get("versionInfo") == num
+                    for c in p["checksums"] if c["algorithm"] == "SHA256"), "")
+        if re.match(r"^[0-9a-f]{64}$", sha):
+            return num, sha
+    return None
+
+
+def python_update():
+    """--python : écrit la nouvelle version dans app/python.txt et l'empreinte dans ce fichier."""
+    global PY_VERSION, PY_SHA256, PY_URL
+    new = python_latest()
+    if not new:
+        return print(f"Python {PY_VERSION} est déjà la dernière correction.")
+    old, old_sha = PY_VERSION, PY_SHA256
+    PY_VERSION, PY_SHA256 = new
+    PY_URL = PY_URL.replace(old, PY_VERSION)
+    python_zip()  # téléchargé et vérifié AVANT d'écrire quoi que ce soit
+    me = os.path.abspath(__file__)
+    with open(me, encoding="utf-8", newline="") as f:
+        src = f.read()
+    with open(me, "w", encoding="utf-8", newline="") as f:
+        f.write(src.replace(old_sha, PY_SHA256))
+    with open(os.path.join(ROOT, "app", "python.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(PY_VERSION + "\n")
+    print(f"Python {old} → {PY_VERSION}")
 
 
 def python_zip():
@@ -137,12 +184,28 @@ WizardStyle=modern
 CloseApplications=no
 RestartApplications=no
 SetupLogging=yes
+ShowLanguageDialog=auto
 
 [Languages]
 Name: "fr"; MessagesFile: "compiler:Languages\\French.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+fr.Bureau=Créer un raccourci sur le Bureau
+en.Bureau=Create a shortcut on the Desktop
+fr.Raccourcis=Raccourcis :
+en.Raccourcis=Shortcuts:
+fr.Bulle=Lance la télécommande de live (icône en bas à droite)
+en.Bulle=Starts the stream remote (icon at the bottom right)
+fr.Lancer=Lancer {name} maintenant
+en.Lancer=Start {name} now
+fr.EnLive=Tu es en live ou en enregistrement. Termine-le, puis recommence.
+en.EnLive=You are streaming or recording. Finish it, then try again.
+fr.Ouvert=Le programme est ouvert et ne se ferme pas. Ferme-le (clic droit sur son icône, « Quitter »), puis recommence.
+en.Ouvert=The program is open and won't close. Close it (right-click its icon, “Exit”), then try again.
 
 [Tasks]
-Name: "bureau"; Description: "Créer un raccourci sur le Bureau"; GroupDescription: "Raccourcis :"
+Name: "bureau"; Description: "{{cm:Bureau}}"; GroupDescription: "{{cm:Raccourcis}}"
 
 [InstallDelete]
 Type: filesandordirs; Name: "{{app}}\\python"
@@ -155,11 +218,11 @@ Source: "{STAGE}\\LISEZMOI.md"; DestDir: "{{app}}"; Flags: ignoreversion; Check:
 Source: "{STAGE}\\essai.txt"; DestDir: "{{app}}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
-Name: "{{userprograms}}\\{name}"; Filename: "{{app}}\\python\\pythonw.exe"; Parameters: """{{app}}\\app\\server.py"""; WorkingDir: "{{app}}"; IconFilename: "{{app}}\\app\\icone.ico"; Comment: "Lance la télécommande de live (icône en bas à droite)"
-Name: "{{userdesktop}}\\{name}"; Filename: "{{app}}\\python\\pythonw.exe"; Parameters: """{{app}}\\app\\server.py"""; WorkingDir: "{{app}}"; IconFilename: "{{app}}\\app\\icone.ico"; Comment: "Lance la télécommande de live (icône en bas à droite)"; Tasks: bureau
+Name: "{{userprograms}}\\{name}"; Filename: "{{app}}\\python\\pythonw.exe"; Parameters: """{{app}}\\app\\server.py"""; WorkingDir: "{{app}}"; IconFilename: "{{app}}\\app\\icone.ico"; Comment: "{{cm:Bulle}}"
+Name: "{{userdesktop}}\\{name}"; Filename: "{{app}}\\python\\pythonw.exe"; Parameters: """{{app}}\\app\\server.py"""; WorkingDir: "{{app}}"; IconFilename: "{{app}}\\app\\icone.ico"; Comment: "{{cm:Bulle}}"; Tasks: bureau
 
 [Run]
-Filename: "{{app}}\\python\\pythonw.exe"; Parameters: """{{app}}\\app\\server.py""{{code:Reprise}}"; WorkingDir: "{{app}}"; Description: "Lancer {name} maintenant"; Flags: postinstall nowait skipifsilent
+Filename: "{{app}}\\python\\pythonw.exe"; Parameters: """{{app}}\\app\\server.py""{{code:Reprise}}"; WorkingDir: "{{app}}"; Description: "{{cm:Lancer}}"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{{app}}\\app"
@@ -198,9 +261,9 @@ function Raison(Code: Integer): String;
 begin
   Result := '';
   if Code = 3 then
-    Result := 'Tu es en live ou en enregistrement. Termine-le, puis recommence.';
+    Result := CustomMessage('EnLive');
   if Code = 4 then
-    Result := 'Le programme est ouvert et ne se ferme pas. Ferme-le (clic droit sur son icône, « Quitter »), puis recommence.';
+    Result := CustomMessage('Ouvert');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -231,8 +294,19 @@ def latest():
     return max(exe, key=os.path.getmtime) if exe else None
 
 
+def python_of(exe):
+    """Python contenu dans un installateur (noté à sa fabrication), "" si inconnu."""
+    try:
+        with open(exe + ".python", encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
 def main():
     beta = "--beta" in sys.argv
+    if "--python" in sys.argv:
+        python_update()
     iscc = next((p for p in ISCC if os.path.isfile(p)), None)
     if not iscc:
         sys.exit("Inno Setup 6 introuvable : winget install --id JRSoftware.InnoSetup --exact --source winget")
@@ -248,6 +322,8 @@ def main():
     path = os.path.join(DIST, exe[-1])
     with open(path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
+    with open(path + ".python", "w", encoding="utf-8") as f:
+        f.write(PY_VERSION)
     print(f"Installateur créé : {path} ({os.path.getsize(path) / 1e6:.1f} Mo)\n  sha256 : {digest}")
 
 

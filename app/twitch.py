@@ -17,6 +17,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import fichiers
+
 # Client ID de l'application Twitch officielle du programme (type « Public », https://dev.twitch.tv/console/apps) :
 # personne n'a rien à configurer. Un Client ID réglé dans config.json (twitch_client_id) reste prioritaire.
 # Un Client ID n'est pas un secret (il n'y a pas de « Client Secret » avec ce type de connexion).
@@ -171,7 +173,7 @@ class Twitch:
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(d, f, indent=2)
-        os.replace(tmp, self.path)
+        fichiers.replace(tmp, self.path)
 
     def client_id(self):
         return str(self.client_id_fn() or DEFAULT_CLIENT_ID or "").strip()

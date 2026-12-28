@@ -10,6 +10,7 @@ import re
 import time
 import zipfile
 
+import fichiers
 import polices
 import sons
 
@@ -57,7 +58,7 @@ def create(data_dir, secrets, kind="mes-reglages"):
         fonts = polices.Fonts(os.path.join(data_dir, "polices"))
         for n in fonts.list():
             z.write(fonts.path(n), "polices/" + n)
-    os.replace(path + ".tmp", path)
+    fichiers.replace(path + ".tmp", path)
     if kind == "avant-restauration":
         for old in sorted(n for n in os.listdir(folder(data_dir)) if n.startswith(kind))[:-3]:
             os.remove(os.path.join(folder(data_dir), old))

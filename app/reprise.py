@@ -56,7 +56,7 @@ def shortcuts():
     import raccourci as R
     out = []
     for csidl in (R.CSIDL_DESKTOPDIRECTORY, R.CSIDL_PROGRAMS):
-        for name in (R.NAME, R.OLD_NAME):
+        for name in R.NAMES:
             try:
                 path = os.path.join(R.folder(csidl), name)
                 if os.path.isfile(path):

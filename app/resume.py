@@ -12,6 +12,10 @@ import threading
 import time
 import urllib.request
 
+import fichiers
+import langue
+import marque
+
 KEEP = 300          # lives gardés (plusieurs mois)
 SAME_LIVE = 1800    # relancé moins de 30 min après : le même live
 WEBHOOK_RE = re.compile(r"^https://(discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)/api/webhooks/\d+/[\w-]+$")
@@ -95,7 +99,7 @@ def text(s, prev=None):
     d = delta(s, prev) if prev else []
     if d:
         lines.append("📈 Par rapport au live précédent : " + ", ".join(d))
-    return "\n".join(lines)
+    return langue.tv("\n".join(lines))
 
 
 def new(now=None):
@@ -151,7 +155,7 @@ class Summary:
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(self.data, f, ensure_ascii=False)
-        os.replace(tmp, self.path)
+        fichiers.replace(tmp, self.path)
         self.dirty = False
 
     def on(self):
@@ -332,7 +336,7 @@ class Summary:
         if not url:
             return False
         body = json.dumps({"content": ("🧪 Test : " if test else "") + text(s, prev if c["diff"] else None), "allowed_mentions": {"parse": []}}).encode()
-        req = urllib.request.Request(url, body, {"Content-Type": "application/json", "User-Agent": "StreamDeck-mobile"})
+        req = urllib.request.Request(url, body, {"Content-Type": "application/json", "User-Agent": marque.FICHIER})
         try:
             urllib.request.urlopen(req, timeout=15).read()
             self.error = None

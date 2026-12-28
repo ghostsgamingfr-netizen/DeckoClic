@@ -14,6 +14,8 @@ import threading
 import time
 import unicodedata
 
+import fichiers
+import langue
 import commandes
 import evenements
 
@@ -42,14 +44,14 @@ def plain(w):
 
 def clean(c, strict=False):
     c = c if isinstance(c, dict) else {}
-    cmd = _line(c.get("cmd", "fidelite"), 26).lstrip("!").lower()
+    cmd = _line(c.get("cmd", langue.d("fidelite")), 26).lstrip("!").lower()
     if cmd and not re.match(r"^\w{1,25}$", cmd):
         if strict:
             raise ValueError("la commande du chat : un seul mot, sans espace (ex. fidelite)")
         cmd = "fidelite"
     msgs = {}
     for k, d in (("msg", MSG), ("msg0", MSG0)):
-        msgs[k] = _line(c.get(k, d), 400)
+        msgs[k] = _line(c.get(k, langue.d(d)), 400)
         if msgs[k].startswith(("/", ".", "!")):
             if strict:
                 raise ValueError("la réponse ne peut pas commencer par / . ou !")
@@ -78,7 +80,7 @@ class Loyalty:
             except (OSError, ValueError, TypeError, KeyError, AttributeError) as e:
                 print(f"[fidélité] fichier illisible, gardé à côté (.abime) : {e}")
                 try:
-                    os.replace(self.path, self.path + ".abime")
+                    fichiers.replace(self.path, self.path + ".abime")
                 except OSError:
                     pass
                 self.live_at, self.live, self.since, self.people = 0.0, 0, 0.0, {}
@@ -101,7 +103,7 @@ class Loyalty:
             tmp = self.path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump({"live_at": self.live_at, "live": self.live, "since": self.since, "people": self.people}, f, ensure_ascii=False, separators=(",", ":"))
-            os.replace(tmp, self.path)
+            fichiers.replace(tmp, self.path)
             self.dirty, self.saved = False, self.clock()
 
     # ---- venues ----
@@ -161,7 +163,7 @@ class Loyalty:
     def text(self, c, x, who):
         n = x["n"] if x else 0
         day = lambda t: time.strftime("%d/%m/%Y", time.localtime(t))  # noqa: E731
-        v = {"pseudo": x["w"] if x else who, "lives": f"{n} live" + ("s" if n > 1 else ""), "n": str(n), "total": str(max(self.live, n)),
+        v = {"pseudo": x["w"] if x else who, "lives": langue.tv(f"{n} live" + ("s" if n > 1 else "")), "n": str(n), "total": str(max(self.live, n)),
              "depuis": day(x["f"] if x else self.since or self.clock())}
         return re.sub(r"\{(pseudo|lives|n|total|depuis)\}", lambda m: v[m.group(1)], c["msg"] if n else c["msg0"]).lstrip("/.!")[:500]
 

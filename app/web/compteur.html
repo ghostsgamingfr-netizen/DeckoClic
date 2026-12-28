@@ -15,6 +15,7 @@
   .bump { animation: bump .6s cubic-bezier(.2,1.6,.4,1); } @keyframes bump { 35% { transform: scale(1.4); } }
 </style></head>
 <body><div id="b" hidden><div id="in"><span id="i"></span><span id="n"></span><span id="v"></span></div></div>
+<script src="/langue.js?v=1"></script>
 <script src="/polices.js"></script>
 <script>
   const q = new URLSearchParams(location.search), K = q.get("k") || "", $ = (i) => document.getElementById(i);
@@ -23,7 +24,7 @@
     if (d.font !== font) { document.body.style.fontFamily = await sdFont(d.font, K); font = d.font; }
     const b = $("b"), v = $("v");
     b.hidden = false; b.className = d.style; b.style.setProperty("--c", d.color); $("i").textContent = d.icon; $("n").textContent = d.name;
-    if (d.value !== was) { v.textContent = d.value.toLocaleString("fr-FR"); v.classList.remove("bump"); if (was !== null) { void v.offsetWidth; v.style.display = "inline-block"; v.classList.add("bump"); } was = d.value; }
+    if (d.value !== was) { v.textContent = d.value.toLocaleString(LG.loc); v.classList.remove("bump"); if (was !== null) { void v.offsetWidth; v.style.display = "inline-block"; v.classList.add("bump"); } was = d.value; }
   }
   const draft = () => { try { show(JSON.parse(decodeURIComponent(location.hash.slice(1)))); } catch {} };
   async function poll() {

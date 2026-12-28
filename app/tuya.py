@@ -16,6 +16,7 @@ import time
 import urllib.error
 import urllib.request
 
+import fichiers
 import hue
 
 PORT = 6668
@@ -614,7 +615,7 @@ class Lamps:
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({u: x.info for u, x in self.lamps.items()}, f, indent=2, ensure_ascii=False)
-        os.replace(tmp, self.path)
+        fichiers.replace(tmp, self.path)
 
     # ---- Compte Tuya mémorisé (chiffré par Windows, jamais envoyé au navigateur) ----
     def account(self):
@@ -633,7 +634,7 @@ class Lamps:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"info": "Access ID et Access Secret Tuya, chiffrés par Windows (lisibles seulement sur ce PC, avec ce compte)",
                        "data": data}, f, indent=2, ensure_ascii=False)
-        os.replace(tmp, self.account_path)
+        fichiers.replace(tmp, self.account_path)
 
     def forget_account(self):
         try:

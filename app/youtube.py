@@ -191,9 +191,10 @@ def parse_item(item):
 
 
 class YouTube:
-    def __init__(self, target, wanted, on_event):
+    def __init__(self, target, wanted, on_event, on_chat=None):
         """target() → valeur "youtube" de config.json ; wanted() → True si une réaction YouTube est activée ;
-        on_event(ev) → réactions."""
+        on_event(ev) → réactions ; on_chat(message) → tirage au sort (messages récents d'avant la connexion compris, avec leur heure)."""
+        self.on_chat = on_chat
         self.target_fn, self.wanted_fn, self.on_event = target, wanted, on_event
         self.lock = threading.Lock()
         self.items, self.seq = [], 0
@@ -233,6 +234,10 @@ class YouTube:
             self.seq += 1
             m["seq"] = self.seq
             self.items = (self.items + [m])[-KEEP:]
+
+    def wake(self):
+        """Un tirage vient d'ouvrir : on cherche le live tout de suite."""
+        self.checked = 0
 
     # ---- Fil de lecture ----
     def _needed(self):
@@ -339,6 +344,11 @@ class YouTube:
                     if len(seen) > 5000:
                         seen.clear()
                 self._push(m)
+                if self.on_chat:
+                    try:
+                        self.on_chat(m)
+                    except Exception as e:  # noqa: BLE001
+                        print(f"[youtube] tirage : {e}")
                 old = since is None or m["ts"] < since
                 if ev and (not old or ev["event"] == "yt_hello"):
                     try:

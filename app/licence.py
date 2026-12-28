@@ -16,6 +16,8 @@ import re
 import sys
 import threading
 
+import fichiers
+
 PUBLIC_KEY = "c13c9fc04bde226d80309154b388248adde852d1cfd1569698f3edb442aba4e9"  # écrite par dev/codes.py (clé publique, rien de secret)
 START = datetime.date(2026, 1, 1)  # les dates de fin sont comptées en jours depuis ce jour
 PERMANENT = 0
@@ -230,7 +232,7 @@ class Licence:
             tmp = self.path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump({"code": str(code).strip()}, f)
-            os.replace(tmp, self.path)
+            fichiers.replace(tmp, self.path)
             self.code, self.info, self.error, self.day = str(code).strip(), info, None, datetime.date.today()
         return self.status()
 

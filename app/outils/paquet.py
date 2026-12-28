@@ -118,7 +118,7 @@ WINGET_PY = "https://api.github.com/repos/microsoft/winget-pkgs/contents/manifes
 
 
 def _github_dirs(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "streamdeck-mobile-paquet", "Accept": "application/vnd.github+json"})
+    req = urllib.request.Request(url, headers={"User-Agent": "telecommande-paquet", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=15) as r:
         return [e["name"] for e in json.load(r) if isinstance(e, dict) and e.get("type") == "dir"]
 

@@ -1,15 +1,18 @@
 """
-Raccourcis Windows (.lnk) « Télécommande de live » sur le Bureau et dans le menu Démarrer.
+Raccourcis Windows (.lnk) au nom du programme, sur le Bureau et dans le menu Démarrer.
 
 Créés en Python pur, directement par l'interface Windows IShellLinkW (ctypes) : pas de fichier .bat ni de
 PowerShell, que les antivirus (Avast…) prennent souvent pour un virus et mettent en quarantaine.
 """
 import ctypes
 import os
+import re
 import sys
 
-NAME = "Télécommande de live.lnk"
-OLD_NAME = "Stream Deck mobile.lnk"  # versions 1.x
+import marque
+
+NAME = marque.NOM + ".lnk"
+NAMES = (NAME,) + tuple(n + ".lnk" for n in marque.ANCIENS)  # avec ceux d'avant
 CSIDL_PROGRAMS, CSIDL_DESKTOPDIRECTORY = 0x02, 0x10
 W = ctypes.c_wchar_p
 
@@ -117,8 +120,27 @@ def create_shortcuts(app_dir):
     return made
 
 
+def rename_old(app_dir):
+    """Le programme a changé de nom : les raccourcis qui le lancent (lui, pas une autre copie) prennent le nouveau. Jamais bloquant."""
+    for csidl in (CSIDL_DESKTOPDIRECTORY, CSIDL_PROGRAMS):
+        for name in NAMES[1:]:
+            try:
+                old, new = os.path.join(folder(csidl), name), os.path.join(folder(csidl), NAME)
+                if not os.path.isfile(old):
+                    continue
+                m = re.search(r'"([^"]+)[\\/]server\.py"', read_args(old))
+                if not m or os.path.normcase(os.path.realpath(m.group(1))) != os.path.normcase(os.path.realpath(app_dir)):
+                    continue
+                if os.path.exists(new):
+                    os.remove(old)
+                else:
+                    os.rename(old, new)
+            except OSError as e:
+                print(f"  Raccourci pas renommé : {e}")
+
+
 def desktop_shortcut_exists():
     try:
-        return any(os.path.isfile(os.path.join(folder(CSIDL_DESKTOPDIRECTORY), n)) for n in (NAME, OLD_NAME))
+        return any(os.path.isfile(os.path.join(folder(CSIDL_DESKTOPDIRECTORY), n)) for n in NAMES)
     except OSError:
         return False

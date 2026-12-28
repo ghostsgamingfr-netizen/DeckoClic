@@ -15,9 +15,11 @@ import secrets
 import threading
 import time
 
+import fichiers
 import polices
+import marque
 
-SOURCE = "Alertes (Stream Deck)"
+SOURCE = marque.source("Alertes")
 MIME = {".gif": "image/gif", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
         ".mp4": "video/mp4", ".webm": "video/webm"}
 MAX_FILE = 20 * 1024 * 1024
@@ -110,7 +112,7 @@ class Alerts:
         tmp = self.key_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"key": self._key}, f)
-        os.replace(tmp, self.key_path)
+        fichiers.replace(tmp, self.key_path)
         return self._key
 
     def check(self, k):
@@ -188,7 +190,7 @@ class Alerts:
         tmp = os.path.join(self.folder, name + ".tmp")
         with open(tmp, "wb") as f:
             f.write(data)
-        os.replace(tmp, os.path.join(self.folder, name))
+        fichiers.replace(tmp, os.path.join(self.folder, name))
         return name
 
     def delete(self, name):

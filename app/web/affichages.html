@@ -8,6 +8,7 @@
   #err { position: fixed; left: 8px; top: 8px; font: 600 14px "Segoe UI", sans-serif; color: #fff; background: #e5484d; padding: 6px 10px; border-radius: 8px; display: none; }
 </style></head>
 <body><div id="s"></div><div id="err"></div>
+<script src="/langue.js?v=1"></script>
 <script>
   const K = new URLSearchParams(location.search).get("k") || "", k = encodeURIComponent(K), S = document.getElementById("s"), E = document.getElementById("err");
   const V = new URLSearchParams(location.search).get("v") === "1" ? "&p=1" : "";  // aperçu du mode test : muet, ne compte pas comme OBS
@@ -37,7 +38,7 @@
       if (r.ok) ver = d.v;
       if (r.ok && t !== last) { last = t; paint(d.items); }
       fails = 0; E.style.display = "none";
-    } catch (e) { if (++fails > 5) { E.textContent = e.message.startsWith("Adresse") ? e.message : "Programme injoignable (il est fermé ?)"; E.style.display = "block"; } }
+    } catch (e) { if (++fails > 5) { E.textContent = LG.t(e.message.startsWith("Adresse") ? e.message : "Programme injoignable (il est fermé ?)"); E.style.display = "block"; } }
     setTimeout(poll, 1000);
   }
   poll();

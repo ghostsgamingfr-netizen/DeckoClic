@@ -1,0 +1,207 @@
+!discord
+"SD {0}", {1}
+#work .chatp
+#work .grid
+#work .ptabs
++1 min
++5 min
+-∞ dB
+1 min
+10 min
+100 bits
+15 min
+2 min
+20 min
+30 min
+5 min
+7TV
+ACTIVE
+Accent
+Access ID
+Access ID/Client ID
+Access Secret
+Access Secret/Client Secret
+Action
+Actions
+Add App Account
+All Devices
+Android
+Animation
+Audio
+Authorization
+Authorize
+Automatic Link
+Automatic Link (Recommended)
+BTTV
+Bits
+Bot
+Cancel
+Central Europe
+Central Europe Data Center
+Chat
+Chat Bot
+Chrome
+Client ID
+Clip
+Clip (replay)
+Cloud
+Cloud › Create Cloud Project
+Create
+Create Cloud Project
+Ctrl
+Custom
+Custom Link
+Data Center
+Description
+Development Method
+Device Linking Method
+Devices
+Devices › Link App Account › Add App Account
+Ding
+Discord
+Docks
+Edge
+Emojis
+Extend trial period
+FFZ
+Facebook
+Fanfare
+Firefox
+Follow
+Followers
+Follows
+GG
+GIF
+Get-FileHash "$HOME\Downloads\*Installation*.exe" | Format-List
+Hash
+Impact
+Industry
+Instagram
+IoT Core
+Joker
+LIVE
+LIVE {0}
+LOCKED
+LSC / Smart Life
+Level up
+Link App Account
+Link My App
+Linux
+Mac
+Menu
+Message
+Multistream
+Multistream (Aitum)
+NFD
+Normal
+OBS
+OBS / Streamlabs
+OBS Studio
+OK
+Opera
+Overview
+PC
+PONG :tmi.twitch.tv
+PONG :{0}
+Page
+Permanent
+Port
+Position
+Project Name
+Public
+Question
+REC
+Raid
+Raid {0}+
+Raids
+Raid…
+Read Only
+Record
+Replay
+SUBATHON
+Safari
+Scripts
+Scène
+Service API
+Service API → IoT Core
+Shoutout
+Skip this step
+Smart Home
+Smart Industry
+Snapchat
+Soundboard
+Sources : -
+Sources : {0}
+Standard
+Stream
+Stream / Audio + chat
+Streamer
+Streamlabs
+Streamlabs Desktop
+Streamlabs OBS
+Studio
+Sub
+Subathon
+Subs
+Super Chat
+Super Chat {0}+
+TEST
+Terminal
+TikTok
+TikTok Live
+TikTok …
+Timeout {0}
+Twitch
+Twitch + YouTube
+Type
+VIP
+Viewer
+Volume
+Windows
+Windows PowerShell
+YouTube
+YouTube …
+Zoom
+cr{0}
+discord.gg/…
+dlHk{0}
+dlIt{0}
+dlVt{0}
+iPhone / iPad
+mes-lampes
+participant
+scale({0})
+translate(-50%, -50%)
+translate({0}px, {1}px) rotate(0deg)
+translate({0}px, {1}px) rotate({2}deg)
+translateX(-110%)
+translateX(-50%)
+translateY(150%)
+translateY({0}px)
+twitch.tv/…
+viewer ·
+viewers ·
+{0} (vertical)
+{0} Mb/s
+{0} bits
+{0} dB
+{0} message
+{0} messages
+{0} min
+{0} minute
+{0} minutes
+{0} pts
+{0} scale(.2)
+{0} scale(.92)
+{0} scale(1)
+{0} scale(1.08)
+{0} translateY(-1.5vh)
+{0} translateY(-2vh)
+{0} translateY(-40vh)
+{0} translateY(-60vh)
+{0} translateY(2vh)
+{0} translateY(3vh)
+{0} translateY(60vh)
+{0} vote
+{0} votes
+{compteur:{0}}

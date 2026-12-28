@@ -16,6 +16,8 @@ Transforme ton téléphone en télécommande de live : une page web servie par t
 - Chat et boutons sur le même écran du téléphone
 - Sauvegarde et restauration des réglages
 - Boutons, thèmes et disposition modifiables depuis la page
+- Tirage au sort sur les chats Twitch, YouTube et TikTok (essai)
+- En français et en anglais
 - Pour Windows
 
 ## Installer

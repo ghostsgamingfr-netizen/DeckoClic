@@ -17,6 +17,8 @@ import threading
 import time
 from urllib.parse import urlparse
 
+import marque
+
 URL = os.environ.get("STREAMDECK_TWITCH_EVENTSUB", "wss://eventsub.wss.twitch.tv/ws")
 KINDS = {  # nos noms → abonnement EventSub (type, version)
     "follow": ("channel.follow", "2"),
@@ -38,7 +40,7 @@ class WS:
         key = base64.b64encode(os.urandom(16)).decode()
         path = (u.path or "/") + ("?" + u.query if u.query else "")
         sock.sendall((f"GET {path} HTTP/1.1\r\nHost: {u.hostname}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                      f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\nUser-Agent: StreamDeck-mobile\r\n\r\n").encode())
+                      f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\nUser-Agent: {marque.FICHIER}\r\n\r\n").encode())
         head = b""
         while b"\r\n\r\n" not in head:
             chunk = sock.recv(4096)

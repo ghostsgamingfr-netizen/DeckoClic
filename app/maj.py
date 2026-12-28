@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -24,9 +25,13 @@ import urllib.error
 import urllib.request
 import zipfile
 
+import fichiers
+import marque
+
 APP = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(APP)
-TOP = "StreamDeck-mobile/"
+TOP_RE = re.compile(r"^([A-Za-z0-9][\w .-]{0,60})/app/server\.py$")  # dossier du zip : son nom peut changer (V1.x : « StreamDeck-mobile/ » obligatoire)
+ZIP_RE = re.compile(r"^[A-Za-z0-9][\w.-]*\.zip$")
 MAX_ZIP = 50 * 1024 * 1024        # taille du zip
 MAX_SETUP = 150 * 1024 * 1024     # taille de l'installateur
 MAX_TOTAL = 200 * 1024 * 1024     # taille une fois décompressé
@@ -56,6 +61,21 @@ def can_install():
     if sys.platform != "win32" or installed_mode():
         return False
     return sys.getwindowsversion().major >= 10 and (os.environ.get("PROCESSOR_ARCHITEW6432") or os.environ.get("PROCESSOR_ARCHITECTURE", "")).upper() in ("AMD64", "ARM64")
+
+
+def python_old():
+    """Le Python fourni par l'installateur est-il plus ancien que celui prévu pour cette version (app/python.txt) ?
+    → (actuel, prévu) ou None. Le zip ne remplace jamais Python : c'est l'installateur qui le fait, en gardant le reste."""
+    if sys.platform != "win32" or not installed_mode() or os.path.isfile(os.path.join(ROOT, "essai.txt")):
+        return None
+    try:
+        with open(os.path.join(APP, "python.txt"), encoding="utf-8") as f:
+            want = f.read().strip()
+        if not re.match(r"^3\.\d{1,2}\.\d{1,2}$", want):
+            return None
+        return (platform.python_version(), want) if sys.version_info[:3] < tuple(map(int, want.split("."))) else None
+    except (OSError, ValueError):
+        return None
 
 
 def version():
@@ -88,10 +108,12 @@ def read_zip(data):
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             infos = [i for i in z.infolist() if not i.is_dir()]
-            if not any(i.filename == TOP + "app/server.py" for i in infos):
-                raise UpdateError("ce zip n'est pas une version du programme (choisis le fichier StreamDeck-mobile-….zip)")
+            tops = [m.group(1) + "/" for m in (TOP_RE.match(i.filename) for i in infos) if m]
+            if len(tops) != 1:
+                raise UpdateError("ce zip n'est pas une version du programme : prends celui de la page de téléchargement, sans le décompresser")
+            top = tops[0]
             for i in infos:
-                rel = i.filename[len(TOP):] if i.filename.startswith(TOP) else ""
+                rel = i.filename[len(top):] if i.filename.startswith(top) else ""
                 parts = rel.split("/")
                 if not all(PART_RE.match(p) for p in parts) or (len(parts) > 1 and parts[0] != "app"):
                     raise UpdateError(f"zip refusé : fichier inattendu ({i.filename[:80]})")
@@ -147,7 +169,7 @@ def _write(path, content):
     try:
         with open(tmp, "wb") as f:
             f.write(content)
-        os.replace(tmp, path)
+        fichiers.replace(tmp, path)
     except OSError:
         try:
             os.remove(tmp)
@@ -236,7 +258,7 @@ def tag_to_version(tag):
 
 
 def _get(url, limit, timeout=15):
-    req = urllib.request.Request(url, headers={"User-Agent": "streamdeck-mobile", "Accept": "application/vnd.github+json, */*"})
+    req = urllib.request.Request(url, headers={"User-Agent": marque.FICHIER, "Accept": "application/vnd.github+json, */*"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         data = r.read(limit + 1)
     if len(data) > limit:
@@ -274,8 +296,8 @@ class Online:
         s = re.match(r"^sha256:([0-9a-f]{64})$", str((exe or {}).get("digest") or ""))
         v = re.search(r"V(\d{1,3}(?:\.\d{1,3}){1,2})", str((exe or {}).get("name") or ""))
         self.setup = {"number": v.group(1) if v else "", "url": exe["browser_download_url"], "sha256": s.group(1), "size": int(exe.get("size") or 0)} if exe and s else None
-        asset = next((a for a in d.get("assets") or [] if str(a.get("name", "")).startswith("StreamDeck-mobile")
-                      and str(a.get("name")).endswith(".zip") and base.match(str(a.get("browser_download_url", "")))), None)
+        asset = next((a for a in d.get("assets") or [] if ZIP_RE.match(str(a.get("name", "")))
+                      and base.match(str(a.get("browser_download_url", "")))), None)  # quel que soit son nom : le contenu est vérifié ensuite
         m = re.match(r"^sha256:([0-9a-f]{64})$", str((asset or {}).get("digest") or ""))
         if ver and asset and m and ver > self.current:
             n = re.search(r"\bV(\d{1,3}(?:\.\d{1,3}){1,2})\b", str(d.get("name") or ""))
@@ -322,10 +344,11 @@ class Online:
         return path
 
     def view(self):
-        n = self.latest
+        n, py = self.latest, python_old() if self.setup else None
         return {"online": bool(self.repo), "auto": bool(self.enabled()),
                 "version": n["version"] if n else None, "number": n["number"] if n else "", "notes": n["notes"] if n else "",
-                "setup": {"number": self.setup["number"], "size": self.setup["size"]} if self.setup and can_install() else None, "installed": installed_mode()}
+                "setup": {"number": self.setup["number"], "size": self.setup["size"]} if self.setup and can_install() else None,
+                "python": {"now": py[0], "new": py[1], "size": self.setup["size"]} if py else None, "installed": installed_mode()}
 
     def watch(self, on_new):
         """Recherche automatique en arrière-plan ; on_new(version) une seule fois par version."""

@@ -12,6 +12,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Télécommande de live</title>
+<script src="/langue.js"></script>
 <style>
   :root {
     /* Couleurs de base (modifiables dans ⚙️ › Apparence) */
@@ -316,7 +317,7 @@
   .pop button { font: inherit; font-size: 14px; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; }
   .pop button:hover { background: var(--sel); }
   .pop button.danger { color: #ff8a8d; }
-  .pop button.on::after { content: "ACTIF"; float: right; font-size: 10px; font-weight: 700; color: #fff; background: var(--ok); padding: 2px 6px; border-radius: 99px; margin-top: 2px; }
+  .pop button.on::after { content: var(--tx-on, "ACTIF"); float: right; font-size: 10px; font-weight: 700; color: #fff; background: var(--ok); padding: 2px 6px; border-radius: 99px; margin-top: 2px; }
   .pop-head { font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 10px 4px; text-transform: uppercase; letter-spacing: .5px; overflow: hidden; text-overflow: ellipsis; }
   .pop-sep { height: 1px; background: var(--line); margin: 4px 6px; }
   .twcode { font: 700 30px/1 ui-monospace, Consolas, monospace; letter-spacing: 5px; text-align: center; padding: 14px; margin: 8px 0;
@@ -408,6 +409,7 @@
   .sheet-top h2 { margin: 0; font-size: 18px; flex: 1; }
   .sheet h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); margin: 22px 0 8px; }
   .srow { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+  .lgrow { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
   .srow > label { flex: 1; min-width: 140px; }
   .srow .v { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
   .sheet select, .sheet .txt { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
@@ -459,10 +461,12 @@
   .mtabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--muted); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; min-width: 0; }
   .mtabs button span { font-size: 17px; line-height: 1.2; } .mtabs button.sel { background: var(--sel); color: var(--text); border-color: var(--accent); }
   @media (max-height: 560px) { .setq { position: static; } }
-  .srch .mtabs, .srch .nope, .srch [data-pane] > :not(.sec) { display: none; }
-  .srch .sec > summary .nm::after { content: attr(data-pn); display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .srch .mtabs, .srch .nope, .srch [data-pane] > :not(.sec), .favv .nofav, .favv [data-pane] > :not(.sec) { display: none; }
+  .srch .sec > summary .nm::after, .favv .sec > summary .nm::after { content: attr(data-pn); display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
   .sec .qh { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0; position: relative; }
   .sec .qh::after { content: ""; position: absolute; inset: -9px -6px; } .sec .qh[aria-expanded=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sec .fv { font-size: 15px; line-height: 1; } .sec .fv[aria-pressed=true] { color: #ffb224; border-color: #ffb224; }
+  #favT { margin: 10px 2px 2px; font-weight: 700; }
   .hlp { margin: 0 0 12px; padding: 10px 12px 10px 28px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, var(--bg)); font-size: 13.5px; line-height: 1.45; } .hlp li + li { margin-top: 4px; }
   .sec > summary .st.fix { color: var(--text); text-decoration: underline; cursor: pointer; }
   .sec { border: 1px solid var(--line); border-radius: 14px; margin: 8px 0; background: var(--panel2); }
@@ -710,7 +714,7 @@
 <body>
 <div id="app">
   <header>
-    <h1 id="title">Mon live</h1>
+    <h1 id="title" translate="no">Mon live</h1>
     <span id="live" class="pill live hidden"><span class="dot"></span><span id="liveT">LIVE</span></span>
     <span id="viewers" class="pill viewers hidden" title="Spectateurs en ce moment (Twitch, mis à jour environ chaque minute)">👁 <span id="viewersT"></span></span>
     <button type="button" id="testPill" class="pill hidden" aria-label="Mode test en cours">🧪 TEST</button>
@@ -772,6 +776,7 @@
 <div id="nudge2" class="nudge info hidden" role="status"></div>
 <div id="tour" class="hidden" role="dialog" aria-label="Visite guidée"><div class="tspot"></div><div class="tcard"></div></div>
 <div id="lock" class="hidden"><div class="lkbox">
+  <div class="lgrow" id="lockLg"></div>
   <h2>🔒 Programme bloqué</h2>
   <p>Il faut un <b>code d'activation</b> pour utiliser le programme. <span id="lockAsk">Demande-le à la personne qui te l'a fourni</span>, puis colle-le ici.</p>
   <a class="sb hidden" id="lockDc" target="_blank" rel="noopener noreferrer">🛟 Demander un code sur Discord</a>
@@ -798,6 +803,8 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  const NT = (e) => { e.translate = false; return e; };  // texte écrit par la personne : jamais traduit
 
   // Le code peut arriver par l'URL (?t=...) puis est mémorisé.
   const params = new URLSearchParams(location.search);
@@ -946,7 +953,7 @@
     b.toggle("noic", t.icons === false); b.toggle("nolbl", t.labels === false);
     b.toggle("upper", !!t.upper); b.toggle("glass", !!t.glass && t.bgFx !== "none"); b.toggle("light", light);
     const title = (t.title || "").trim() || config?.title || "Mon live";
-    $("title").textContent = title; document.title = title;
+    $("title").textContent = title === "Mon live" ? LG.t(title) : title; document.title = $("title").textContent;
   }
 
   function applyLook() {
@@ -963,6 +970,7 @@
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) { showLogin(); throw new Error("code invalide"); }
     if (!res.ok || data.ok === false) throw new Error(data.error || "erreur " + res.status);
+    LG.mine(data, path === "/api/diag" ? "-" : "");
     if (data.undo) { const u = undoTok = data.undo; setTimeout(() => { if (undoTok === u) toast(u.text + " ✓", true); }, 400); }  // aucun message affiché entre-temps : on en montre un
     return data;
   };
@@ -1099,6 +1107,7 @@
       const bar = tabs.appendChild(el("div", "tabsc"));
       names.forEach((name, i) => {
         const t = el("button", i === phonePage ? "sel" : "", name);
+        if (i < n) NT(t);
         if (i < n) t.dataset.tab = i;
         t.onclick = () => { phonePage = i; store.set("sd_page", i); buzz(8); render(); };
         bar.appendChild(t);
@@ -1140,7 +1149,7 @@
       const e = place(el("button", "btn"), b);
       if (b.color) e.style.setProperty("--c", b.color);
       e.dataset.p = p; e.dataset.i = i;
-      e.append(el("span", "ic", b.icon || "⬛"), el("span", "lb", b.label || ""));
+      e.append(el("span", "ic", b.icon || "⬛"), NT(el("span", "lb", b.label || "")));
       e.addEventListener("click", () => { if (!editing) press(p, i, e, b); });
       grid.appendChild(grip(e));
     });
@@ -1360,7 +1369,7 @@
     if (p.t === "tabs" && n > 1) {
       const tabs = el("div", "ptabs");
       config.pages.forEach((pg, i) => {
-        const t = el("button", i === p.page ? "sel" : "", pg.name);
+        const t = NT(el("button", i === p.page ? "sel" : "", pg.name));
         t.dataset.tab = i;
         t.onclick = () => { p.page = i; saveL(); render(); };
         tabs.appendChild(t);
@@ -1500,7 +1509,7 @@
   }
 
   // Santé du live : le point OBS devient orange ou rouge ; un appui dessus montre les détails
-  const nb = (v, d = 1) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
+  const nb = (v, d = 1) => v.toLocaleString(LG.loc, { maximumFractionDigits: d });
   const mbps = (k) => nb(k / 1000) + " Mb/s";
   function paintHealth() {
     if ($("health").classList.contains("hidden")) return;
@@ -1531,7 +1540,7 @@
       e.classList.toggle("part", a === "part");
       const cv = st.startsWith("counter:") ? state.counters?.[st.slice(8)] : null;  // valeur du compteur sur le bouton
       let bv = e.querySelector(".bval");
-      if (cv == null) bv?.remove(); else { if (!bv) e.appendChild(bv = el("span", "bval")); const t = cv.toLocaleString("fr-FR"); if (bv.textContent !== t) bv.textContent = t; }
+      if (cv == null) bv?.remove(); else { if (!bv) e.appendChild(bv = el("span", "bval")); const t = cv.toLocaleString(LG.loc); if (bv.textContent !== t) bv.textContent = t; }
       // Micro coupé : bouton grisé
       e.classList.toggle("dim", a === true && st.startsWith("muted:") || a === false && st.startsWith("unmuted:"));
     });
@@ -1549,7 +1558,7 @@
     const v = state.streaming && Number.isFinite(state.viewers);
     $("viewers").classList.toggle("hidden", !v);
     if (v) {
-      $("viewersT").textContent = state.viewers.toLocaleString("fr-FR");
+      $("viewersT").textContent = state.viewers.toLocaleString(LG.loc);
       $("viewers").title = `Spectateurs de ${state.viewersChannel || "ta chaîne"} en ce moment (Twitch, mis à jour environ chaque minute)`;
     }
     paintClocks();
@@ -2483,6 +2492,7 @@
   const PANES = [["live", "🔴", "Mon live"], ["event", "🎉", "Événement"], ["obs", "🖥️", "Écran OBS"], ["chat", "💬", "Chat"], ["look", "🎨", "Apparence"], ["conf", "🔌", "Connexions"], ["sys", "🛠️", "Système"], ["help", "❓", "Aide"]];
   // Chaque section : mots pour la recherche, aide du bouton « ? » (3 lignes au plus)
   const SECH = {
+    lang: ["langue language anglais english francais french traduction viewers", ["Choisis la langue du programme, sur le PC et tous tes appareils.", "Celle des viewers peut être différente : textes d'OBS et messages envoyés dans le chat.", "Tes propres textes (boutons, messages, scènes) ne sont jamais traduits."]],
     tt: ["titre jeu categorie nom live twitch modele changer", ["Change le titre et le jeu de ton live Twitch depuis ton téléphone.", "Garde tes titres habituels comme modèles : un appui suffit pour les remettre.", "Il faut le compte Twitch du streameur, pas celui d'un modérateur."]],
     ev: ["reaction sub abonne raid bits follow don automatique merci shoutout lampe points recompense arrivee bienvenue superchat", ["Quand quelqu'un s'abonne, raide ou suit, le programme agit tout seul : message, son, lampes, alerte.", "L'assistant te propose des réactions toutes faites, à cocher.", "Pour écrire dans le chat ou voir les follows, connecte ton compte Twitch."]],
     snd: ["son bruit musique decalage retard lag delai coupe mp3 wav soundboard volume piste vod audio importer", ["Ajoute tes sons, puis joue-les avec un bouton ou une réaction.", "Tu choisis s'ils sortent par ce PC ou par OBS, et sur quelles pistes.", "« Décalage au lancement » ajoute un court silence avant chaque son : utile si le début est coupé pendant le live."]],
@@ -2490,7 +2500,7 @@
     res: ["statistique stats courbe graphique discord webhook resume bilan duree viewers comparer evolution historique", ["Garde les chiffres de chaque live et les compare.", "« inconnu » veut dire que Twitch ne répondait pas : ce n'est pas zéro.", "Peut envoyer un résumé sur ton Discord à la fin du live."]],
     al: ["alerte micro coupe lag deconnexion vibrer bip prevenir notification avertir probleme telephone", ["Ton téléphone vibre si ton micro est coupé, si le live lague ou si OBS ne répond plus.", "La page doit rester ouverte sur le téléphone.", "Rien ne s'affiche à l'écran pour tes viewers."]],
     ts: ["test essai faux viewer simulation essayer", ["Essaie tout sans être en live : de faux viewers écrivent, s'abonnent et participent.", "Rien ne part sur Twitch.", "À l'arrêt, tes compteurs et objectifs reviennent comme avant."]],
-    give: ["tirage tombola concours loterie giveaway cadeau gagnant participer lot giveway", ["Les viewers écrivent un mot-clé dans le chat pour participer.", "Tu tires un gagnant, ou la roue le désigne.", "Chaque personne ne participe qu'une fois."]],
+    give: ["tirage tombola concours loterie giveaway cadeau gagnant participer lot giveway youtube tiktok", ["Les viewers écrivent un mot-clé dans le chat pour participer : Twitch, YouTube ou TikTok.", "Tu tires un gagnant, ou la roue le désigne.", "Chaque personne ne participe qu'une fois."]],
     whl: ["roue tourner hasard defi gage wheel chance", ["Crée une roue avec tes propres cases et lance-la quand tu veux.", "Un bouton, une commande du chat ou une réaction peuvent la lancer.", "Elle apparaît dans OBS le temps de tourner."]],
     cd: ["minuteur compte rebours subathon chrono temps timer debut pause heure", ["Un compte à rebours dans OBS : début du live, pause, événement.", "En subathon, les subs, bits et dons ajoutent du temps.", "Fermer le programme ne remet pas le temps à zéro."]],
     stu: ["studio placer position ecran source obs affichage scene taille superposer overlay", ["Place tout ce que voient tes viewers, à la souris ou au doigt.", "Une seule source à ajouter dans OBS, une fois pour toutes.", "Chaque affichage peut être réservé à certaines scènes."]],
@@ -2521,32 +2531,54 @@
     report: ["bug probleme idee signaler amelioration aide contact discord", ["Signale un souci ou propose une idée sur le Discord.", "Donne la ligne avec ta version : ça aide à trouver le problème.", "N'écris jamais de mot de passe ni de code."]],
   };
   const secOpen = new Set();
+  // Favoris (⭐ sur une section) : affichés sous les rubriques quand aucune n'est choisie (setTab = "fav"). Enregistrés sur le PC (ui.favs).
+  const favs = () => (Array.isArray(L.favs) ? L.favs : []);
   function showTab(t) {
-    setTab = PANES.some(([k]) => k === t) ? t : "live";
+    setTab = t === "fav" || PANES.some(([k]) => k === t) ? t : "live";
     t = setTab;
-    document.querySelectorAll(".mtabs button").forEach((b) => b.classList.toggle("sel", b.dataset.mt === t));
-    document.querySelectorAll("#setBody [data-pane]").forEach((d) => d.classList.toggle("hidden", d.dataset.pane !== t));
+    const fav = t === "fav", F = favs();
+    $("setBody").classList.toggle("favv", fav);
+    document.querySelectorAll(".mtabs button").forEach((b) => { b.classList.toggle("sel", b.dataset.mt === t); b.setAttribute("aria-pressed", b.dataset.mt === t); });
+    document.querySelectorAll("#setBody details.sec").forEach((d) => d.classList.toggle("nofav", !F.includes(d.dataset.sec)));
+    document.querySelectorAll("#setBody [data-pane]").forEach((d) => d.classList.toggle("hidden", !fav && d.dataset.pane !== t));
+    $("favT").classList.toggle("hidden", !fav);
+    const any = !!document.querySelector("#setBody details.sec:not(.nofav)");
+    $("favT").innerHTML = any ? "⭐ Mes favoris" : `<span class="hint">⭐ Pas encore de favori. Ouvre une catégorie, puis touche ☆ à côté d'un menu : il s'affichera ici.</span>`;
+  }
+  function setFav(id) {
+    const on = !favs().includes(id);
+    L.favs = on ? [...favs(), id] : favs().filter((x) => x !== id);
+    saveL();
+    document.querySelectorAll(`[data-fav="${id}"]`).forEach((b) => paintFav(b));
+    if (!setQv.trim()) showTab(setTab);
+    toast(on ? "⭐ Ajouté aux favoris : il s'affiche dès l'ouverture des réglages" : "Retiré des favoris", true);
+  }
+  function paintFav(b) {
+    const on = favs().includes(b.dataset.fav), t = on ? "Retirer des favoris" : "Mettre en favori";
+    b.textContent = on ? "★" : "☆"; b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-pressed", on);
   }
   function openSettings(target) {
     closePop();
     setQv = "";
+    if (typeof target !== "string") setTab = favs().length ? "fav" : setTab === "fav" ? "" : setTab;
     buildSettings(); $("settings").classList.remove("hidden");
     if (typeof target !== "string") return;
-    const sec = $(target)?.closest("details");
+    const sec = $(target)?.closest("details.sec");
     if (!sec) return;
-    showTab(sec.closest("[data-pane]").dataset.pane);
+    if (setTab !== "fav" || !favs().includes(sec.dataset.sec)) showTab(sec.closest("[data-pane]").dataset.pane);
     sec.open = true;
     setTimeout(() => sec.scrollIntoView({ block: "center" }), 60);
   }
-  const sec = (id, title, body, st = "") => `<details class="sec" data-sec="${id}"${secOpen.has(id) ? " open" : ""}><summary><span class="nm">${title}</span><span class="st"${st ? ` id="${st}"` : ""}></span>${SECH[id] ? `<button type="button" class="qh" data-help="${id}" aria-label="À quoi ça sert ?" aria-expanded="false">?</button>` : ""}</summary><div class="in">${SECH[id] ? `<ul class="hlp" hidden>${SECH[id][1].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${body}</div></details>`;
+  const sec = (id, title, body, st = "") => `<details class="sec" data-sec="${id}"${secOpen.has(id) ? " open" : ""}><summary><span class="nm">${title}</span><span class="st"${st ? ` id="${st}"` : ""}></span><button type="button" class="qh fv" data-fav="${id}">☆</button>${SECH[id] ? `<button type="button" class="qh" data-help="${id}" aria-label="À quoi ça sert ?" aria-expanded="false">?</button>` : ""}</summary><div class="in">${SECH[id] ? `<ul class="hlp" hidden>${SECH[id][1].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${body}</div></details>`;
   // Recherche : titre, mots-clés et aide d'abord ; sinon, le texte affiché dans les sections
   function searchSettings() {
     const box = $("setBody"), w = icNorm(setQv).split(/[^a-z0-9]+/).filter(Boolean), secs = [...box.querySelectorAll("details.sec")];
     box.classList.toggle("srch", !!w.length);
     if (!w.length) { secs.forEach((d) => d.classList.remove("nope")); $("setNone").classList.add("hidden"); return showTab(setTab); }
+    box.classList.remove("favv"); $("favT").classList.add("hidden");
     box.querySelectorAll("[data-pane]").forEach((p) => p.classList.remove("hidden"));
     const hit = (txt) => { const t = icNorm(txt).split(/[^a-z0-9]+/); return w.every((x) => t.some((y) => y.startsWith(x) || x === y + "s" || x === y + "x" || x.length > 3 && y.includes(x) || y.length > 3 && x.length - y.length <= 1 && x.startsWith(y))); };
-    let ok = secs.filter((d) => hit(d.querySelector(".nm").textContent + " " + (SECH[d.dataset.sec] || [""])[0]));
+    let ok = secs.filter((d) => hit(d.querySelector(".nm").textContent + " " + (SECH[d.dataset.sec] || [""])[0] + " " + LG.t((SECH[d.dataset.sec] || [""])[0])));
     if (!ok.length) ok = secs.filter((d) => hit(d.textContent));
     secs.forEach((d) => d.classList.toggle("nope", !ok.includes(d)));
     $("setNone").classList.toggle("hidden", !!ok.length);
@@ -2580,7 +2612,24 @@
     const al = AL();
     setStat("stAl", al.obs || al.mic || al.health ? "on" : "", al.obs || al.mic || al.health ? "Activées" : "Désactivées");
     Object.keys(TWNEED).forEach((id) => statRaw[id] && $(id) && setStat(id, ...statRaw[id]));
-    setStat("stMaj", state.update ? "warn" : "", state.update ? "Nouvelle version" : "");
+    setStat("stMaj", state.update || config?.update?.python ? "warn" : "", state.update ? "Nouvelle version" : config?.update?.python ? "Sécurité à mettre à jour" : "");
+  }
+  // Langue de l'interface, et de ce que voient les viewers (affichages d'OBS, messages du chat)
+  async function setLang(d) {
+    try { await api("/api/langue", { method: "POST", body: JSON.stringify(d) }); } catch (e) { return toast(e.message); }
+    if (SU && !SU.firstRun) location.hash = "#setup"; else if (!$("settings").classList.contains("hidden")) location.hash = "#langue";
+    location.reload();
+  }
+  const langRow = () => `<span aria-hidden="true">🌍</span>${Object.entries(LG.langs).map(([k, t]) => `<button type="button" class="sb${LG.ui === k ? " primary" : ""}" data-lg="${k}" translate="no" lang="${k}">${esc(t)}</button>`).join("")}`;
+  const langGo = (box) => box.querySelectorAll("[data-lg]").forEach((b) => b.onclick = () => { if (b.dataset.lg !== LG.ui) setLang({ ui: b.dataset.lg }); });
+  function buildLang() {
+    const own = config?.viewLang || "", names = Object.entries(LG.langs);
+    setStat("stLang", "", LG.langs[LG.ui]);
+    $("langBox").innerHTML = `<div class="lgrow">${langRow()}</div>
+      ${more("lang", "langue de ce que voient tes viewers", `<div class="srow"><label for="lgV">Ce que voient tes viewers (OBS, chat)</label><select id="lgV">${opt("", "Comme l'interface", !own)}${names.map(([k, t]) => opt(k, t, own === k)).join("")}</select></div>
+        <p class="hint">Change les textes des affichages dans OBS, et les messages proposés par le programme que tu n'as pas modifiés. Le mot-clé du tirage et la commande de fidélité suivent aussi, sauf si tu les as changés.</p>`, !!own)}`;
+    langGo($("langBox"));
+    $("lgV").onchange = (e) => setLang({ view: e.target.value });
   }
   function closeSettings() { $("settings").classList.add("hidden"); clearTimeout(twPoll); clearTimeout(huePoll); }
   $("setBtn").onclick = openSettings;
@@ -2593,6 +2642,7 @@
       <div class="setq"><input type="search" class="txt" id="setQ" placeholder="🔎 Chercher : gif, micro, discord…" autocomplete="off" spellcheck="false" aria-label="Chercher un réglage" value="${esc(setQv)}">
         <div class="mtabs" role="tablist">${PANES.map(([k, e, t]) => `<button type="button" data-mt="${k}"><span>${e}</span>${t}</button>`).join("")}</div></div>
       <p class="hint hidden" id="setNone"></p>
+      <div id="favT" class="hidden"></div>
 
       <div data-pane="live">
         <p class="hint">Ce qui sert à chaque live.</p>
@@ -2646,6 +2696,7 @@
       </div>
 
       <div data-pane="look">
+        ${sec("lang", "🌍 Langue (language)", `<div id="langBox"></div>`, "stLang")}
         ${sec("look", "🎨 Apparence", `<div id="lookBox"></div>`)}
         ${sec("font", "🔤 Mes polices", `<div id="fontBox"></div>`, "stFont")}
         ${sec("disp", "🔍 Affichage et zoom", `
@@ -2720,7 +2771,8 @@
     }; });
     $("evTs").onclick = () => openSettings("tsBox");
     $("sDiag").onclick = () => openDiag();
-    $("setBody").querySelectorAll("[data-mt]").forEach((b) => { b.onclick = () => { showTab(b.dataset.mt); document.querySelector(".sheet").scrollTop = 0; }; });
+    $("setBody").querySelectorAll("[data-mt]").forEach((b) => { b.onclick = () => { showTab(setTab === b.dataset.mt ? "fav" : b.dataset.mt); document.querySelector(".sheet").scrollTop = 0; }; });  // un 2e clic ferme la rubrique : les favoris reviennent
+    $("setBody").querySelectorAll("[data-fav]").forEach((b) => { paintFav(b); b.onclick = (e) => { e.preventDefault(); setFav(b.dataset.fav); }; });
     $("setBody").querySelectorAll("details.sec").forEach((d) => { d.ontoggle = () => { if (d.open) secOpen.add(d.dataset.sec); else secOpen.delete(d.dataset.sec); }; });
     $("sSplit").onchange = (e) => { L.chatSplit = e.target.checked; apply(); };
     $("sPos").onchange = (e) => { L.chatPos = e.target.value; apply(); };
@@ -2769,6 +2821,7 @@
       toast("Affichage réinitialisé", true, back);
     };
     paintFs();
+    buildLang();
     buildLook();
     buildPanels();
     buildPages();
@@ -2892,10 +2945,10 @@
     yt_super: ["▶️ 💰 Un Super Chat YouTube", "Super Chat"], yt_member: ["▶️ ⭐ Un nouveau membre YouTube", "Membre YouTube"], yt_gift: ["▶️ 🎁 Des abonnements offerts sur YouTube", "Abos offerts YouTube"],
     hello: ["👋 Quelqu'un arrive dans le chat Twitch", "Arrivée Twitch"], yt_hello: ["▶️ 👋 Quelqu'un arrive dans le chat YouTube", "Arrivée YouTube"] };
   // Messages proposés dans le chat ({pseudo}, {n} = quantité, {mois} = mois d'abonnement)
-  const EV_MSG = { allsub: ["Merci {pseudo} pour le sub ! 💜", "Bienvenue dans la team {pseudo} ! 💜"], sub: ["Merci {pseudo} pour le sub ! 💜", "Merci {pseudo} pour tes {mois} mois d'abonnement ! 💜"],
+  const EV_MSG = LG.v({ allsub: ["Merci {pseudo} pour le sub ! 💜", "Bienvenue dans la team {pseudo} ! 💜"], sub: ["Merci {pseudo} pour le sub ! 💜", "Merci {pseudo} pour tes {mois} mois d'abonnement ! 💜"],
     gift: ["Merci {pseudo} pour les {n} subs offerts ! 🎁", "{pseudo} régale : {n} subs offerts, merci ! 🎁"], bits: ["Merci {pseudo} pour les {n} bits ! 💎", "{n} bits de la part de {pseudo}, merci ! 💎"],
     raid: ["Merci {pseudo} pour le raid ! Bienvenue aux {n} raiders 🚀 Allez voir sa chaîne, il/elle était sur {jeu} : https://twitch.tv/{pseudo}", "Bienvenue à toute la team de {pseudo} ! 🚀"], hello: ["Salut {pseudo}, bienvenue ! 👋", "Hey {pseudo} ! Installe-toi 😄"],
-    follow: ["Merci pour le follow {pseudo} ! 💜", "Bienvenue {pseudo}, merci du follow ! 💜"], points: ["{pseudo} a utilisé ses points ! 🪙", "C'est parti {pseudo} ! 🪙"] };
+    follow: ["Merci pour le follow {pseudo} ! 💜", "Bienvenue {pseudo}, merci du follow ! 💜"], points: ["{pseudo} a utilisé ses points ! 🪙", "C'est parti {pseudo} ! 🪙"] });
   const SUBKIND = [["new", "⭐ Nouvel abonnement"], ["resub", "🔁 Réabonnement"], ["prime", "👑 Sub Prime"]];
   const EV_UNIT = { gift: "subs offerts d'un coup", bits: "bits", raid: "personnes", yt_super: "montant, dans la monnaie du don", yt_gift: "abonnements offerts d'un coup" };
   let evPoll = null;
@@ -2915,7 +2968,7 @@
         (editInfo.events.some((e) => e.on && e.event.startsWith("yt_")) ? "<br>" + ytText(await api("/api/youtube")) : "") +
         (st.eventsub && st.eventsub.kinds.length + Object.keys(st.eventsub.problems || {}).length ? "<br>" + (st.eventsub.connected ? `<i class="dot on"></i> Twitch : ${st.eventsub.kinds.map((k) => k === "follow" ? "follows" : "points de chaîne").join(" et ")} reçus en direct` : st.eventsub.error ? `<i class="dot off"></i> ${esc(st.eventsub.error)}` : `<i class="dot warn"></i> Connexion à Twitch (follows, points)…`) +
           Object.values(st.eventsub.problems || {}).map((x) => `<br>⚠️ ${esc(x)}`).join("") : "") +
-        (st.last.length ? `<br>` + st.last.map((x) => `${x.bad ? "⚠️ " : ""}${new Date(x.t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${esc(x.text)}${x.bad || x.n ? "" : " (pas de réaction)"}`).join("<br>") : "");
+        (st.last.length ? `<br>` + st.last.map((x) => `${x.bad ? "⚠️ " : ""}${new Date(x.t * 1000).toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" })} · ${esc(x.text)}${x.bad || x.n ? "" : " (pas de réaction)"}`).join("<br>") : "");
     } catch {}
     evPoll = setTimeout(pollEvents, 3000);
   }
@@ -2948,8 +3001,9 @@
     { k: "follow", e: "💜", t: "Un follow", s: "Quelqu'un suit ta chaîne (compte Twitch connecté)" },
     { k: "points", e: "🪙", t: "Des points de chaîne", s: "Une récompense achetée avec les points (compte du streameur)" },
     { k: "yt", e: "▶️", t: "YouTube", s: "Super Chat, nouveau membre, abonnements offerts, arrivées" }];
-  function ewItems() {  // ce que propose l'assistant pour le type choisi : [id, libellé, réaction, coché par défaut]
-    const k = EW.k, T = (n) => n.toLocaleString("fr-FR");
+  const ewItems = () => LG.v(ewList());
+  function ewList() {  // ce que propose l'assistant pour le type choisi : [id, libellé, réaction, coché par défaut]
+    const k = EW.k, T = (n) => n.toLocaleString(LG.loc);
     if (k === "bits") return [100, 500, 1000, 5000, 10000].map((n, j) => [`b${n}`, `${T(n)} bits`, { event: "bits", min: n, label: `${T(n)} bits` }, j === 0 || j === 2]);
     if (k === "raid") return [[1, "Tous les raids"], [10, "10 personnes et +"], [50, "50 personnes et +"], [100, "100 personnes et +"]].map(([n, t], j) => [`r${n}`, t, { event: "raid", min: n, label: n > 1 ? `Raid ${n}+` : "Raid" }, !j]);
     if (k === "subs") return [...SUBKIND.map(([s, t]) => [s, t, { event: "sub", subs: [s], label: t.slice(2) }, true]),
@@ -3036,7 +3090,7 @@
   const ewFx = (ev) => ({ bits: "diamants", gift: "confettis", raid: "fusees", hello: "etoiles", yt_super: "pluie", yt_gift: "confettis" }[ev.event]
     || (ev.subs?.[0] === "prime" ? "etoiles" : "coeurs"));
   const ewAlertTxt = (ev) => ev.event === "sub" ? { new: "{pseudo} rejoint la team !", resub: "{pseudo} est abonné depuis {mois} mois !", prime: "{pseudo} s'abonne avec Prime !" }[ev.subs[0]]
-    : ev.event === "hello" && ev.nouveaux ? "Bienvenue {pseudo}, première visite !" : AL_TXT[ev.event] || "{pseudo} !";
+    : ev.event === "hello" && ev.nouveaux ? LG.v("Bienvenue {pseudo}, première visite !") : AL_TXT[ev.event] || "{pseudo} !";
   function ewLamp() {  // lampe(s) à faire clignoter : toutes les Hue, sinon toutes les LSC
     if ((editInfo.hue?.lights || []).length) return "group:0";
     const l = (editInfo.lsc?.lights || []).filter((x) => !x.part);
@@ -3061,8 +3115,8 @@
   // ---- Commandes du chat : le programme répond tout seul (!discord, !reseaux…) ----
   const CMD_LEVEL = { all: "Tout le monde", sub: "Abonnés et plus", vip: "VIP et plus", mod: "Modérateurs" };
   const WH_LEVEL = { ...CMD_LEVEL, mod: "Modérateurs et toi", streamer: "Moi seulement (streameur)" };
-  const CMD_IDEAS = [["discord", "Rejoins le Discord : https://discord.gg/…"], ["reseaux", "Mes réseaux : Instagram … · TikTok … · YouTube …"],
-    ["planning", "Live du lundi au vendredi à 20 h 😉"], ["so", "Allez voir {cible}, dernièrement sur {jeu} : https://twitch.tv/{cible} 💜", "mod"], ["lurk", "Merci {pseudo} pour le lurk, profite bien ! 💤"]];
+  const CMD_IDEAS = LG.v([["discord", "Rejoins le Discord : https://discord.gg/…"], ["reseaux", "Mes réseaux : Instagram … · TikTok … · YouTube …"],
+    ["planning", "Live du lundi au vendredi à 20 h 😉"], ["so", "Allez voir {cible}, dernièrement sur {jeu} : https://twitch.tv/{cible} 💜", "mod"], ["lurk", "Merci {pseudo} pour le lurk, profite bien ! 💤"]]).map(([c, ...r]) => [LG.word(c), ...r]);
   async function buildCmds() {
     const box = $("cmdBox");
     if (!box) return;
@@ -3135,7 +3189,7 @@
       <label class="chk"><input type="checkbox" data-c="cmds"${c.cmds ? " checked" : ""}> Cacher les commandes (messages qui commencent par !)</label>
       ${fld("Pseudos à cacher (bots…), séparés par des virgules", `<input data-c="hide" value="${esc(c.hide)}">`)}
       <div class="srow">${S.obs ? `<button type="button" class="sb primary" id="cseObs">🎬 Ajouter dans OBS</button>` : ""}<button type="button" class="sb" id="cseCopy">📋 Copier l'adresse</button></div>
-      <p class="hint">Streamlabs ou à la main : source <b>Navigateur</b>, 500 × 700, avec l'adresse copiée.</p>
+      <p class="hint">Streamlabs ou à la main : <b>source Navigateur</b>, 500 × 700, avec l'adresse copiée.</p>
       <div style="width:200px;height:280px;overflow:hidden;border:1px dashed var(--line, #444);border-radius:10px;background:#2a3a2a;margin:auto">
         <iframe id="csePrev" title="Aperçu du chat à l'écran" src="${esc(url)}&p=1" style="width:500px;height:700px;border:0;transform:scale(.4);transform-origin:0 0;color-scheme:normal"></iframe></div>
       <p class="hint" style="text-align:center">Aperçu de la source (500 × 700)</p>`;
@@ -3163,9 +3217,9 @@
   let LVS = null, lvPoll = 0, lvSel = { a: "", b: "" };
   const lvPref = () => { try { return { m: "peak", n: 20, ...JSON.parse(localStorage.getItem("sd_lives") || "{}") }; } catch { return { m: "peak", n: 20 }; } };
   const lvSet = (o) => { try { localStorage.setItem("sd_lives", JSON.stringify({ ...lvPref(), ...o })); } catch {} };
-  const lvDay = (t, o = { day: "2-digit", month: "2-digit" }) => new Date(t * 1000).toLocaleDateString("fr-FR", o);
-  const lvLong = (x) => lvDay(x.start, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + " à " + new Date(x.start * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const lvNum = (k, v) => k === "secs" ? (v >= 3600 ? `${Math.floor(v / 3600)} h ${String(Math.floor(v % 3600 / 60)).padStart(2, "0")}` : `${Math.floor(v / 60)} min`) : v.toLocaleString("fr-FR", k === "super" ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: v >= 100 ? 0 : 1 });
+  const lvDay = (t, o = { day: "2-digit", month: "2-digit" }) => new Date(t * 1000).toLocaleDateString(LG.loc, o);
+  const lvLong = (x) => lvDay(x.start, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + " à " + new Date(x.start * 1000).toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" });
+  const lvNum = (k, v) => k === "secs" ? (v >= 3600 ? `${Math.floor(v / 3600)} h ${String(Math.floor(v % 3600 / 60)).padStart(2, "0")}` : `${Math.floor(v / 60)} min`) : v.toLocaleString(LG.loc, k === "super" ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: v >= 100 ? 0 : 1 });
   const lvVal = (x, k) => x.v[k] == null ? "inconnu" : (x.partial.includes(k) ? "≥ " : "") + lvNum(k, x.v[k]);
   const lvAvg = (lst) => ({ avg: true, partial: [], v: Object.fromEntries(LV_M.map(([k]) => { const a = lst.filter((x) => x.v[k] != null && !x.partial.includes(k)).map((x) => x.v[k]); return [k, a.length ? a.reduce((p, c) => p + c, 0) / a.length : null]; })) });
   const lvMetrics = () => LV_M.filter(([k]) => !["super", "members"].includes(k) || [...LVS.list, LVS.current].some((x) => x && x.v[k] != null));
@@ -3301,12 +3355,12 @@
       catch (e) { toast(e.message); }
     };
     box.innerHTML = `<p class="hint">Une barre qui se remplit toute seule pendant le live (subs, bits, follows, Super Chat) ou avec tes boutons. Chaque objectif est une source « Navigateur » à placer où tu veux dans OBS.</p>
-      ${G.goals.map((g) => `<div class="step ev goalrow"><label class="chk"><input type="checkbox" data-gon="${g.id}"${g.on ? " checked" : ""}> <span><b>${esc(g.title)}</b><br><small>${esc(GOAL_KIND[g.kind] || g.kind)} · <b>${g.count.toLocaleString("fr-FR")} / ${g.target.toLocaleString("fr-FR")}</b></small>
+      ${G.goals.map((g) => `<div class="step ev goalrow"><label class="chk"><input type="checkbox" data-gon="${g.id}"${g.on ? " checked" : ""}> <span><b>${esc(g.title)}</b><br><small>${esc(GOAL_KIND[g.kind] || g.kind)} · <b>${g.count.toLocaleString(LG.loc)} / ${g.target.toLocaleString(LG.loc)}</b></small>
           <span class="gbar"><span style="width:${Math.min(100, g.count * 100 / g.target)}%;background:${esc(g.color)}"></span></span></span></label>
         <button type="button" class="sb" data-gplus="${g.id}" title="+1">＋1</button><button type="button" class="sb" data-ged="${g.id}" aria-label="Modifier">✏️</button></div>
         <div class="srow gacts">${G.obs ? `<button type="button" class="sb" data-gobs="${g.id}">🎬 Ajouter dans OBS</button>` : ""}<button type="button" class="sb" data-gcopy="${g.id}">📋 Copier l'adresse</button><button type="button" class="sb" data-gzero="${g.id}">↺ Remettre à zéro</button></div>`).join("")}
       <div class="srow"><button type="button" class="sb primary" id="goalAdd">＋ Nouvel objectif</button></div>
-      <p class="hint">Pour Streamlabs ou à la main : source <b>Navigateur</b>, taille 900 × 170, avec l'adresse copiée. Les follows demandent ton compte Twitch connecté (⚙️ › Compte Twitch).</p>`;
+      <p class="hint">Pour Streamlabs ou à la main : <b>source Navigateur</b>, taille 900 × 170, avec l'adresse copiée. Les follows demandent ton compte Twitch connecté (⚙️ › Compte Twitch).</p>`;
     box.querySelectorAll("[data-gon]").forEach((c) => c.onchange = () => op({ op: "toggle", id: c.dataset.gon, on: c.checked }, c.checked ? "Objectif affiché" : "Objectif masqué"));
     box.querySelectorAll("[data-gplus]").forEach((b) => b.onclick = () => { const g = G.goals.find((x) => x.id === b.dataset.gplus); op({ op: "set", id: g.id, count: g.count + 1 }, "+1 ✓"); });
     box.querySelectorAll("[data-gzero]").forEach((b) => b.onclick = () => { if (confirm("Remettre cet objectif à zéro ?")) op({ op: "reset", id: b.dataset.gzero }, "Remis à zéro ✓"); });
@@ -3320,7 +3374,7 @@
   }
   function openGoal(g, back) {  // back : ouvert depuis le studio, on y revient après
     closeSettings();
-    const box = $("editor").firstElementChild, d = g ? { ...g } : { title: "Objectif subs", kind: "subs", target: 20, count: 0, color: "#9146ff", style: "barre" };
+    const box = $("editor").firstElementChild, d = g ? { ...g } : { title: LG.v("Objectif subs"), kind: "subs", target: 20, count: 0, color: "#9146ff", style: "barre" };
     ed = null;
     const draw = () => {
       box.innerHTML = `<div class="edhead"><h2>🎯 ${g ? "Modifier l'objectif" : "Nouvel objectif"}</h2><button class="hbtn" id="goX" aria-label="Fermer">✕</button></div>
@@ -3366,8 +3420,9 @@
   const cdClock = (s) => { s = Math.max(0, Math.ceil(s - 0.05)); const h = Math.floor(s / 3600), z = (n) => String(n).padStart(2, "0"); return h ? `${h}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}` : `${Math.floor(s / 60)}:${z(s % 60)}`; };
   const cdDur = (s) => { const a = Math.abs(s), h = Math.floor(a / 3600), m = Math.floor(a / 60) % 60, x = a % 60; return (s < 0 ? "−" : "") + ([h && h + " h", m && m + " min", x && x + " s"].filter(Boolean).join(" ") || "0 s"); };
   const cdMin = (v) => Math.max(0, Math.round((parseFloat(String(v).replace(",", ".")) || 0) * 60));
-  const cdIdeas = () => {
-    const snd = (f) => ({ type: "sound", do: "play", file: f, volume: 100 });
+  const cdIdeas = () => LG.v(cdList());
+  const cdList = () => {
+    const snd = (f) => gtSound(f) ? { type: "sound", do: "play", file: f, volume: 100 } : undefined;  // sans ce son, le modèle doit quand même s'enregistrer
     return [["🎬 Début du live", { name: "Début du live", kind: "duree", secs: 300, text: "Le live commence dans", end_text: "C'est parti !" }],
       ["🕘 Live à 21 h", { name: "Live à 21 h", kind: "heure", hour: "21:00", secs: 0, text: "Début du live dans", end_text: "C'est parti !" }],
       ["☕ Pause", { name: "Pause", kind: "duree", secs: 600, text: "De retour dans", end_text: "On arrive !" }],
@@ -3422,7 +3477,7 @@
         <div class="srow">${s ? `${t.kind !== "heure" && st !== "done" ? `<button type="button" class="sb primary" data-c="${st === "pause" ? "resume" : "pause"}">${st === "pause" ? "▶ Reprendre" : "⏸ Pause"}</button>` : ""}${st === "done" ? `<button type="button" class="sb primary" data-c="start">▶ Relancer</button>` : `<button type="button" class="sb" data-c="sub" data-n="60">−1 min</button>`}<button type="button" class="sb" data-c="add" data-n="60">+1 min</button><button type="button" class="sb" data-c="add" data-n="300">+5 min</button><button type="button" class="sb danger" data-c="stop">■ ${st === "done" ? "Fermer" : "Arrêter"}</button>` : `<button type="button" class="sb primary" data-c="start">▶ Lancer</button>`}
           <button type="button" class="sb" data-ced aria-label="Modifier">✏️</button><button type="button" class="sb${inObs ? "" : " primary"}" data-cobs>🖼️ ${inObs ? "Placer" : "Afficher"} dans OBS</button></div>
         ${warn ? `<p class="hint">⚠️ ${warn}.</p>` : ""}
-        ${s && s.log.length ? `<details${open ? " open" : ""}><summary>${sub ? "Temps ajouté" : "Historique"}${sub ? ` · durée totale ${cdDur(Math.round(s.total / 60) * 60)}` : ""}</summary>${s.log.map((l) => `<div class="cdl"><small>${new Date(l.t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</small> <span>${esc([l.who, l.txt].filter(Boolean).join(" · "))}</span> <b>${l.secs ? (l.secs > 0 ? "+" : "") + cdDur(l.secs) : ""}</b></div>`).join("")}</details>` : ""}`;
+        ${s && s.log.length ? `<details${open ? " open" : ""}><summary>${sub ? "Temps ajouté" : "Historique"}${sub ? ` · durée totale ${cdDur(Math.round(s.total / 60) * 60)}` : ""}</summary>${s.log.map((l) => `<div class="cdl"><small>${new Date(l.t * 1000).toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" })}</small> <span>${esc([l.who, l.txt].filter(Boolean).join(" · "))}</span> <b>${l.secs ? (l.secs > 0 ? "+" : "") + cdDur(l.secs) : ""}</b></div>`).join("")}</details>` : ""}`;
       if (e._h === html) return;
       const f = document.activeElement?.closest?.(".cdc") === e ? document.activeElement.dataset : null;
       e._h = html; e.innerHTML = html;
@@ -3499,7 +3554,7 @@
 
   // ---- Menu « Variables et exemples » sous chaque message envoyé dans le chat (et textes d'alerte / voix) ----
   const cntNames = () => [...new Set([...(CN?.list || []), ...(editInfo?.counters || [])].map((c) => c.name))];
-  const MV = {  // [variables], [exemples] ; le 1er exemple = message de départ
+  const MV = LG.v({  // [variables], [exemples] ; le 1er exemple = message de départ
     wheel: [[["resultat", "la case sortie"], ["roue", "le nom de la roue"], ["pseudo", "qui l'a lancée (toi si c'est un bouton)"]], ["🎡 {roue} : {resultat} !", "🎡 {pseudo} a lancé la roue et tombe sur : {resultat}"]],
     gvopen: [[["mot", "le mot-clé (écris !{mot})"], ["lot", "ce qu'il y a à gagner"]], ["🎁 Tirage au sort : {lot} ! Écris !{mot} dans le chat pour participer.", "🎁 C'est parti pour {lot} ! Tape !{mot} pour tenter ta chance 🍀"]],
     gvremind: [[["mot", "le mot-clé (écris !{mot})"], ["lot", "ce qu'il y a à gagner"], ["n", "nombre de participants"]], ["🎁 Le tirage est toujours ouvert ({lot}) : écris !{mot} pour participer. Déjà {n} participants !", "⏰ Encore le temps de participer : !{mot}"]],
@@ -3518,7 +3573,7 @@
     title: [[["jeu", "le jeu choisi (ou l'actuel)"], ["date", "la date du jour"], ["jour", "lundi, mardi…"]], ["On joue à {jeu} ! 🎮", "🔴 {jeu} avec le chat, venez discuter", "Live du {jour} : {jeu}", "{jeu} · {date}"]],
     clip: [[["lien", "le lien du clip"]], ["🎬 Clip : {lien}", "🔥 À revoir : {lien}"]],
     btn: [[], ["Merci à tous d'être là 💜", "Je reviens dans 5 minutes !"]],
-  };
+  });
   function mvOf(kind) {
     if (!kind.startsWith("ev:")) return MV[kind];
     const ev = kind.slice(3), tw = !ev.startsWith("yt_");
@@ -3558,7 +3613,7 @@
 
   // ---- Compteurs (morts, victoires…) ----
   let CN = null, cnPoll = 0;
-  const CN_IDEAS = [["💀 Morts", { name: "Morts", icon: "💀", color: "#e5484d", cmd: "mort" }], ["🏆 Victoires", { name: "Victoires", icon: "🏆", color: "#ffc53d", cmd: "win", reset_live: true }], ["👎 Défaites", { name: "Défaites", icon: "👎", color: "#8e4ec6", cmd: "defaite", reset_live: true }], ["😱 Sursauts", { name: "Sursauts", icon: "😱", color: "#0090ff", cmd: "sursaut" }]];
+  const CN_IDEAS = LG.v([["💀 Morts", { name: "Morts", icon: "💀", color: "#e5484d", cmd: "mort" }], ["🏆 Victoires", { name: "Victoires", icon: "🏆", color: "#ffc53d", cmd: "win", reset_live: true }], ["👎 Défaites", { name: "Défaites", icon: "👎", color: "#8e4ec6", cmd: "defaite", reset_live: true }], ["😱 Sursauts", { name: "Sursauts", icon: "😱", color: "#0090ff", cmd: "sursaut" }]]);
   async function cnSend(req, ok) {
     try { CN = await api("/api/counters", { method: "POST", body: JSON.stringify(req) }); if (ok) toast(ok, true); setTimeout(pollState, 100); return true; }
     catch (e) { toast(e.message); return false; }
@@ -3575,14 +3630,14 @@
     };
     cnPoll = setTimeout(loop, 1500);
   }
-  const paintCnVals = () => CN.list.forEach((c) => { const e = document.querySelector(`[data-cnv="${c.id}"]`); if (e) e.textContent = c.value.toLocaleString("fr-FR"); });
+  const paintCnVals = () => CN.list.forEach((c) => { const e = document.querySelector(`[data-cnv="${c.id}"]`); if (e) e.textContent = c.value.toLocaleString(LG.loc); });
   function paintCounters() {
     const box = $("cnBox"), L = CN.list;
     if (!box) return;
     setStat("stCn", L.length ? "on" : "", L.length ? L.length + " compteur" + (L.length > 1 ? "s" : "") : "Aucun");
     box.innerHTML = `<p class="hint">Morts, victoires, sursauts… Change la valeur ici, avec un bouton du programme (la valeur s'affiche dessus) ou dans le chat. Elle est gardée d'un live à l'autre, sauf si tu choisis le contraire.</p>
       ${L.some((c) => c.cmd) ? gmChan(CN) : ""}
-      ${L.map((c) => { const on = CN.studio.includes("count:" + c.id); return `<div class="cdc"><div class="cdh"><span><b>${esc(c.icon)} ${esc(c.name)}</b><br><small>${[c.cmd ? "!" + esc(c.cmd) : "", c.reset_live ? "remis à 0 à chaque live" : ""].filter(Boolean).join(" · ") || "sans commande"}</small></span><b class="cdt" data-cnv="${c.id}">${c.value.toLocaleString("fr-FR")}</b></div>
+      ${L.map((c) => { const on = CN.studio.includes("count:" + c.id); return `<div class="cdc"><div class="cdh"><span><b>${esc(c.icon)} ${esc(c.name)}</b><br><small>${[c.cmd ? "!" + esc(c.cmd) : "", c.reset_live ? "remis à 0 à chaque live" : ""].filter(Boolean).join(" · ") || "sans commande"}</small></span><b class="cdt" data-cnv="${c.id}">${c.value.toLocaleString(LG.loc)}</b></div>
         <div class="srow" data-cn="${c.id}"><button type="button" class="sb" data-n="-1">−1</button><button type="button" class="sb primary" data-n="1">+1</button><button type="button" class="sb" data-n="0" aria-label="Remettre à zéro">↺ 0</button><button type="button" class="sb" data-cned aria-label="Modifier">✏️</button><button type="button" class="sb${on ? "" : " primary"}" data-cnobs>🖼️ ${on ? "Placer" : "Afficher"} dans OBS</button></div></div>`; }).join("")}
       <div class="srow"><button type="button" class="sb${L.length ? "" : " primary"}" id="cnAdd">＋ Nouveau compteur</button></div>
       ${L.length ? `<p class="hint">💡 Dans tous tes messages (commandes, réactions, alertes…), écris <b>{compteur:${esc(L[0].name)}}</b> pour mettre la valeur.</p>` : ""}`;
@@ -3909,7 +3964,7 @@
 
   // ---- Fidélité : à combien de lives chaque viewer est venu ----
   let LY = null, lyPoll = 0, lyQ = "";
-  const lyDay = (t) => new Date(t * 1000).toLocaleDateString("fr-FR"), lyN = (n) => `${n.toLocaleString("fr-FR")} live${n > 1 ? "s" : ""}`;
+  const lyDay = (t) => new Date(t * 1000).toLocaleDateString(LG.loc), lyN = (n) => `${n.toLocaleString(LG.loc)} live${n > 1 ? "s" : ""}`;
   async function lySend(req, ok) {
     try { LY = await api("/api/loyalty", { method: "POST", body: JSON.stringify({ q: lyQ, ...req }) }); if (ok) toast(ok, true); return true; }
     catch (e) { toast(e.message); return false; }
@@ -3930,12 +3985,12 @@
   function paintLyList() {
     const l = $("lyList");
     if (!l) return;
-    $("lyInfo").innerHTML = `${LY.test ? "🧪 <b>Mode test : faux chiffres</b><br>" : ""}<b>${LY.people.toLocaleString("fr-FR")}</b> viewer${LY.people > 1 ? "s" : ""} · <b>${LY.regulars}</b> habitué${LY.regulars > 1 ? "s" : ""} · <b>${LY.lives}</b> live${LY.lives > 1 ? "s" : ""} compté${LY.lives > 1 ? "s" : ""}${LY.now != null ? `<br>🔴 Déjà venus sur ce live : <b>${LY.now}</b>` : ""}${LY.since ? `<br><small>Compté depuis le ${lyDay(LY.since)}</small>` : ""}`;
+    $("lyInfo").innerHTML = `${LY.test ? "🧪 <b>Mode test : faux chiffres</b><br>" : ""}<b>${LY.people.toLocaleString(LG.loc)}</b> viewer${LY.people > 1 ? "s" : ""} · <b>${LY.regulars}</b> habitué${LY.regulars > 1 ? "s" : ""} · <b>${LY.lives}</b> live${LY.lives > 1 ? "s" : ""} compté${LY.lives > 1 ? "s" : ""}${LY.now != null ? `<br>🔴 Déjà venus sur ce live : <b>${LY.now}</b>` : ""}${LY.since ? `<br><small>Compté depuis le ${lyDay(LY.since)}</small>` : ""}`;
     const key = JSON.stringify([LY.top, LY.found, LY.cfg.reg, LY.test]);
     if (l.dataset.k === key) return;
     l.dataset.k = key;
     l.innerHTML = LY.top.map((x) => `<div class="cdl" style="align-items:center"><span>${x.n >= LY.cfg.reg ? "🏅 " : ""}<b style="white-space:normal">${esc(x.w)}</b><br><small>vu le ${lyDay(x.t)}</small></span><b>${lyN(x.n)}</b>${LY.test ? "" : `<button type="button" class="sb" data-lye="${esc(x.id)}" aria-label="Corriger le nombre de lives de ${esc(x.w)}">✏️</button><button type="button" class="sb danger" data-lyx="${esc(x.id)}" aria-label="Effacer ${esc(x.w)}">✕</button>`}</div>`).join("")
-      + (LY.found > LY.top.length ? `<p class="hint">et ${(LY.found - LY.top.length).toLocaleString("fr-FR")} de plus : cherche un pseudo pour les voir.</p>` : "") || `<p class="hint">${lyQ ? "Personne à ce nom." : "Personne pour l'instant : ça se remplit pendant tes lives."}</p>`;
+      + (LY.found > LY.top.length ? `<p class="hint">et ${(LY.found - LY.top.length).toLocaleString(LG.loc)} de plus : cherche un pseudo pour les voir.</p>` : "") || `<p class="hint">${lyQ ? "Personne à ce nom." : "Personne pour l'instant : ça se remplit pendant tes lives."}</p>`;
     $("lyClear").hidden = !LY.people || LY.test;
     const who = (id) => LY.top.find((x) => x.id === id);
     l.querySelectorAll("[data-lye]").forEach((b) => b.onclick = async () => {
@@ -4048,11 +4103,13 @@
     wb.querySelectorAll("[data-wed]").forEach((b) => b.onclick = () => openWheel(W.find((w) => w.id === b.dataset.wed)));
     paintWheelLive();
     const c = GM.giveaway.cfg;
-    gb.innerHTML = `<p class="hint">Les viewers écrivent un mot-clé dans ton chat Twitch pour participer, puis tu tires un gagnant au hasard. Une participation par personne ; toi et les bots êtes exclus.</p>
-      ${gmChan()}
-      ${GM.ready && c.on_msgs ? `<p class="hint">⚠️ ${gzReady()}. Le tirage marche quand même, sans message dans le chat.</p>` : ""}
+    const tw = c.src.includes("twitch");
+    gb.innerHTML = `<p class="hint">Les viewers écrivent un mot-clé dans ton chat pour participer, puis tu tires un gagnant au hasard. Une participation par personne ; toi et les bots êtes exclus.</p>
+      ${tw ? gmChan() : ""}
+      ${tw && GM.ready && c.on_msgs ? `<p class="hint">⚠️ ${gzReady()}. Le tirage marche quand même, sans message dans le chat.</p>` : ""}
       <div class="srow"><button type="button" class="sb" id="gvWz">✨ Préparer un tirage pas à pas</button></div>
       <div class="step" id="gvLive"></div>
+      ${gvChats(c)}
       <details><summary style="cursor:pointer;font-weight:700;padding:6px 0">⚙️ Réglages du tirage</summary>
       <div class="two">${fld("Mot-clé (avec ! devant)", `<input class="txt" data-gv="word" maxlength="26" value="!${esc(c.word)}">`)}${fld("À gagner", `<input class="txt" data-gv="lot" maxlength="80" value="${esc(c.lot)}" placeholder="ex. un jeu Steam">`)}</div>
       <div class="two">${fld("Qui peut participer ?", `<select data-gv="level">${[["all", "Tout le monde"], ["sub", "Abonnés"], ["vip", "VIP"], ["subvip", "Abonnés et VIP"]].map(([v, t]) => opt(v, t, c.level === v)).join("")}</select>`)}
@@ -4062,12 +4119,17 @@
       <label class="chk"><input type="checkbox" data-gv="wheel"${c.wheel ? " checked" : ""}> Désigner le gagnant sur la roue dans OBS</label>
       ${c.wheel ? `<p class="hint">Avec plus de 24 participants, la roue n'affiche qu'une partie des pseudos, mais tous ont la même chance.</p>` : ""}
       ${fld("Pseudos exclus (séparés par des virgules)", `<input class="txt" data-gv="ignore" maxlength="500" value="${esc(c.ignore)}">`)}
-      <label class="chk"><input type="checkbox" data-gv="on_msgs"${c.on_msgs ? " checked" : ""}> Écrire dans le chat</label>
-      ${c.on_msgs ? `${fld("À l'ouverture (vide = aucun)", `<textarea class="txt" rows="2" data-gv="msg_open" maxlength="400">${esc(c.msg_open)}</textarea>` + msgVars("gvopen"))}${fld("Rappel", `<select data-gv="remind">${[[0, "Aucun"], [2, "Toutes les 2 min"], [5, "Toutes les 5 min"], [10, "Toutes les 10 min"]].map(([v, t]) => opt(v, t, c.remind === v)).join("")}</select>`)}
+      ${tw ? `<label class="chk"><input type="checkbox" data-gv="on_msgs"${c.on_msgs ? " checked" : ""}> Écrire dans le chat Twitch</label>` : ""}
+      ${tw && c.on_msgs ? `${fld("À l'ouverture (vide = aucun)", `<textarea class="txt" rows="2" data-gv="msg_open" maxlength="400">${esc(c.msg_open)}</textarea>` + msgVars("gvopen"))}${fld("Rappel", `<select data-gv="remind">${[[0, "Aucun"], [2, "Toutes les 2 min"], [5, "Toutes les 5 min"], [10, "Toutes les 10 min"]].map(([v, t]) => opt(v, t, c.remind === v)).join("")}</select>`)}
         ${c.remind ? `<textarea class="txt" rows="2" data-gv="msg_remind" maxlength="400" style="width:100%;box-sizing:border-box">${esc(c.msg_remind)}</textarea>` + msgVars("gvremind") : ""}${fld("Pour le gagnant (vide = aucun)", `<textarea class="txt" rows="2" data-gv="msg_win" maxlength="400">${esc(c.msg_win)}</textarea>` + msgVars("gvwin"))}` : ""}
       <div class="two">${fld("Couleur dans OBS", `<input type="color" data-gv="color" value="${esc(c.color)}">`)}${fld("Police", fontSel('data-gv="font"', c.font, "Police commune (studio)"))}</div></details>
       <div class="srow">${gmPlace("giveaway", "le tirage")}</div>`;
     $("gvWz").onclick = () => openGameWizard("give");
+    gvChatsBind(gb, async (src) => {
+      const y = document.querySelector(".sheet").scrollTop;
+      if (src) try { GM = { ...await api("/api/giveaway", { method: "POST", body: JSON.stringify({ op: "save", cfg: { ...GM.giveaway.cfg, src } }) }), open: GM.open }; toast("Enregistré ✓", true); } catch (x) { toast(x.message); }
+      paintGames(); document.querySelector(".sheet").scrollTop = y;
+    });
     const det = [...gb.children].find((x) => x.matches("details")); det.open = GM.open ?? store.get("sd_adv") === "1"; det.ontoggle = () => { GM.open = det.open; };
     gb.querySelectorAll("[data-gv]").forEach((e) => e.onchange = () => { gvSave = gvSave.then(async () => {  // un enregistrement après l'autre
       const key = e.dataset.gv, v = e.type === "checkbox" ? e.checked : ["mins", "confirm", "remind"].includes(key) ? +e.value : e.value;
@@ -4082,6 +4144,44 @@
     [wb, gb].forEach((b) => b.querySelectorAll("[data-gmstu]").forEach((x) => x.onclick = () => openStudio(x.dataset.gmstu)));
     paintGiveLive();
   }
+  // Chats lus par le tirage (⚙️ et assistant). Le pseudo YouTube / TikTok est enregistré tout de suite.
+  const GV_SRC = { twitch: ["💜", "Twitch"], youtube: ["▶️", "YouTube"], tiktok: ["🎵", "TikTok Live"] };
+  const gvTag = (src) => (GM.giveaway.sources.length > 1 || src !== "twitch") && GV_SRC[src] ? GV_SRC[src][0] + " " : "";
+  const ttText = (t) => !t.user ? "" : t.connected ? `<i class="dot on"></i> Le chat TikTok est lu ✓ (${t.seen} message${t.seen > 1 ? "s" : ""})`
+    : t.error ? `<i class="dot off"></i> ${esc(t.error)}` : t.busy ? `<i class="dot warn"></i> Recherche de ton live… (une trentaine de secondes)`
+    : t.checking ? `<i class="dot warn"></i> Pas en live sur TikTok pour l'instant` : `<i class="dot"></i> Lu seulement pendant un tirage`;
+  function gvChats(c) {
+    const has = (s) => c.src.includes(s), t = GM.tiktok;
+    return `<div class="fld"><span>Dans quels chats peut-on participer ?</span>${Object.entries(GV_SRC).map(([k, [e, n]]) => `<label class="chk"><input type="checkbox" data-gvsrc="${k}"${has(k) ? " checked" : ""}> ${e} ${n}${k === "tiktok" ? " <small>(essai)</small>" : ""}</label>`).join("")}</div>
+      ${has("youtube") ? `<div class="step"><b>▶️ YouTube</b>${fld("Ton @pseudo YouTube ou le lien de ta chaîne", `<input class="txt" data-gvyt maxlength="200" value="${esc(config.youtube || "")}" placeholder="@pseudo" autocapitalize="off" spellcheck="false">`)}${c.level === "all" ? "" : `<p class="hint">Sur YouTube, « Abonnés » veut dire les membres de ta chaîne (il n'y a pas de VIP).</p>`}</div>` : ""}
+      ${has("tiktok") ? `<div class="step"><b>🎵 TikTok Live (essai)</b>${fld("Ton @pseudo TikTok", `<input class="txt" data-gvtt maxlength="200" value="${esc(t.user ? "@" + t.user : "")}" placeholder="@pseudo" autocapitalize="off" spellcheck="false">`)}
+        <p class="hint" data-ttst>${ttText(t)}</p>
+        ${t.user ? `<div class="srow"><button type="button" class="sb" data-ttgo>🔍 Vérifier (pendant ton live TikTok)</button></div>` : ""}
+        ${c.level === "all" ? "" : `<p class="hint">⚠️ TikTok n'indique pas les abonnés : avec ce réglage, ses viewers ne peuvent pas participer. Choisis « Tout le monde ».</p>`}
+        <details><summary class="hint" style="cursor:pointer">Comment ça marche, et les limites</summary><p class="hint">TikTok ne propose pas d'accès officiel à son chat. Pendant un tirage, ce PC ouvre la page de ton live avec le navigateur de Windows, sans fenêtre, sans son et sans compte (environ 500 Mo de mémoire), puis le referme.<br>TikTok n'a pas donné son accord pour cette lecture et peut la bloquer à tout moment : si une vérification anti-robot apparaît, le programme s'arrête et te le dit. Les autres chats continuent.<br>Un antivirus peut aussi l'arrêter, car il surveille les navigateurs sans fenêtre : dans ce cas, seule la lecture de TikTok s'arrête, jamais ta télécommande.</p></details></div>` : ""}
+      ${c.src.some((s) => s !== "twitch") ? `<p class="hint">Le programme écrit seulement dans le chat Twitch${has("twitch") ? "" : " : ici, il ne dira rien"}. Annonce toi-même le mot et le gagnant sur ${c.src.filter((s) => s !== "twitch").map((s) => GV_SRC[s][1]).join(" et ")} ; OBS les affiche aussi.</p>` : ""}`;
+  }
+  let ttPoll = null;
+  function gvChatsBind(box, done) {  // done(src) : liste changée ; done() : pseudo changé
+    box.querySelectorAll("[data-gvsrc]").forEach((e) => { e.onchange = () => {
+      const src = [...box.querySelectorAll("[data-gvsrc]")].filter((x) => x.checked).map((x) => x.dataset.gvsrc);
+      if (!src.length) { e.checked = true; return toast("Garde au moins un chat"); }
+      done(src);
+    }; });
+    const yt = box.querySelector("[data-gvyt]"), tt = box.querySelector("[data-gvtt]"), go = box.querySelector("[data-ttgo]");
+    if (yt) yt.onchange = async () => { const v = await setYt(yt.value); yt.value = v ?? (config.youtube || ""); };
+    if (tt) tt.onchange = async () => {
+      try { const r = await api("/api/tiktok", { method: "POST", body: JSON.stringify({ user: tt.value }) }); GM.tiktok = r; toast(r.user ? "Pseudo TikTok enregistré ✓" : "TikTok retiré", true); done(); } catch (x) { toast(x.message); }
+    };
+    const show = () => { const s = $("app") && document.querySelectorAll("[data-ttst]"); if (s) s.forEach((x) => { const h = ttText(GM.tiktok); if (x._h !== h) { x._h = h; x.innerHTML = h; } }); };
+    if (go) go.onclick = async () => {
+      if (tt && tt.value.trim().replace(/^@/, "").toLowerCase() !== GM.tiktok.user) return tt.onchange();
+      try { GM.tiktok = await api("/api/tiktok", { method: "POST", body: JSON.stringify({ op: "check" }) }); show(); } catch (x) { return toast(x.message); }
+      clearTimeout(ttPoll);
+      const loop = async () => { try { GM.tiktok = await api("/api/tiktok"); show(); } catch {} if ((GM.tiktok.checking || GM.tiktok.busy) && document.querySelector("[data-ttst]")) ttPoll = setTimeout(loop, 1500); };
+      ttPoll = setTimeout(loop, 1500);
+    };
+  }
   function paintWheelLive() {
     const box = $("wLive");
     if (!box) return;
@@ -4095,14 +4195,15 @@
     setStat("stGive", g.open ? "on" : "", g.open ? `Ouvert · ${g.count}` : g.count ? `Fermé · ${g.count}` : "Fermé");
     const last = g.winners[g.winners.length - 1], ST = { ok: "🏆", wait: "⏳", absent: "💤" };
     const h = `<b>${g.open ? "🟢 Participations ouvertes" : g.count ? "✋ Participations fermées" : "⚪ Aucun tirage en cours"}</b>${g.left != null ? ` <small>· ferme dans ${Math.floor(g.left / 60)}:${String(g.left % 60).padStart(2, "0")}</small>` : ""}
-      ${g.open && !g.connected ? `<p class="hint">⏳ Connexion au chat…</p>` : ""}
+      ${g.open && !g.connected ? `<p class="hint">${g.sources.length === 1 && g.sources[0].id === "twitch" ? "⏳ Connexion au chat…" : g.sources.map((s) => `${s.on ? "✅" : "⏳"} ${s.name}${s.on ? "" : s.id === "tiktok" && GM.tiktok.error ? " : " + esc(GM.tiktok.error) : s.id === "tiktok" && !GM.tiktok.user || s.id === "youtube" && !GM.youtube ? " : indique ton @pseudo ci-dessous" : " : recherche du live…"}`).join("<br>")}</p>` : ""}
       <p style="margin:6px 0"><span style="font-size:30px;font-weight:800">${g.count}</span> participant${g.count > 1 ? "s" : ""}</p>
-      ${g.winners.length ? `<p style="margin:6px 0">${g.winners.map((w) => `${ST[w.state]} <b>${esc(w.name)}</b>${w.state === "wait" ? ` <small>(doit parler, ${g.winner?.left ?? 0} s)</small>` : w.state === "absent" ? " <small>(absent)</small>" : ""}`).join("<br>")}</p>` : ""}
+      ${g.winners.length ? `<p style="margin:6px 0">${g.winners.map((w) => `${ST[w.state]} ${gvTag(w.src)}<b>${esc(w.name)}</b>${w.state === "wait" ? ` <small>(doit parler, ${g.winner?.left ?? 0} s)</small>` : w.state === "absent" ? " <small>(absent)</small>" : ""}`).join("<br>")}</p>` : ""}
       ${g.error && !GM.ready ? `<p class="hint">⚠️ ${esc(g.error)}</p>` : ""}
       <div class="srow">${g.open ? `<button type="button" class="sb" data-gop="close">✋ Fermer</button>` : `<button type="button" class="sb${g.count ? "" : " primary"}" data-gop="open">🎁 ${g.count ? "Nouveau tirage" : "Ouvrir"}</button>`}
         ${!g.open && g.count ? `<button type="button" class="sb" data-gop="resume">Rouvrir</button>` : ""}${g.count ? `<button type="button" class="sb primary" data-gop="draw"${g.drawing ? " disabled" : ""}>🏆 ${last ? "Encore un gagnant" : "Tirer un gagnant"}</button>` : ""}
         ${last && !g.drawing ? `<button type="button" class="sb" data-gop="redraw">🔁 Il est absent</button>` : ""}</div>
-      ${g.people.length ? `<details${box.querySelector("details")?.open ? " open" : ""}><summary class="hint" style="cursor:pointer">Voir les participants</summary><div class="ckl">${g.people.map((p) => `<button type="button" class="sb" data-gkick="${esc(p.id)}" title="Retirer">${esc(p.name)} ✕</button>`).join("")}</div>${g.count > g.people.length ? `<p class="hint">Les ${g.people.length} derniers sur ${g.count}.</p>` : ""}</details>` : ""}`;
+      ${g.people.length ? `<details${box.querySelector("details")?.open ? " open" : ""}><summary class="hint" style="cursor:pointer">Voir les participants</summary><div class="ckl">${g.people.map((p) => `<button type="button" class="sb" data-gkick="${esc(p.id)}" title="Retirer">${gvTag(p.src)}${esc(p.name)} ✕</button>`).join("")}</div>${g.count > g.people.length ? `<p class="hint">Les ${g.people.length} derniers sur ${g.count}.</p>` : ""}</details>` : ""}`;
+    document.querySelectorAll("#giveBox [data-ttst]").forEach((x) => { const t = ttText(GM.tiktok); if (x._h !== t) { x._h = t; x.innerHTML = t; } });
     if (box.dataset.h === h) return;
     box.dataset.h = h; box.innerHTML = h;
     box.querySelectorAll("[data-gop]").forEach((b) => b.onclick = async () => {
@@ -4117,7 +4218,7 @@
   $("testPill").onclick = () => openSettings("tsBox");
   $("givePill").onclick = () => openSettings("giveBox");
   const WH_COL = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#12a594", "#0090ff", "#3e63dd", "#8e4ec6", "#d6409f"];
-  const WH_IDEAS = [["🎯 Défis", "Roue des défis", ["Une main", "Sans parler 2 min", "Manette à l'envers", "Un viewer choisit", "Accent imposé", "Rien, ouf !"]], ["🎮 Jeux", "On joue à quoi ?", ["Jeu 1", "Jeu 2", "Jeu 3", "Jeu 4"]], ["😈 Gages", "Roue des gages", ["10 pompes", "Chanter", "Imitation", "Verre d'eau", "Danse", "Joker"]]];
+  const WH_IDEAS = LG.v([["🎯 Défis", "Roue des défis", ["Une main", "Sans parler 2 min", "Manette à l'envers", "Un viewer choisit", "Accent imposé", "Rien, ouf !"]], ["🎮 Jeux", "On joue à quoi ?", ["Jeu 1", "Jeu 2", "Jeu 3", "Jeu 4"]], ["😈 Gages", "Roue des gages", ["10 pompes", "Chanter", "Imitation", "Verre d'eau", "Danse", "Joker"]]]);
   function openWheel(w, pre) {  // pre : roue commencée dans l'assistant
     closeSettings(); ed = null;
     const box = $("editor").firstElementChild, d = w || pre ? JSON.parse(JSON.stringify(w || pre)) : { name: "", items: ["", "", ""].map((t, i) => ({ t, w: 1, c: WH_COL[i] })), secs: 7, show: 8, remove: false, chat: "🎡 {roue} : {resultat} !", cmd: "", level: "mod", pause: 30, sound: true, font: "" };
@@ -4168,11 +4269,11 @@
 
   // ---- Assistants « roue » et « tirage » : une question par écran, puis essai, OBS et bouton ----
   let GZ = null;  // {kind, n = étape, d = réglages, saved, page, made, tested}
-  const GZ_TPL = [["jeux", "🎮", "On joue à quoi ?", "Choisir le jeu du soir", ["Jeu 1", "Jeu 2", "Jeu 3", "Jeu 4"]],
+  const GZ_TPL = LG.v([["jeux", "🎮", "On joue à quoi ?", "Choisir le jeu du soir", ["Jeu 1", "Jeu 2", "Jeu 3", "Jeu 4"]],
     ["defis", "🎯", "Roue des défis", "Un défi à relever en jeu", ["Une main", "Sans parler 2 min", "Manette à l'envers", "Un viewer choisit", "Accent imposé", "Rien, ouf !"]],
     ["gages", "😈", "Roue des gages", "Un gage pour toi", ["10 pompes", "Chanter", "Imitation", "Verre d'eau", "Danse", "Joker"]],
     ["ouinon", "🤔", "Oui ou non ?", "Laisser le hasard décider", ["Oui", "Non", "Oui", "Non", "Oui", "Non"]],
-    ["vide", "✏️", "Ma roue", "Tu écris tes propres cases", []]];
+    ["vide", "✏️", "Ma roue", "Tu écris tes propres cases", []]]);
   const GZ_EV = ["gift", "allsub", "bits", "raid", "follow", "points", "yt_super", "yt_member"], GZ_MIN = { gift: 5, bits: 500, raid: 10, yt_super: 5 };
   const GZ_STEPS = { wheel: ["Quelle roue ?", "Que mettre dessus ?", "Qui la lance ?", "C'est prêt !"],
     give: ["Que fais-tu gagner ?", "Qui peut participer ?", "Quand et comment tirer ?", "Que dire dans le chat ?", "C'est prêt !"],
@@ -4271,7 +4372,7 @@
     try { [GM] = await Promise.all([api("/api/games"), refreshEditInfo()]); if (kind === "count") CN = await api("/api/counters"); } catch (e) { return toast(e.message); }
     closeSettings(); ed = null;
     GZ = { kind, n: tpl ? 1 : 0, page: Math.min(desk ? 0 : phonePage, config.pages.length - 1), made: false, tested: false,
-      d: kind === "wheel" ? { tpl: "", name: "", lines: "", byChat: false, cmd: "roue", level: "mod", byEv: false, event: "gift", min: 5, reward: "", chat: "🎡 {roue} : {resultat} !", say: true } : kind === "count" ? { tpl: "" } : kind === "time" ? (tpl ? gtPreset(tpl) : { tpl: "" }) : { ...GM.giveaway.cfg } };
+      d: kind === "wheel" ? { tpl: "", name: "", lines: "", byChat: false, cmd: LG.word("roue"), level: "mod", byEv: false, event: "gift", min: 5, reward: "", chat: "🎡 {roue} : {resultat} !", say: true } : kind === "count" ? { tpl: "" } : kind === "time" ? (tpl ? gtPreset(tpl) : { tpl: "" }) : { ...GM.giveaway.cfg } };
     drawGz();
     $("editor").classList.remove("hidden");
   }
@@ -4304,15 +4405,16 @@
       if (n === 0) return `${GM.giveaway.open ? `<p class="hint">⚠️ Un tirage est ouvert en ce moment : tes changements s'appliqueront à lui.</p>` : ""}
         ${fld("À gagner", `<input data-gz="lot" maxlength="80" value="${esc(d.lot)}" placeholder="ex. un jeu Steam">`)}
         ${fld("Le mot à écrire dans le chat pour participer", `<input data-gz="word" maxlength="26" value="!${esc(d.word)}" autocapitalize="off" spellcheck="false">`)}
-        <div class="wzchips">${["participer", "cadeau", "tombola", "jeveux"].map((w) => `<button type="button" data-gzw="${w}">!${w}</button>`).join("")}</div>`;
-      if (n === 1) return `<div class="wzg">${[["all", "🌍", "Tout le monde", "Tous ceux qui écrivent dans le chat"], ["sub", "⭐", "Abonnés", "Seulement les subs"], ["vip", "💎", "VIP", "Seulement les VIP"], ["subvip", "✨", "Abonnés et VIP", "Les deux"]].map(([k, e, t, s]) => gzCard(d.level === k, `data-gzl="${k}"`, e, t, s)).join("")}</div>
+        <div class="wzchips">${["participer", "cadeau", "tombola", "jeveux"].map(LG.word).map((w) => `<button type="button" data-gzw="${w}">!${w}</button>`).join("")}</div>`;
+      if (n === 1) return `${gvChats(d)}<div class="wzg">${[["all", "🌍", "Tout le monde", "Tous ceux qui écrivent dans le chat"], ["sub", "⭐", "Abonnés", "Seulement les subs"], ["vip", "💎", "VIP", "Seulement les VIP"], ["subvip", "✨", "Abonnés et VIP", "Les deux"]].map(([k, e, t, s]) => gzCard(d.level === k, `data-gzl="${k}"`, e, t, s)).join("")}</div>
         <p class="hint">Une participation par personne. Toi et les bots êtes déjà exclus.</p>
         ${fld("Exclure d'autres pseudos (facultatif, séparés par des virgules)", `<input data-gz="ignore" maxlength="500" value="${esc(d.ignore)}" placeholder="ex. monmodo, monami">`)}`;
       if (n === 2) return `${fld("Fermer les participations", `<select data-gz="mins">${[...new Set([0, 1, 2, 3, 5, 10, 15, 30, 60, d.mins])].map((v) => opt(v, v ? `Toutes seules après ${v} min` : "Quand je veux", d.mins === v)).join("")}</select>`)}
         <div class="fld"><span>Comment montrer le gagnant ?</span><div class="wzg">${gzCard(!d.wheel, 'data-gzwh="0"', "🏆", "Directement", "Son pseudo s'affiche tout de suite")}${gzCard(d.wheel, 'data-gzwh="1"', "🎡", "Sur la roue", "La roue tourne et s'arrête sur lui")}</div></div>
         ${fld("Le gagnant doit parler dans le chat", `<select data-gz="confirm" data-gzr>${[...new Set([0, 30, 60, 120, 300, d.confirm])].map((v) => opt(v, v ? (v < 60 ? `Dans les ${v} s` : v === 60 ? "Dans la minute" : `Dans les ${Math.round(v / 60)} min`) : "Non, il gagne directement", d.confirm === v)).join("")}</select>`)}
         ${d.confirm ? `<label class="chk"><input type="checkbox" data-gz="auto"${d.auto ? " checked" : ""}> S'il ne répond pas, tirer quelqu'un d'autre tout seul</label>` : ""}`;
-      if (n === 3) return `<label class="chk"><input type="checkbox" data-gz="on_msgs" data-gzr${d.on_msgs ? " checked" : ""}> Écrire dans le chat pendant le tirage</label>
+      if (n === 3 && !d.src.includes("twitch")) return `<p class="hint">Le programme ne peut écrire que dans le chat Twitch, et tu ne l'as pas choisi. Dis toi-même le mot à écrire : <b>!${esc(d.word)}</b>. OBS peut aussi l'afficher : c'est à l'étape suivante.</p>`;
+      if (n === 3) return `<label class="chk"><input type="checkbox" data-gz="on_msgs" data-gzr${d.on_msgs ? " checked" : ""}> Écrire dans le chat Twitch pendant le tirage</label>
         ${d.on_msgs ? `${GM.ready ? `<p class="hint">⚠️ ${gzReady()}. Le tirage marche quand même, sans message.</p>` : ""}
           ${fld("À l'ouverture (vide = aucun)", `<textarea class="txt" rows="2" data-gz="msg_open" maxlength="400">${esc(d.msg_open)}</textarea>` + msgVars("gvopen"))}
           ${fld("Rappel", `<select data-gz="remind" data-gzr>${[...new Set([0, 2, 5, 10, d.remind])].map((v) => opt(v, v ? `Toutes les ${v} min` : "Aucun", d.remind === v)).join("")}</select>`)}
@@ -4348,6 +4450,8 @@
       if (n === 2) return d.byChat && !word.test(d.cmd) ? "La commande doit être un seul mot, sans espace (ex. !roue)" : d.byEv && EV_UNIT[d.event] && d.min < 1 ? "Indique une quantité d'au moins 1" : d.say && /^\s*[\/.!]/.test(d.chat) ? "Le message ne peut pas commencer par / . ou !" : "";
     } else {
       if (n === 0) return !word.test(d.word) ? "Le mot-clé doit être un seul mot, sans espace (ex. !participer)" : "";
+      if (n === 1 && d.src.includes("youtube") && !config.youtube) return "Indique ton @pseudo YouTube, ou décoche YouTube";
+      if (n === 1 && d.src.includes("tiktok") && !GM.tiktok.user) return "Indique ton @pseudo TikTok, ou décoche TikTok";
       if (n === 3 && d.on_msgs) return [d.msg_open, d.remind ? d.msg_remind : "", d.msg_win].some((m) => /^\s*[\/.!]/.test(m)) ? "Un message ne peut pas commencer par / . ou !" : "";
     }
     return "";
@@ -4420,6 +4524,7 @@
       GZ.n = 1; drawGz();
     }; });
     box.querySelectorAll("[data-gzw]").forEach((b) => { b.onclick = () => { box.querySelector('[data-gz="word"]').value = "!" + b.dataset.gzw; }; });
+    if (GZ.kind === "give") gvChatsBind(box, (src) => { if (src) GZ.d.src = src; redraw(); });
     box.querySelectorAll("[data-gzl]").forEach((b) => { b.onclick = () => { GZ.d.level = b.dataset.gzl; redraw(); }; });
     box.querySelectorAll("[data-gzwh]").forEach((b) => { b.onclick = () => { GZ.d.wheel = b.dataset.gzwh === "1"; redraw(); }; });
     box.querySelectorAll("input[data-gz]:not([type=checkbox])").forEach((e) => { e.onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); next(); } }; });
@@ -4454,7 +4559,7 @@
       const cdb = (label, icon, act, extra = {}) => ({ label, icon, color: GZ.d.kind === "subathon" ? "#e5484d" : "#f76b15", ...extra, action: { type: "countdown", id: GZ.saved, ...act } });
       const buttons = cn ? [...(GZ.d.bPlus ? [cnb(GZ.d.name.trim() + " +1", ci, { do: "add", n: 1 })] : []), ...(GZ.d.bMinus ? [cnb(GZ.d.name.trim() + " −1", ci, { do: "add", n: -1 })] : []), ...(GZ.d.bZero ? [cnb(GZ.d.name.trim() + " à 0", "↺", { do: "reset" }, { confirm: true })] : [])]
         : tm ? [cdb(GZ.d.name.slice(0, 40), GZ.d.kind === "subathon" ? "🔥" : "⏳", { do: "toggle" }, { state: "countdown:" + GZ.saved }), ...(GZ.d.kind === "subathon" ? [cdb("+5 min", "➕", { do: "add", n: 300 })] : [])] : wh ? [{ label: GZ.d.name.slice(0, 40), icon: "🎡", color: "#d6409f", action: { type: "wheel", id: GZ.saved } }]
-        : [{ label: "Tirage", icon: "🎁", color: "#30a46c", state: "giveaway:open", action: { type: "giveaway", do: "toggle" } }, { label: "Gagnant", icon: "🏆", color: "#ffc53d", action: { type: "giveaway", do: "draw" } }];
+        : LG.v([{ label: "Tirage", icon: "🎁", color: "#30a46c", state: "giveaway:open", action: { type: "giveaway", do: "toggle" } }, { label: "Gagnant", icon: "🏆", color: "#ffc53d", action: { type: "giveaway", do: "draw" } }]);
       GZ.made = await editOp({ op: "addMany", page: GZ.page, buttons }, buttons.length < 2 ? "Bouton créé ✓" : "Boutons créés ✓");
       drawGz();
     };
@@ -4494,7 +4599,7 @@
   function bindStu(box, redraw) {
     box.querySelectorAll("[data-stu]").forEach((b) => b.onclick = async () => {
       const op = b.dataset.stu;
-      if (op === "remove" && !confirm("Retirer la source « Affichages (Stream Deck) » de toutes les scènes d'OBS ? Tes réglages sont gardés.")) return;
+      if (op === "remove" && !confirm(`Retirer la source « Affichages (${config.obsTag}) » de toutes les scènes d'OBS ? Tes réglages sont gardés.`)) return;
       if (op === "clean" && !confirm(`Supprimer d'OBS : ${STU.old.join(", ")} ?\n\nLeur position dans OBS sera perdue. Tu pourras les remettre depuis leur section dans ⚙️.`)) return;
       b.disabled = true;
       await stuOp(op, op === "clean" ? { names: STU.old } : {});
@@ -4697,7 +4802,7 @@
     if (!box) return;
     const r = await loadOv();
     if (!r) { box.innerHTML = `<p class="hint">⚠️ Impossible de lire les alertes.</p>`; return; }
-    const obsTxt = r.studio && !r.obs ? "✅ Les alertes passent par le studio des affichages." : r.obs === true ? "✅ La source « Alertes (Stream Deck) » est dans OBS." : r.obs === false ? "La source n'est pas encore dans OBS." : "";
+    const obsTxt = r.studio && !r.obs ? "✅ Les alertes passent par le studio des affichages." : r.obs === true ? `✅ La source « Alertes (${config.obsTag}) » est dans OBS.` : r.obs === false ? "La source n'est pas encore dans OBS." : "";
     box.innerHTML = `<p class="hint">Un GIF, un texte et une animation s'affichent sur ton stream quand quelqu'un s'abonne, envoie des bits, fait un raid… ou quand tu appuies sur un bouton.
         Pas de fond vert : c'est une <b>source navigateur</b> transparente dans OBS.</p>
       <p class="hint" id="ovSt">${r.connected ? "🟢 OBS affiche la page d'alertes." : "⚪ OBS n'affiche pas la page en ce moment."}${obsTxt ? " " + obsTxt : ""}</p>
@@ -4755,14 +4860,14 @@
 
   // ---- Messages automatiques dans le chat Twitch ----
   const DAYS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
-  const AM_PRESETS = [
+  const AM_PRESETS = LG.v([
     { e: "🤝", t: "Partenariat d'une soirée", r: { label: "Partenariat", quand: "date", every: 20, delay: 5, live: true, messages: ["Ce soir, le live est en partenariat avec [marque] ! 🎉 Profite de -10 % avec le code [CODE] 👉 [lien]", "Merci à [marque] de soutenir la chaîne ce soir 💜 Code [CODE] 👉 [lien]"] } },
     { e: "📣", t: "Mes réseaux", r: { label: "Réseaux", quand: "live", every: 30, delay: 10, messages: ["Retrouve-moi aussi sur Instagram et TikTok : @[pseudo] 📸"] } },
     { e: "💜", t: "Rappel follow", r: { label: "Follow", quand: "live", every: 45, delay: 15, messages: ["Tu passes un bon moment ? Pense à follow, ça aide énormément la chaîne 💜"] } },
     { e: "💬", t: "Discord", r: { label: "Discord", quand: "live", every: 40, delay: 20, messages: ["Rejoins la commu sur Discord 👉 [lien]"] } },
-    { e: "🗓️", t: "Chaque semaine", r: { label: "Planning", quand: "jours", days: [4], from: "20:00", to: "23:00", every: 60, delay: 0, live: true, messages: ["Le planning des lives est sur [lien] 🗓️"] } }];
-  const hm = (t) => new Date(t * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  const dt = (s) => { const d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); };
+    { e: "🗓️", t: "Chaque semaine", r: { label: "Planning", quand: "jours", days: [4], from: "20:00", to: "23:00", every: 60, delay: 0, live: true, messages: ["Le planning des lives est sur [lien] 🗓️"] } }]);
+  const hm = (t) => new Date(t * 1000).toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" });
+  const dt = (s) => { const d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString(LG.loc, { weekday: "short", day: "numeric", month: "short" }) + " à " + d.toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" }); };
   function amWhen(r) {
     let w = r.quand === "date" ? (r.end ? (r.start.slice(0, 10) === r.end.slice(0, 10) ? `le ${dt(r.start)} jusqu'à ${r.end.slice(11)}` : `du ${dt(r.start)} au ${dt(r.end)}`) : `à partir du ${dt(r.start)}`)
       : r.quand === "jours" ? `chaque ${(r.days || []).map((x) => DAYS[x]).join(", ")} de ${r.from} à ${r.to}` : "pendant tes lives";
@@ -4888,7 +4993,7 @@
       <p class="hint">Coche seulement pour toi (changement de PC) : ce fichier contiendra tes mots de passe. Sans la case, tu peux le partager, mais il montre tes boutons, y compris les programmes et commandes.</p>
       <div class="srow"><button class="sb primary" id="bkGo">💾 Sauvegarder</button><button class="sb" id="bkPick">📂 Restaurer un fichier</button><input type="file" id="bkFile" accept=".zip" hidden></div>
       <div id="bkMsg"></div>
-      ${(r.files || []).map((f) => `<div class="bkl"><span><b>${esc(kind(f.name))}</b><br>${new Date(f.time * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} · ${fileSize(f.size)}</span><button class="sb" data-bk="${esc(f.name)}">Restaurer</button></div>`).join("")}`;
+      ${(r.files || []).map((f) => `<div class="bkl"><span><b>${esc(kind(f.name))}</b><br>${new Date(f.time * 1000).toLocaleString(LG.loc, { dateStyle: "short", timeStyle: "short" })} · ${fileSize(f.size)}</span><button class="sb" data-bk="${esc(f.name)}">Restaurer</button></div>`).join("")}`;
     const msg = (h) => { if ($("bkMsg")) $("bkMsg").innerHTML = h; };
     const bad = (e) => msg(`<div class="det err">${esc(e.message)}</div>`);
     $("bkGo").onclick = async () => {
@@ -4956,7 +5061,7 @@
     } catch { player = null; toast("Impossible d'écouter ce son ici"); }
   }
   // Sortie des sons : ce PC, ou une source à part dans OBS avec ses propres pistes (pour les garder hors de la VOD)
-  const leadTxt = (ms) => ms ? (ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " s" : "aucun";
+  const leadTxt = (ms) => ms ? (ms / 1000).toLocaleString(LG.loc, { maximumFractionDigits: 2 }) + " s" : "aucun";
   function paintSoundOut(msg = "") {
     const box = $("sndOut"), o = SOUT;
     if (!box || !o) return;
@@ -4983,7 +5088,7 @@
       ${obs ? `<label class="chk"><input type="checkbox" id="sndBoth"${o.both ? " checked" : ""}> Jouer aussi sur ce PC, pour m'entendre</label>
         <p class="hint">⚠️ Si OBS capte le son de ce PC, les sons seront alors aussi sur les pistes de cette capture (et dans la VOD).</p>
         <div class="srow"><button class="sb" data-out="obs">🔧 Installer / réparer dans OBS</button><button class="sb danger" id="sndRm">Retirer d'OBS</button></div>
-        <p class="hint">Ajoute la source « Soundboard (Stream Deck) » à chacune de tes scènes. Un seul son à la fois.</p>` : ""}
+        <p class="hint">Ajoute la source « Soundboard (${config.obsTag}) » à chacune de tes scènes. Un seul son à la fois.</p>` : ""}
       <div class="srow"><label for="sndVol">Volume général des sons</label><span class="v" id="sndVolV">${o.volume} %</span></div><input type="range" id="sndVol" min="5" max="100" step="5" value="${o.volume}">
       <div class="srow"><label for="sndLead">Décalage au lancement</label><span class="v" id="sndLeadV">${leadTxt(o.delay)}</span></div><input type="range" id="sndLead" min="0" max="5000" step="50" value="${o.delay || 0}">
       <p class="hint">Si le début de tes sons est coupé dans le live, augmente ce réglage : un silence est ajouté avant chaque son, le temps que tout s'ouvre. Commence par 0,3 s. Un bouton peut avoir son propre décalage.</p>
@@ -5043,9 +5148,10 @@
     }
     box.innerHTML = cur + (u.online ? `<div class="srow">${u.version ? `<button class="sb primary" id="majOn">Mettre à jour</button>` : ""}<button class="sb" id="majLook">🔍 Rechercher une mise à jour</button></div>
       <label class="chk"><input type="checkbox" id="majAuto"${u.auto ? " checked" : ""}> Rechercher automatiquement (rien ne s'installe sans ton accord)</label>
-      <p class="hint">Ou avec un fichier reçu :</p>` : "") + `<p class="hint">Choisis le zip de la nouvelle version (StreamDeck-mobile-….zip), sans le décompresser. Tes boutons et tous tes réglages sont conservés. N'installe que des fichiers reçus d'une personne de confiance.</p>
+      <p class="hint">Ou avec un fichier reçu :</p>` : "") + `<p class="hint">Choisis le zip de la nouvelle version, sans le décompresser. Tes boutons et tous tes réglages sont conservés. N'installe que des fichiers reçus d'une personne de confiance.</p>
       <div class="srow"><button class="sb" id="majPick">📦 Choisir le fichier zip</button><input type="file" id="majFile" accept=".zip" hidden></div><div id="majMsg"></div>`;
     if (u.setup) box.insertAdjacentHTML("beforeend", instHtml());
+    if (u.python) box.insertAdjacentHTML("afterbegin", pyHtml());
     instBind(box);
     if ($("majNews")) $("majNews").onclick = (e) => { e.preventDefault(); showHello(true); };
     const msg = (html) => { if ($("majMsg")) $("majMsg").innerHTML = html; };
@@ -5576,6 +5682,7 @@
       { s: "#fsBtn", t: "⛶ Plein écran", x: "Cache la barre du navigateur pour profiter de tout l'écran (touche F sur ordinateur)." },
       { s: "#setBtn", t: "⚙️ Les réglages", x: "Tout le reste est ici. Jetons un œil dedans !" },
       { s: "#setQ", pane: "live", t: "🔎 Chercher un réglage", x: "Tape un mot (gif, micro, sub…) : la bonne section s'affiche. Dans chaque section, « ? » explique à quoi elle sert." },
+      { s: '[data-sec="tt"] .fv', pane: "live", t: "⭐ Tes favoris", x: "Touche l'étoile des menus que tu utilises souvent : ils s'affichent dès l'ouverture des réglages. Un 2e clic sur une catégorie la referme et les ramène." },
       { s: '[data-mt="live"]', pane: "live", t: "🔴 Mon live", x: "Ce qui sert à chaque live : titre et jeu, réactions, sons, compteurs, chiffres de tes lives." },
       { s: '[data-sec="ev"] summary', pane: "live", t: "⚡ Réactions au live", x: "Un sub, un raid, des bits, un Super Chat ou quelqu'un qui arrive dans le chat ? Les lampes clignotent, un son part… tout seul." },
       { s: '[data-mt="event"]', pane: "event", t: "🎉 Événement", x: "Pour les moments spéciaux : tirage au sort, roue, subathon et comptes à rebours." },
@@ -5684,18 +5791,28 @@
     if (up.setup && !up.version && isLocal() && Date.now() > +(localStorage.getItem("sd_inst_later") || 0)) {
       $("helloUp").insertAdjacentHTML("beforeend", instHtml(true)); instBind($("helloUp"));
     }
+    if (up.python && !up.version && isLocal()) { $("helloUp").insertAdjacentHTML("beforeend", pyHtml()); instBind($("helloUp")); }
   }
   // ---- Passer de la version zip à la version installée (Python fourni) ----
   const instHtml = (later) => `<div class="det"><b>📦 Nouveau : une vraie installation</b><br>Le programme s'installe maintenant comme les autres applications, sans avoir besoin de Python sur ton PC. Tous tes réglages sont repris.
     <div class="srow" style="margin-top:10px"><button type="button" class="sb primary" data-inst>Voir comment ça se passe</button>${later ? `<button type="button" class="sb" data-instno>Plus tard</button>` : ""}</div></div>`;
+  // Version installée : le Python fourni a vieilli (app/python.txt), l'installateur le remplace sans toucher au reste
+  const pyHtml = () => { const y = config.update.python; return `<div class="det"><b>🔒 Mise à jour de sécurité</b><br>Le moteur fourni avec le programme (Python ${esc(y.now)}) a une version plus sûre : ${esc(y.new)}. Compte une minute, tes réglages ne bougent pas.
+    <div class="srow" style="margin-top:10px"><button type="button" class="sb primary" data-inst>Voir comment ça se passe</button></div></div>`; };
   function instBind(box) {
     box.querySelectorAll("[data-inst]").forEach((b) => { b.onclick = openInstall; });
     box.querySelectorAll("[data-instno]").forEach((b) => { b.onclick = () => { localStorage.setItem("sd_inst_later", Date.now() + 7 * 864e5); b.closest(".det").remove(); toast("D'accord, on en reparle dans une semaine. C'est aussi dans ⚙️ › Mise à jour.", true); }; });
   }
   function openInstall() {
     closeHello(); closeSettings(); ed = null;
-    const box = $("editor").firstElementChild, s = config.update?.setup || {};
-    box.innerHTML = `<div class="edhead"><h2>📦 Passer à la version installée</h2><button class="hbtn" id="inX" aria-label="Fermer">✕</button></div>
+    const box = $("editor").firstElementChild, y = config.update?.python, s = y || config.update?.setup || {};
+    box.innerHTML = y ? `<div class="edhead"><h2>🔒 Mise à jour de sécurité</h2><button class="hbtn" id="inX" aria-label="Fermer">✕</button></div>
+      <p style="margin:0 0 8px">Compte une minute. Fais-le en dehors d'un live.</p>
+      <div class="step"><b>1. Téléchargement</b><p class="hint">Je télécharge l'installateur${s.size ? ` (${Math.round(s.size / 1e6)} Mo)` : ""} et je vérifie qu'il est intact.</p></div>
+      <div class="step"><b>2. L'installateur s'ouvre</b><p class="hint">Suis ses étapes : il ferme le programme et remplace son moteur. Si Windows affiche « Windows a protégé votre ordinateur » : clique sur « Informations complémentaires », puis « Exécuter quand même ».</p></div>
+      <div class="step"><b>3. Le programme redémarre</b><p class="hint">Tes pages, tes comptes et tes sons restent en place. Si Windows redemande l'autorisation du pare-feu : coche « Réseaux privés » et accepte.</p></div>
+      <div id="inMsg" role="status"></div>
+      <div class="edfoot"><span class="grow"></span><button type="button" class="sb" id="inNo">Plus tard</button><button type="button" class="sb primary" id="inGo">Télécharger et installer</button></div>` : `<div class="edhead"><h2>📦 Passer à la version installée</h2><button class="hbtn" id="inX" aria-label="Fermer">✕</button></div>
       <p style="margin:0 0 8px">Compte 2 minutes. Fais-le en dehors d'un live.</p>
       <div class="step"><b>1. Téléchargement</b><p class="hint">Je télécharge l'installateur${s.size ? ` (${Math.round(s.size / 1e6)} Mo)` : ""} et je vérifie qu'il est intact.</p></div>
       <div class="step"><b>2. L'installateur s'ouvre</b><p class="hint">Suis ses étapes. Si Windows affiche « Windows a protégé votre ordinateur » : clique sur « Informations complémentaires », puis « Exécuter quand même ».</p></div>
@@ -5798,7 +5915,7 @@
     const name = obs ? "OBS" : "Streamlabs", other = S.where === "other";
     const cur = (obs ? S.conn.obs : S.conn.streamlabs) || {};
     let body = "", next = "Suivant →";
-    if (k === "hello") body = `<h2>👋 Bienvenue</h2>
+    if (k === "hello") body = `<div class="lgrow">${langRow()}</div><h2>👋 Bienvenue</h2>
       <p>On va le connecter à ton logiciel de stream. Ça prend 2 minutes, et tu pourras tout changer plus tard dans ⚙️.</p>
       <div class="fld"><span>Quel logiciel utilises-tu pour streamer ?</span></div>
       <div class="cards"><button data-app="obs" class="${obs ? "sel" : ""}">OBS Studio<small>Le plus courant</small></button>
@@ -5853,6 +5970,7 @@
       <div class="edfoot">${S.step ? `<button class="sb" id="suBack">← Retour</button>` : `<button class="sb" id="suSkip">${S.firstRun ? "Passer l'assistant" : "Fermer"}</button>`}
         <span class="grow"></span><button class="sb primary" id="suNext">${next}</button></div>`;
 
+    langGo(box);
     box.querySelectorAll("[data-app]").forEach((b) => b.onclick = () => { S.app = b.dataset.app; S.ok = false; S.resHtml = ""; drawSetup(); });
     box.querySelectorAll("[data-where]").forEach((b) => b.onclick = () => { S.where = b.dataset.where; S.ok = false; S.resHtml = ""; drawSetup(); });
     box.querySelectorAll("[data-sc]").forEach((c) => c.onchange = () => S.sel.scenes[c.checked ? "add" : "delete"](c.dataset.sc));
@@ -6267,17 +6385,24 @@
     "👁️ voir œil afficher|🙈 cacher masquer|🆗 ok|✅ valider oui ok|❌ non annuler croix|❓ question aide|❗ attention important|⚠️ attention danger|♻️ recycler|🔄 actualiser recharger|↩️ retour annuler|➡️ suivant flèche|⬅️ précédent flèche|⬆️ haut|⬇️ bas|" +
     "📡 multistream antenne diffusion|📺 télé pub publicité|🎞️ film pellicule|🎨 art dessin peinture|✏️ crayon modifier|🖌️ pinceau|📚 livres|🎓 école|💼 travail|🛒 boutique achat|💸 argent dépense|🪙 pièce|🎟️ ticket|🎫 ticket")
     .split("|").map((x) => { const i = x.indexOf(" "); return [x.slice(0, i), x.slice(i + 1)]; });
+  // Les mêmes, cherchées en anglais
+  const ICON_EN = ("🔴 live red record dot|⏺️ record rec|⏹️ stop square|⏸️ pause|▶️ play|⏭️ next skip|⏮️ previous|🔁 loop repeat replay|🔀 shuffle random|✂️ clip cut scissors|📹 camera video|📷 photo camera|🎥 movie camera|🎬 scene clapper|🖼️ picture frame image|🖥️ screen desktop computer monitor|💻 laptop|📱 phone|⌨️ keyboard hotkey|🖱️ mouse|🎮 game controller|🕹️ arcade joystick|" +
+    "🎙️ mic microphone voice|🎤 mic sing karaoke|🔇 mute silent|🔈 sound low volume|🔉 sound volume|🔊 sound loud volume speaker|🎧 headphones headset|🎵 music note sound|🎶 music notes|🥁 drum|🎸 guitar|🎹 piano keyboard|📯 horn|📢 announcement megaphone|📣 announcement megaphone|🔔 bell notification alert|💬 chat message bubble|✉️ mail message|📍 marker pin|📌 pin|🧹 clean clear broom|🛡️ moderation shield|🚫 forbidden ban|⏱️ stopwatch timer|⏲️ timer|⏰ alarm clock|⌛ hourglass wait|⏳ hourglass wait countdown|" +
+    "☕ coffee break pause brb|🍕 pizza food eat|🍔 burger food|🥤 drink soda|🍺 beer|🛏️ sleep bed|🚽 toilet|🏁 finish end flag|🚩 flag|🏆 trophy win victory|🥇 medal gold first|🎯 target goal|🎲 dice random|🃏 card joker|👋 hello welcome hi wave|👏 clap applause|👍 thumb up ok good|👎 thumb down bad|✋ hand stop|🤝 handshake partner|❤️ heart love red|💜 purple heart twitch|💙 blue heart|💚 green heart|🔥 fire hot hype|⚡ lightning energy fast|💥 boom explosion|✨ sparkles magic|🎉 party confetti|🎁 gift sub present|💰 money donation|💎 diamond bits gem|⭐ star favorite sub|" +
+    "😂 laugh lol|😀 smile happy|😎 cool sunglasses|😱 scared fear shock|😡 angry rage|😭 cry sad|🤔 think|😴 sleep|🤡 clown|💀 death dead skull|👻 ghost|👽 alien|🤖 robot bot|🐱 cat animal|🐶 dog animal|🦆 duck|🐸 frog|💡 light lamp bulb idea|🌈 rainbow colors|🚨 alert siren emergency|🌙 night moon|☀️ sun day|🌧️ rain|❄️ snow cold|🕯️ candle|🚀 rocket start raid launch|✈️ plane travel|🚗 car|🏠 house home|🌐 web internet link browser|🔗 link|📂 folder file|📝 note write title|📊 chart stats poll|📈 rise stats|🔍 search zoom|⚙️ settings gear|🔧 tool wrench|🔒 lock|🔓 unlock|🔑 key|🧩 puzzle several actions|" +
+    "👁️ see eye show|🙈 hide|✅ yes check ok|❌ no cancel cross|❓ question help|⚠️ warning danger|🔄 refresh reload|↩️ undo back|➡️ right next arrow|⬅️ left previous arrow|⬆️ up arrow|⬇️ down arrow|📡 multistream antenna broadcast|📺 tv ad commercial|🎨 art paint draw|✏️ pencil edit|📚 books|🎓 school|💼 work|🛒 shop buy|🪙 coin points|🎟️ ticket giveaway")
+    .split("|").map((x) => { const i = x.indexOf(" "); return [x.slice(0, i), x.slice(i + 1)]; });
   const icNorm = (s) => s.toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   function iconPicks(q) {
     const w = icNorm(q.trim());
-    const list = !w ? ICONS : ICON_DB.filter(([e, k]) => icNorm(k).split(" ").some((x) => x.startsWith(w)) || icNorm(k).includes(w)).map(([e]) => e).slice(0, 48);
+    const list = !w ? ICONS : [...ICON_DB, ...ICON_EN].filter(([e, k]) => icNorm(k).split(" ").some((x) => x.startsWith(w)) || icNorm(k).includes(w)).map(([e]) => e).filter((e, i, a) => a.indexOf(e) === i).slice(0, 48);
     return list.length ? list.map((x) => `<button type="button" data-icon="${x}">${x}</button>`).join("") : `<span class="hint">Rien trouvé : essaie un autre mot, ou colle un emoji dans la case.</span>`;
   }
 
   let ed = null;
   // ---- Assistant de création : premier écran de « ＋ Ajouter », pour être guidé pas à pas ----
   const WZ = () => [
-    ["Le live", [["live", "🔴", "Lancer / couper le live", "Démarre ou arrête le stream"], ["rec", "⏺️", "Enregistrer", "Démarre ou arrête l'enregistrement"], ["title", "📝", "Titre et jeu", "Les change sur Twitch d'un appui"],
+    ["Le live", [["live", "🔴", "Lancer / couper le live", "Démarre ou arrête le stream"], ["rec", "⏺️", "Enregistrement", "Démarre ou arrête l'enregistrement"], ["title", "📝", "Titre et jeu", "Les change sur Twitch d'un appui"],
       ["clip", "✂️", "Clip (replay)", "Garde les dernières secondes"], ...(editInfo.plugins?.multistream ? [["ms", "📡", "Multistream (Aitum)", "Une plateforme ou toutes"]] : [])]],
     ["Scènes et son", [["scene", "🎬", "Changer de scène", "Passe sur une scène d'OBS"], ["mute", "🎙️", "Couper le micro ou un son", "Coupe / rétablit une source audio"],
       ["slider", "🎚️", "Curseur de volume", "Règle le volume d'une source"], ["source", "👁️", "Afficher / masquer", "Une image, une caméra, une alerte…"]]],
@@ -6324,7 +6449,7 @@
   function wizardPick(k) {
     saveWzOff();
     const det = editInfo.detected || {}, p = WZS.p, lamps = [...(editInfo.lsc?.lights || []), ...(editInfo.hue?.lights || [])];
-    const go = (pre, guide) => openEditor(p, null, pre, guide);
+    const go = (pre, guide) => openEditor(p, null, LG.v(pre), guide);
     const st = (do_, extra = {}) => ({ type: "stream", do: do_, ...extra });
     const audio = (det.audio || []).map((n) => [n, n]);
     const done = "Vérifie le nom, l'icône et la couleur, puis touche <b>Enregistrer</b>.";
@@ -6341,7 +6466,7 @@
       case "ms": return drawWizard(["📡 Quelle plateforme ?", "Les plateformes réglées dans le panneau Aitum Multistream d'OBS. Le bouton s'allume pendant leur live.",
         [["*", "📡 Toutes"], ...editInfo.plugins.multistream.map((o) => [o.name, o.name])], (n) => go({ label: n === "*" ? "Multistream" : n.slice(0, 40), icon: "📡", color: "#8e4ec6", action: { type: "multistream", do: "toggle", name: n } }, done), ""]);
       case "source": return go({ label: "", icon: "👁️", color: "#12a594", action: st("toggle_source", { scene: "", source: "" }) }, `Choisis la <b>source</b> (et sa scène si besoin) dans les listes ci-dessous. ${done}`);
-      case "sound": return go({ label: "Son", icon: "🎵", color: "#d6409f", action: { type: "sound", do: "play", file: "", volume: 100 } }, `Choisis un <b>son</b> dans la liste (21 sons inclus) ou ajoute le tien (MP3, WAV). Écoute-le avec ▶. ${done}`);
+      case "sound": return go({ label: "Son", icon: "🎵", color: "#d6409f", action: { type: "sound", do: "play", file: "", volume: 100 } }, `Choisis un <b>son</b> dans la liste ou ajoute le tien (MP3, WAV). Écoute-le avec ▶. ${done}`);
       case "lamp": return go({ label: "Lampe", icon: "💡", color: "#ffc53d", action: { type: "hue", do: "toggle", target: lamps[0]?.id || "" } },
         lamps.length ? `Choisis la <b>lampe</b> et ce qu'elle doit faire (allumer, couleur, clignoter…) dans « Action ». ${done}` : `⚠️ Aucune lampe associée : commence par ⚙️ › Lampes Philips Hue ou LSC. ${done}`);
       case "lslider": return go({ kind: "hue", label: "Lampe", icon: "💡", color: "#ffc53d", hue: lamps[0]?.id || "", action: { type: "hue", do: "toggle", target: lamps[0]?.id || "" } },
@@ -6371,7 +6496,8 @@
   }
 
   // ---- Pages toutes prêtes : remplies avec ce qui est trouvé dans OBS, les lampes, le plugin Multistream… ----
-  function templates() {
+  const templates = () => LG.v(tplList());
+  function tplList() {
     const det = editInfo.detected || {}, sc = det.scenes || [], au = det.audio || [];
     const mic = au.find((a) => /mic|micro/i.test(a)) || "", desk = au.find((a) => /bureau|desktop|pc\b|ordinateur/i.test(a)) || "";
     const lsc = (editInfo.lsc?.lights || []).filter((l) => !l.part), hues = editInfo.hue?.lights || [], ms = editInfo.plugins?.multistream;
@@ -6408,7 +6534,7 @@
     closeSettings(); closePop();
     const poll = kind === "poll", box = $("editor").firstElementChild;
     ed = null; clearInterval(twPollTimer);
-    const form = { title: "", items: poll ? "Oui\nNon" : "Victoire\nDéfaite", secs: 120 };
+    const form = { title: "", items: LG.v(poll ? "Oui\nNon" : "Victoire\nDéfaite"), secs: 120 };
     let cur = null, busy = false;
     const pct = (n, t) => t ? Math.round(n * 100 / t) : 0;
     const left = (x) => x == null ? "" : ` · ⏳ ${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
@@ -6421,7 +6547,7 @@
         const list = poll ? cur.choices : cur.outcomes, tot = list.reduce((a, o) => a + (poll ? o.votes : o.points), 0);
         h += `<div class="pollcur"><b>${esc(cur.title)}</b><small>${STAT[cur.status] || cur.status}${left(cur.left)}</small>
           ${list.map((o) => `<div class="pbar${cur.winner === o.id ? " win" : ""}"><span style="width:${pct(poll ? o.votes : o.points, tot)}%;${poll ? "" : `background:${o.color === "blue" ? "#387aff" : "#f5009b"}`}"></span>
-            <em>${cur.winner === o.id ? "🏆 " : ""}${esc(o.title)}</em><i>${poll ? `${o.votes} vote${o.votes > 1 ? "s" : ""}` : `${o.users} pers. · ${o.points.toLocaleString("fr-FR")} pts`} · ${pct(poll ? o.votes : o.points, tot)} %</i>
+            <em>${cur.winner === o.id ? "🏆 " : ""}${esc(o.title)}</em><i>${poll ? `${o.votes} vote${o.votes > 1 ? "s" : ""}` : `${o.users} pers. · ${o.points.toLocaleString(LG.loc)} pts`} · ${pct(poll ? o.votes : o.points, tot)} %</i>
             ${!poll && ["ACTIVE", "LOCKED"].includes(cur.status) ? `<button type="button" class="sb" data-win="${esc(o.id)}">🏆 Gagnant</button>` : ""}</div>`).join("")}
           <div class="srow" style="flex-wrap:wrap;justify-content:flex-start;margin-top:8px">${poll && live ? `<button type="button" class="sb" data-pend="0">⏹️ Terminer (montrer le résultat)</button><button type="button" class="sb" data-pend="1">🙈 Terminer et masquer</button>` : ""}
           ${!poll && cur.status === "ACTIVE" ? `<button type="button" class="sb" data-pact="prediction_lock">🔒 Fermer les votes</button>` : ""}
@@ -6511,7 +6637,8 @@
   }
 
   // ---- Packs prêts à l'emploi : pages, réactions et affichages d'un coup (POST /api/pack) ----
-  function packs() {
+  const packs = () => LG.v(pkList());
+  function pkList() {
     const det = editInfo.detected || {}, sc = det.scenes || [], T = Object.fromEntries(templates().map((t) => [t.k, t]));
     const mute = T.start.buttons.filter((b) => b.action.do === "toggle_mute");
     const tw = (d, label, icon, x = {}) => ({ label, icon, color: "#8e4ec6", action: { type: "twitch", do: d, ...x } });
@@ -6636,7 +6763,7 @@
     if (!pv || !ed) return;
     const d = ed.d, b = el("div", "btn");
     if (d.color) b.style.setProperty("--c", d.color);
-    b.append(el("span", "ic", d.icon || ({ slider: "🔊", hue: "💡" }[d.kind] || "⬛")), el("span", "lb", d.label || ""));
+    b.append(el("span", "ic", d.icon || ({ slider: "🔊", hue: "💡" }[d.kind] || "⬛")), NT(el("span", "lb", d.label || "")));
     pv.innerHTML = ""; pv.appendChild(b);
     const wh = $("edWHint");
     if (wh) {
@@ -6703,14 +6830,14 @@
     if (v === "cancel") return { type: "cancel", id: "" };
     if (v === "later") {  // l'action actuelle devient la première du minuteur
       const steps = (a.type === "multi" ? a.steps : [a]).filter((x) => !/^(later|cancel)$/.test(x.type)).map((x) => x.type === "advanced" && x.keep == null ? { ...x, keep: "" } : x);
-      return { type: "later", id: "m" + Math.random().toString(36).slice(2, 10), label: "Minuteur", ms: 60000, si_scene: "", steps: steps.length ? steps : [{ type: "stream", do: "scene", scene: "" }] };
+      return { type: "later", id: "m" + Math.random().toString(36).slice(2, 10), label: LG.v("Minuteur"), ms: 60000, si_scene: "", steps: steps.length ? steps : [{ type: "stream", do: "scene", scene: "" }] };
     }
     if (/_source$/.test(v)) return { type: "stream", do: v.slice(7), scene: /_source$/.test(a.do) ? a.scene || "" : "", source: /_source$/.test(a.do) ? a.source || "" : "" };
     if (v.startsWith("stream:")) return { type: "stream", do: v.slice(7), scene: a.scene && a.type === "stream" ? a.scene : "", source: /_source$/.test(a.do) ? d.source || "" : a.source || d.source || "" };
     if (v.startsWith("hue:")) return { type: "hue", do: v.slice(4), target: a.target || d.hue || "" };
     if (v.startsWith("sound:")) return { type: "sound", do: v.slice(6), file: a.file || "", volume: a.volume || 100 };
     if (v.startsWith("tw:")) return { type: "twitch", do: v.slice(3) };
-    if (v === "alert") return { ...ALERT_DEF, text: d.event === "minuteur" ? "C'est l'heure !" : d.kind === "event" ? (AL_TXT[d.event] || "{pseudo} !") : d.label || "" };
+    if (v === "alert") return { ...ALERT_DEF, text: d.event === "minuteur" ? LG.v("C'est l'heure !") : d.kind === "event" ? (AL_TXT[d.event] || "{pseudo} !") : d.label || "" };
     if (v.startsWith("ms:")) return { type: "multistream", do: v.slice(3), name: a.type === "multistream" ? a.name : "" };
     if (v === "wheel") return { type: "wheel", id: a.type === "wheel" ? a.id : (editInfo.wheels?.[0]?.id || "") };
     if (v.startsWith("cr:")) return { type: "credits", do: v.slice(3) };
@@ -6719,7 +6846,7 @@
     if (v.startsWith("cd:")) return { type: "countdown", do: v.slice(3), id: a.type === "countdown" ? a.id : (editInfo.countdowns?.[0]?.id || ""), ...(/add|sub/.test(v) ? { n: a.n || 60 } : {}) };
     if (v.startsWith("gw:")) return { type: "giveaway", do: v.slice(3) };
     if (v.startsWith("goal:")) return { type: "goal", do: v.slice(5), id: a.type === "goal" ? a.id : (editInfo.goals?.[0]?.id || ""), n: v === "goal:set" ? 0 : 1 };
-    if (v === "tts") return { type: "tts", message: d.event === "minuteur" ? "C'est l'heure !" : d.kind === "event" ? (/^(bits|points|yt_super)$/.test(d.event) ? "{pseudo} dit : {message}" : (AL_TXT[d.event] || "Merci {pseudo} !")) : "", rate: 0, volume: 100, max: 200 };
+    if (v === "tts") return { type: "tts", message: d.event === "minuteur" ? LG.v("C'est l'heure !") : d.kind === "event" ? (/^(bits|points|yt_super)$/.test(d.event) ? LG.v("{pseudo} dit : {message}") : (AL_TXT[d.event] || LG.v("Merci {pseudo} !"))) : "", rate: 0, volume: 100, max: 200 };
     if (v.startsWith("vt:")) return { type: "vertical", do: v.slice(3), scene: a.type === "vertical" ? a.scene || "" : "" };
     return { type: v };
   }
@@ -6734,9 +6861,9 @@
   // ---- Alerte à l'écran : GIF + texte + animation + son, affichés par la page d'OBS (⚙️ › Alertes à l'écran) ----
   const ALERT_DEF = { type: "alert", gif: "", fx: "confettis", text: "", ms: 6000, pos: "center", anim: "zoom", size: 40, tcolor: "#ffffff", hl: "#a970ff", sound: "", volume: 80, font: "" };
   const AL_FX = [["confettis", "🎊 Confettis"], ["coeurs", "💜 Cœurs"], ["etoiles", "⭐ Étoiles"], ["diamants", "💎 Diamants"], ["fusees", "🚀 Fusées"], ["feu", "🔥 Feu"], ["pluie", "🪙 Pluie de pièces"], ["none", "Aucune"]];
-  const AL_TXT = { allsub: "{pseudo} rejoint la team !", sub: "{pseudo} rejoint la team !", gift: "{pseudo} offre {n} subs !", bits: "{pseudo} envoie {n} bits !",
+  const AL_TXT = LG.v({ allsub: "{pseudo} rejoint la team !", sub: "{pseudo} rejoint la team !", gift: "{pseudo} offre {n} subs !", bits: "{pseudo} envoie {n} bits !",
     raid: "{pseudo} débarque avec {n} raiders !", hello: "{pseudo} est là !", yt_super: "Super Chat de {pseudo} !", yt_member: "{pseudo} devient membre !",
-    yt_gift: "{pseudo} offre {n} abonnements !", yt_hello: "{pseudo} est là !" };
+    yt_gift: "{pseudo} offre {n} abonnements !", yt_hello: "{pseudo} est là !" });
   const alFile = (n) => `/alertes/f/${encodeURIComponent(n)}?k=${encodeURIComponent(OV?.key || "")}`;
   const alThumb = (n) => /\.(mp4|webm)$/i.test(n) ? `<video src="${esc(alFile(n))}" muted autoplay loop playsinline></video>` : `<img src="${esc(alFile(n))}" alt="" loading="lazy">`;
   let OV = null;  // infos de ⚙️ › Alertes à l'écran (adresse, clé, fichiers)
@@ -7197,7 +7324,7 @@
       state.at = Date.now();
       $("pcDot").className = "dot on";
       // Le PC a été mis à jour : recharge aussi la page sur le téléphone et les autres écrans
-      if (config && state.version !== pageVersion && !ed && !SU && !editing) return location.reload();
+      if (config && (state.version !== pageVersion || state.lang && state.lang !== LG.ui + "/" + LG.view) && !ed && !SU && !editing) return location.reload();
     } catch {
       state = {}; $("pcDot").className = "dot off";
     }
@@ -7212,10 +7339,11 @@
   async function sendCode(code) {
     return (await api("/api/licence", { method: "POST", body: JSON.stringify({ code }) })).licence;
   }
-  const licText = (l) => l.permanent ? "Permanent ✓" : `Valable jusqu'au ${new Date(l.until + "T12:00").toLocaleDateString("fr-FR")}` + (l.daysLeft <= 7 ? ` (encore ${l.daysLeft} jour${l.daysLeft > 1 ? "s" : ""})` : "");
+  const licText = (l) => l.permanent ? "Permanent ✓" : `Valable jusqu'au ${new Date(l.until + "T12:00").toLocaleDateString(LG.loc)}` + (l.daysLeft <= 7 ? ` (encore ${l.daysLeft} jour${l.daysLeft > 1 ? "s" : ""})` : "");
   function showLock(c) {
     const l = c.licence || {};
     $("lock").classList.remove("hidden");
+    $("lockLg").innerHTML = langRow(); langGo($("lockLg"));
     $("lockPc").textContent = l.pc || "?";
     $("lockCopy").onclick = async () => { try { await navigator.clipboard.writeText(l.pc); toast("Identifiant copié ✓", true); } catch { prompt("Identifiant de ce PC :", l.pc); } };
     $("lockDc").classList.toggle("hidden", !c.discord);
@@ -7266,7 +7394,7 @@
         firstLoad = false;
         const h = location.hash;
         if (h) history.replaceState(null, "", location.pathname);
-        if (h === "#qr") openInfo(); else if (h === "#diag") openDiag(); else if (h === "#installe") openDiag(`<div class="det"><b>🎉 Installation terminée</b><br>Tes réglages ont été repris. Il reste à vérifier que ton téléphone se connecte : Windows peut redemander l'autorisation du pare-feu. Si c'est le cas, coche « Réseaux privés » et accepte.</div>`); else if (h === "#tour") startTour(); else if (h === "#settings") openSettings(); else if (h === "#maj") openSettings("majBox"); else if (h === "#setup" || config.setup) openSetup();
+        if (h === "#qr") openInfo(); else if (h === "#diag") openDiag(); else if (h === "#installe") openDiag(`<div class="det"><b>🎉 Installation terminée</b><br>Tes réglages ont été repris. Il reste à vérifier que ton téléphone se connecte : Windows peut redemander l'autorisation du pare-feu. Si c'est le cas, coche « Réseaux privés » et accepte.</div>`); else if (h === "#tour") startTour(); else if (h === "#settings") openSettings(); else if (h === "#langue") openSettings("langBox"); else if (h === "#maj") openSettings("majBox"); else if (h === "#setup" || config.setup) openSetup();
         else showHello();
       }
     } catch (e) {

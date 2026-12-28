@@ -20,6 +20,7 @@
 </style></head>
 <body>
 <div id="list"></div>
+<script src="/langue.js?v=1"></script>
 <script src="/polices.js"></script>
 <script>
   // Chat à l'écran pour OBS : Twitch (lu directement, en anonyme) et/ou YouTube (par le programme). Fond transparent.
@@ -115,9 +116,9 @@
       const ch = r.channel || "";
       if (!first && old !== JSON.stringify(C) + ch) return location.reload();  // réglages changés dans ⚙️ : on repart propre
       chan = ch;
-      if (C.src !== "youtube") { if (chan) twitch(); else add("⚠️ Indique ta chaîne Twitch dans ⚙️ › 💬 Chat", "sys"); }
+      if (C.src !== "youtube") { if (chan) twitch(); else add(LG.t("⚠️ Indique ta chaîne Twitch dans ⚙️ › 💬 Chat"), "sys"); }
       if (C.src !== "twitch" && !ytTimer) youtube();
-      if (q.get("p") === "1" && first) add(`<span class="who" style="color:${esc(nameCol("#b9a3ff"))}">Aperçu</span> : les messages de ton chat s'afficheront ici 👋`);
+      if (q.get("p") === "1" && first) add(`<span class="who" style="color:${esc(nameCol("#b9a3ff"))}">${LG.t("Aperçu")}</span> : ${LG.t("les messages de ton chat s'afficheront ici")} 👋`);
     } catch {}
   }
   // ---- Mode test : faux messages ----

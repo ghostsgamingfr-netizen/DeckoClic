@@ -18,6 +18,7 @@
   #p.go { animation: pop 2.6s both; } @keyframes pop { 0% { opacity: 0; transform: translateY(46px) scale(.6); } 12% { opacity: 1; transform: scale(1.08); } 18%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-22px); } }
 </style></head>
 <body><div id="b"><div id="in"><div id="x"></div><div id="t"></div><div id="p"></div></div></div>
+<script src="/langue.js?v=1"></script>
 <script src="/polices.js"></script>
 <script>
   const q = new URLSearchParams(location.search), K = q.get("k") || "", P = q.get("p") === "1", $ = (i) => document.getElementById(i), z = (n) => String(n).padStart(2, "0");
@@ -27,7 +28,7 @@
   function paint() {
     if (!D) return;
     const left = Math.max(0, D.state === "run" ? D.left - (performance.now() - at) / 1000 : D.left), s = Math.ceil(left - 0.05), end = D.state === "done";
-    const big = end && D.end_text ? D.end_text : clock(end ? 0 : s), sub = end && D.end_text ? "" : D.state === "pause" ? "⏸ " + (D.text || "En pause") : D.text;
+    const big = end && D.end_text ? D.end_text : clock(end ? 0 : s), sub = end && D.end_text ? "" : D.state === "pause" ? "⏸ " + (D.text || LG.t("En pause")) : D.text;
     $("b").className = [D.style, P || D.on ? "show" : "", D.state === "pause" ? "pause" : D.state === "run" && s <= 10 ? "low" : "", busy ? "pop" : ""].join(" ");
     const k = big + "|" + sub + "|" + font;
     if (k === was) return;
@@ -38,7 +39,7 @@
     if (busy || !wait.length) return;
     const l = wait.length > 2 ? wait.splice(0) : [wait.shift()], secs = l.reduce((a, x) => a + x.secs, 0), who = [...new Set(l.map((x) => x.who).filter(Boolean))], e = $("p");
     if (!secs) return pops();
-    e.textContent = `${secs > 0 ? "+" : "−"}${dur(secs)}${who.length === 1 ? " · " + who[0] : who.length ? ` · ${who.length} personnes` : ""}`;
+    e.textContent = `${secs > 0 ? "+" : "−"}${dur(secs)}${who.length === 1 ? " · " + who[0] : who.length ? " · " + LG.t(`${who.length} personnes`) : ""}`;
     busy = true; e.classList.remove("go"); void e.offsetWidth; e.classList.add("go");
     setTimeout(() => { busy = false; pops(); }, 2700);
   }

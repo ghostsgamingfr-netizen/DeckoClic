@@ -14,6 +14,8 @@ import socket
 import threading
 import time
 
+import fichiers
+
 DO = ("toggle", "on", "off", "bri", "color", "white", "scene", "blink", "loop", "seq")
 BLINK_SECS = 15  # durée du clignotement du pont Hue (« lselect ») quand rien n'est choisi
 TARGET_RE = re.compile(r"^((light|group):\d{1,6}|lsc:[A-Za-z0-9]{3,40}(-tige|-base)?)$")  # lsc: = lampes Tuya (tuya.py)
@@ -167,7 +169,7 @@ class Hue:
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(self.data, f, indent=2, ensure_ascii=False)
-        os.replace(tmp, self.path)
+        fichiers.replace(tmp, self.path)
 
     # ---- Association ----
     def pair(self, host):

@@ -56,7 +56,10 @@ if _HERE not in sys.path:
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 from urllib.parse import parse_qs, unquote, urlparse  # noqa: E402
 
+import fichiers  # noqa: E402
 import hue  # noqa: E402
+import langue  # noqa: E402
+import marque  # noqa: E402
 import tuya  # noqa: E402
 import evenements  # noqa: E402
 import generique  # noqa: E402
@@ -78,6 +81,7 @@ import polices  # noqa: E402
 import studio  # noqa: E402
 import roues  # noqa: E402
 import tirage  # noqa: E402
+import tiktok  # noqa: E402
 import titres  # noqa: E402
 import messages_auto  # noqa: E402
 import minuteurs  # noqa: E402
@@ -120,6 +124,25 @@ WEB_DIR = os.path.join(APP_DIR, "web")
 USER_FILES = ("config.json", "affichage.json", "config.sauvegarde.json", "twitch.json")
 
 
+def set_language(cfg, req):
+    """{ui, view} : langue de l'interface, langue des viewers ("" = la même). Les textes proposés par le programme et pas modifiés suivent."""
+    ui0, view0 = cfg.get("langue") or "fr", cfg.get("langue_viewers") or cfg.get("langue") or "fr"
+    for k, name in (("ui", "langue"), ("view", "langue_viewers")):
+        if k in req:
+            if req[k] not in langue.LANGS and not (k == "view" and not req[k]):
+                raise ValueError("langue inconnue")
+            cfg[name] = req[k]
+            if not req[k]:
+                cfg.pop(name)
+    ui1, view1 = cfg.get("langue") or "fr", cfg.get("langue_viewers") or cfg.get("langue") or "fr"
+    if ui1 != ui0:  # noms des boutons de départ
+        with open(EXAMPLE_PATH, encoding="utf-8") as f:
+            langue.example(cfg, ui0, ui1, json.load(f))
+    if view1 != view0:
+        langue.switch(cfg, view0, view1, [v for v in tirage.DEFAULT.values() if isinstance(v, str) and not v.startswith("#")] + ["fidelite", fidelite.MSG, fidelite.MSG0, minuteurs.CMD_MSG]
+                      + list(generique.TITLES.values()) + list(generique.TEXT.values()))
+
+
 def prepare_data():
     """Crée data/ au premier lancement ; récupère les fichiers d'une ancienne version (rangés à côté de server.py)."""
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -131,6 +154,12 @@ def prepare_data():
                 print(f"  {name} déplacé dans {DATA_DIR}")
     if not os.path.exists(CONFIG_PATH):
         shutil.copyfile(EXAMPLE_PATH, CONFIG_PATH)
+        if langue.system() != "fr":  # Windows dans une autre langue : tout de suite en anglais (modifiable à l'écran suivant)
+            with open(CONFIG_PATH, encoding="utf-8") as f:
+                data = json.load(f)
+            set_language(data, {"ui": langue.system()})
+            with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
         print(f"  Première utilisation : configuration créée dans {CONFIG_PATH}")
         print("  Règle l'adresse et le mot de passe d'OBS dans ⚙️ (en haut à droite de la page).")
 SYSTEM = platform.system()
@@ -152,8 +181,7 @@ class Config:
         with self.lock:
             mtime = os.path.getmtime(self.path)
             if mtime != self.mtime:
-                with open(self.path, encoding="utf-8") as f:
-                    data = json.load(f)
+                data = fichiers.load(self.path)
                 if not data.get("token"):
                     data["token"] = secrets.token_hex(4)
                     with open(self.path, "w", encoding="utf-8") as f:
@@ -321,6 +349,7 @@ class WSClient:
 class OBSClient(WSClient):
     name = "OBS"
     hint = "serveur WebSocket activé dans Outils ?"
+    on_login = None
 
     def configure(self, cfg):
         self.configure_conn(cfg.get("host", "127.0.0.1"), int(cfg.get("port", 4455)), cfg.get("password", ""))
@@ -344,6 +373,8 @@ class OBSClient(WSClient):
         self._send_json({"op": 1, "d": identify})
         if self._recv_message().get("op") != 2:
             raise StreamError("identification OBS échouée")
+        if self.on_login:  # dans un autre fil : la connexion est en cours d'utilisation
+            threading.Thread(target=self.on_login, daemon=True).start()
 
     def request(self, request_type, data=None):
         with self.lock:
@@ -688,6 +719,7 @@ COMMANDS = None  # commandes du chat (!discord…)
 RESUME = None  # résumé de fin de live
 AUTO = None  # messages automatiques dans le chat Twitch
 YOUTUBE = None  # chat YouTube (lecture, réactions)
+TIKTOK = None  # chat TikTok Live (essai : tirage au sort)
 SEQ = sequence.Sequences()
 HEALTH = sante.Health()
 SOUNDS = sons.Sounds(SOUNDS_DIR)
@@ -722,7 +754,7 @@ TWITCH_DO = ("title", "marker", "commercial", "clear", "raid", "unraid", "say", 
 
 def clip_text(msg, url):
     """Message d'un clip : {lien} remplacé, ou ajouté à la fin s'il a été oublié."""
-    msg = str(msg or "").strip() or "🎬 Clip : {lien}"
+    msg = str(msg or "").strip() or langue.d("🎬 Clip : {lien}")
     return (msg if "{lien}" in msg else msg + " {lien}").replace("{lien}", url)
 
 
@@ -831,7 +863,7 @@ def overlay_version():
             out = max(out, int(os.stat(os.path.join(WEB_DIR, n)).st_mtime))
         except OSError:
             pass
-    return out
+    return out if langue.viewers() == "fr" else f"{out}-{langue.viewers()}"  # langue changée : rechargée aussi
 
 
 def studio_items(cfg):
@@ -881,7 +913,7 @@ DISCORD = os.environ.get("STREAMDECK_DISCORD", "https://discord.gg/ds3dDnAEPr")
 if not re.match(r"https://discord\.(gg|com/invite)/[A-Za-z0-9-]+$", DISCORD):
     DISCORD = ""
 DISCORD_BUGS = "https://discord.gg/9bk4dz8dPa" if DISCORD else ""  # salon des bugs et idées
-NOM = "Télécommande de live"  # nom provisoire, montré partout (à changer aussi dans tray.py, raccourci.py et web/)
+NOM = marque.NOM
 
 
 def show_title(cfg):
@@ -1311,7 +1343,7 @@ def obs_stats():
 
 def get_state(cfg):
     app = current_app(cfg)
-    state = {"app": "OBS" if app == "obs" else "Streamlabs", "obs": False, "muted": {}, "version": VERSION,
+    state = {"app": "OBS" if app == "obs" else "Streamlabs", "obs": False, "muted": {}, "version": VERSION, "lang": langue.ui() + "/" + langue.viewers(),
              "update": ONLINE.view()["version"]}
     with TIMERS_LOCK:
         state["timers"] = [{"id": k, "label": v[2], "left": max(0, round(v[1] - time.time()))}
@@ -1452,13 +1484,12 @@ def _atomic_write(path, data):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
+    fichiers.replace(tmp, path)
 
 
 def load_ui():
     try:
-        with open(UI_PATH, encoding="utf-8") as f:
-            data = json.load(f)
+        data = fichiers.load(UI_PATH)
         return data if isinstance(data, dict) else None
     except (OSError, ValueError):
         return None
@@ -1474,11 +1505,27 @@ def save_ui(ui):
 def edit_config(mutator):
     """Relit config.json, applique la modification, garde une copie de l'ancienne version et réécrit."""
     with WRITE_LOCK:
-        with open(CONFIG_PATH, encoding="utf-8") as f:
-            data = json.load(f)
+        data = fichiers.load(CONFIG_PATH)
         mutator(data)
         shutil.copyfile(CONFIG_PATH, BACKUP_PATH)
         _atomic_write(CONFIG_PATH, data)
+
+
+def rename_obs_sources():
+    """Le programme a changé de nom : nos sources d'OBS prennent le nouveau (sinon elles seraient créées une 2e fois)."""
+    try:
+        pairs = marque.old_sources([i.get("inputName") or "" for i in OBS.request("GetInputList").get("inputs", [])])
+        for old, new in pairs.items():
+            OBS.request("SetInputName", {"inputName": old, "newInputName": new})
+            print(f"  OBS : « {old} » s'appelle maintenant « {new} »")
+        if pairs:
+            def swap(data):
+                for k in ("pages", "evenements", "minuteurs"):
+                    if k in data:
+                        data[k] = marque.replace_source(data[k], pairs)
+            edit_config(swap)
+    except (StreamError, OSError, ValueError) as e:
+        print(f"  OBS : sources pas renommées : {e}")
 
 
 UNDO = annuler.Undo()
@@ -2033,8 +2080,8 @@ def apply_edit(cfg, req, local):
         colors = ("#0090ff", "#30a46c", "#f76b15", "#8e4ec6", "#e5484d", "#ffc53d", "#12a594", "#d6409f")
         btns = [{"label": os.path.splitext(n)[0][:40], "icon": "🎵", "color": colors[i % len(colors)],
                  "state": f"sound:{n}", "action": {"type": "sound", "do": "play", "file": n, "volume": 100}} for i, n in enumerate(names)]
-        btns.append({"label": "Stop", "icon": "⏹️", "color": "#e5484d", "action": {"type": "sound", "do": "stop"}})
-        pages.append({"name": "Sons", "buttons": btns})
+        btns.append({"label": langue.t("Stop"), "icon": "⏹️", "color": "#e5484d", "action": {"type": "sound", "do": "stop"}})
+        pages.append({"name": langue.t("Sons"), "buttons": btns})
     elif op == "renamePage":
         page(req.get("page"))["name"] = _required(req.get("name"), "le nom de la page", 30)
     elif op == "deletePage":
@@ -2112,9 +2159,9 @@ def public_config(cfg):
     } for i, p in enumerate(cfg.get("pages", []))]
     return {"columns": cfg.get("columns", 4), "title": show_title(cfg),
             "twitch": str(cfg.get("twitch") or "").strip().lstrip("#").lower(), "youtube": str(cfg.get("youtube") or ""),
-            "myChannel": my_channel(cfg), "liveChannel": live_channel(cfg),
+            "myChannel": my_channel(cfg), "liveChannel": live_channel(cfg), "viewLang": cfg.get("langue_viewers") or "",
             "pages": pages, "ui": load_ui(), "setup": bool(cfg.get("premier_lancement")),
-            "version": VERSION, "number": NUMBER, "update": ONLINE.view(), "repo": maj.REPO, "discord": DISCORD, "discordBugs": DISCORD_BUGS, "notes": NOTES}
+            "version": VERSION, "number": NUMBER, "obsTag": marque.OBS, "update": ONLINE.view(), "repo": maj.REPO, "discord": DISCORD, "discordBugs": DISCORD_BUGS, "notes": NOTES}
 
 
 SCENE_ICONS = [(r"jeu|game|gaming|play", "🎮"), (r"chat|tchat|discu|talk|just", "💬"), (r"pause|brb|back|afk", "☕"),
@@ -2424,7 +2471,7 @@ def _route_ip():
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "StreamDeckMobile/1.0"
+    server_version = marque.FICHIER + "/1.0"
 
     def log_message(self, fmt, *args):
         line = str(args[0]) if args else ""
@@ -2478,6 +2525,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             self._visit()
             return self._static("index.html")
+        if path == "/langue.js":  # moteur de traduction + dictionnaire (rien de personnel) ; ?v=1 : pages affichées dans OBS
+            body = langue.script(WEB_DIR, urlparse(self.path).query == "v=1")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return self._send(body)
         if path.startswith("/son/"):  # OBS vient chercher le son à jouer : lien aléatoire de quelques secondes, sans code d'accès
             try:
                 name, lead = OBS_SOUNDS.file_for(path[5:].rsplit(".", 1)[0]) or ("", 0)
@@ -2499,7 +2554,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._static("chat-ecran.html")
             if path == "/chat-ecran/cfg":
                 c = chat_ecran.clean(cfg.get("chat_ecran"))
-                return self._json({"cfg": {**c, "font": c["font"] or STUDIO.font()}, "channel": live_channel(cfg) or "",
+                return self._json({"cfg": {**c, "font": c["font"] or STUDIO.font(), "lang": langue.viewers()}, "channel": live_channel(cfg) or "",
                                    "youtube": bool(cfg.get("youtube"))})
             try:
                 since = int(q.get("since", ["0"])[0])
@@ -2649,6 +2704,8 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     since = 0
                 return self._json(YOUTUBE.messages(since))
+            if path == "/api/tiktok":  # chat TikTok Live (essai) : réglages et état
+                return self._json(TIKTOK.status())
             if path == "/api/events":  # réactions au live : connexion au chat et derniers événements
                 return self._json({**EVENTS.status(), "eventsub": ESUB.status() if ESUB else None})
             if path == "/api/test":
@@ -2867,7 +2924,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _games_info(self):
         return {"wheels": WHEELS.list(), "history": WHEELS.history[::-1], "spinning": WHEELS.busy(), "error": WHEELS.error,
-                "giveaway": GIVE.status(), "channel": live_channel(CONFIG.get()), "myChannel": my_channel(CONFIG.get()), "ready": chat_ready(), "key": ALERTS.key(), "url": obs_view_url(),
+                "giveaway": GIVE.status(), "youtube": bool(CONFIG.get().get("youtube")), "tiktok": TIKTOK.status(), "channel": live_channel(CONFIG.get()), "myChannel": my_channel(CONFIG.get()), "ready": chat_ready(), "key": ALERTS.key(), "url": obs_view_url(),
                 "studio": [i["id"] for i in STUDIO.get()["items"] if i["on"]]}
 
     def _games(self, path):
@@ -3324,11 +3381,12 @@ class Handler(BaseHTTPRequestHandler):
                 edit_config(lambda data: data.__setitem__("maj_auto", on))
                 CONFIG.get()
                 return self._json({"ok": True, "update": ONLINE.view()})
-            if op == "setup":  # passer à la version installée : télécharge l'installateur, le vérifie et l'ouvre
+            if op == "setup":  # passer à la version installée, ou remplacer un Python ancien : télécharge l'installateur, le vérifie et l'ouvre
                 self._body(1000)
-                if not maj.can_install():
+                old_py = maj.python_old()
+                if not old_py and not maj.can_install():
                     raise maj.UpdateError("le programme est déjà installé" if INSTALLED else "l'installateur demande Windows 10 ou 11 en 64 bits : garde cette version")
-                if os.path.normcase(DATA_DIR) != os.path.normcase(os.path.join(ROOT, "data")):
+                if not old_py and os.path.normcase(DATA_DIR) != os.path.normcase(os.path.join(ROOT, "data")):
                     raise maj.UpdateError("tes réglages sont dans un dossier à part (--data) : l'installateur ne saurait pas les reprendre")
                 st = get_state(CONFIG.get()) if LICENCE.ok() else {}
                 if st.get("streaming") or st.get("recording"):
@@ -3336,7 +3394,7 @@ class Handler(BaseHTTPRequestHandler):
                 exe = ONLINE.download_setup()
                 self.log_message("installateur téléchargé et vérifié")
                 if not os.environ.get("STREAMDECK_SANS_FENETRE"):
-                    subprocess.Popen([exe, "/REPRISE=" + ROOT], cwd=os.path.dirname(exe), close_fds=True)
+                    subprocess.Popen([exe] if old_py else [exe, "/REPRISE=" + ROOT], cwd=os.path.dirname(exe), close_fds=True)
                 return self._json({"ok": True})  # ce programme continue : c'est la version installée qui le fermera
             if op == "apply":
                 ver = str(self._body(1000).get("version") or "")
@@ -3450,11 +3508,21 @@ class Handler(BaseHTTPRequestHandler):
         cfg = CONFIG.get()
         path = urlparse(self.path).path
         if path not in ("/api/press", "/api/volume", "/api/color", "/api/edit", "/api/ui", "/api/connection", "/api/setup",
-                        "/api/shortcut", "/api/diag/open", "/api/events/test", "/api/try", "/api/automsg/test", "/api/licence", "/api/youtube", "/api/goals", "/api/commands",
+                        "/api/shortcut", "/api/langue", "/api/diag/open", "/api/events/test", "/api/try", "/api/automsg/test", "/api/licence", "/api/youtube", "/api/tiktok", "/api/goals", "/api/commands",
                         "/api/resume", "/api/resume/test", "/api/chatscreen", "/api/mychannel", "/api/studio", "/api/wheels", "/api/giveaway", "/api/countdowns", "/api/counters", "/api/socials", "/api/credits", "/api/loyalty", "/api/test", "/api/title", "/api/undo", "/api/pack") and not path.startswith(("/api/fonts/", "/api/twitch/", "/api/hue/", "/api/lsc/", "/api/update/", "/api/sound/", "/api/backup/", "/api/alerts/")):
             return self._json({"error": "introuvable"}, 404)
         if not self._authorized(cfg):
             return self._json({"error": "code d'accès invalide"}, 401)
+        if path == "/api/langue":  # aussi pendant le blocage : la personne doit pouvoir lire l'écran
+            try:
+                req = self._body(500)
+                edit_config(lambda d: set_language(d, req))
+                CONFIG.get()
+            except (ValueError, TypeError, AttributeError) as e:
+                return self._json({"ok": False, "error": str(e)}, 400)
+            except OSError as e:
+                return self._json({"ok": False, "error": f"impossible d'écrire : {e}"}, 500)
+            return self._json({"ok": True})
         if path == "/api/licence":  # entrer ou changer le code d'activation
             try:
                 st = LICENCE.set(str(self._body(2000).get("code") or ""))
@@ -3489,6 +3557,20 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as e:
                 return self._json({"ok": False, "error": f"impossible d'écrire : {e}"}, 500)
             return self._json({"ok": True, "myChannel": value, "liveChannel": live_channel(CONFIG.get())})
+        if path == "/api/tiktok":  # {user} | {op: "check"} : lit le chat une minute pour vérifier
+            try:
+                req = self._body(1000)
+                if req.get("op") == "check":
+                    TIKTOK.check()
+                else:
+                    value = tiktok.clean_user(_text(req.get("user"), 300))
+                    edit_config(lambda d: d.update(tiktok=value) if value else d.pop("tiktok", None))
+                    CONFIG.get()
+            except (ValueError, TypeError, AttributeError) as e:
+                return self._json({"ok": False, "error": str(e)}, 400)
+            except OSError as e:
+                return self._json({"ok": False, "error": f"impossible d'écrire : {e}"}, 500)
+            return self._json({"ok": True, **TIKTOK.status()})
         if path == "/api/youtube":  # chaîne YouTube suivie (chat + réactions)
             try:
                 value = youtube.clean_target(_text(self._body(1000).get("channel"), 300))
@@ -3717,14 +3799,14 @@ def already_running(port):
         import urllib.request
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/manifest.json", timeout=2) as r:
             name = r.read().decode("utf-8", "replace")
-            return NOM in name or "Stream Deck" in name  # ancien nom : versions 1.x encore ouvertes
+            return marque.running(name)
     except Exception:
         return False
 
 
 def print_banner(cfg, console):
     port = cfg.get("port", 8765)
-    print("  Télécommande de live — serveur démarré", time.strftime("le %d/%m/%Y à %H:%M"))
+    print(f"  {NOM} — serveur démarré", time.strftime("le %d/%m/%Y à %H:%M"))
     if console:  # le code d'accès n'est pas écrit dans le journal
         print(f"  Sur ton téléphone (même Wi-Fi) : http://{lan_ip()}:{port}/?t={cfg['token']}")
         print(f"  Code d'accès : {cfg['token']}")
@@ -3817,7 +3899,7 @@ def open_server(port):
 
 
 def main():
-    global VISITS, CONFIG, TWITCH, HUE, LSC, EVENTS, ESUB, AUTO, COMMANDS, WHEELS, GIVE, CDOWN, COUNT, SOCIAL, CREDITS, LOYAL, TEST, RESUME, YOUTUBE, LICENCE, UPDATER, ONLINE, RESTART
+    global VISITS, CONFIG, TWITCH, HUE, LSC, EVENTS, ESUB, AUTO, COMMANDS, WHEELS, GIVE, CDOWN, COUNT, SOCIAL, CREDITS, LOYAL, TEST, RESUME, YOUTUBE, TIKTOK, LICENCE, UPDATER, ONLINE, RESTART
     if "--verifier" in sys.argv:  # démarrage à blanc demandé par maj.py : les modules se chargent, c'est tout
         if IS_WIN:
             import raccourci  # noqa: F401
@@ -3841,6 +3923,7 @@ def main():
     print("=" * 60)
     prepare_data()
     CONFIG = Config(CONFIG_PATH)
+    langue.setup(CONFIG.get)
     try:
         for n in sons.rescue_once(DATA_DIR):
             print(f"  Son gardé (il est utilisé par un bouton ou une réaction) : {n}")
@@ -3851,8 +3934,9 @@ def main():
     TWITCH = new_twitch()
     HUE = hue.Hue(HUE_PATH, lan_ip)
     LSC = tuya.Lamps(TUYA_PATH)
-    YOUTUBE = youtube.YouTube(lambda: CONFIG.get().get("youtube"), lambda: evenements.wants_youtube(CONFIG.get()) or GOALS.need()[2] or CDOWN.need()[2] or RESUME.on() or CREDITS.wants("yt_super", "yt_member", "chat"),
-                              lambda ev: EVENTS.handle(ev))
+    YOUTUBE = youtube.YouTube(lambda: CONFIG.get().get("youtube"), lambda: evenements.wants_youtube(CONFIG.get()) or GOALS.need()[2] or CDOWN.need()[2] or RESUME.on() or CREDITS.wants("yt_super", "yt_member", "chat") or GIVE.wanted("youtube"),
+                              lambda ev: EVENTS.handle(ev), lambda m: None if TEST.active() else GIVE.yt(m))
+    TIKTOK = tiktok.TikTok(CONFIG.get, lambda: GIVE.wanted("tiktok") and not TEST.active(), lambda m: GIVE.tt(m))
     EVENTS = evenements.Events(CONFIG.get, lambda: live_channel(CONFIG.get()), lambda a: run_action(a, CONFIG.get()), lambda: SEQ.wait(90))
     game_of = lambda login: "Just Chatting" if TEST and TEST.active() else TWITCH.game(login)  # noqa: E731  (faux viewers : pas de catégorie)
     COMMANDS = commandes.Commands(CONFIG.get, chat_say, lambda: (TWITCH.data or {}).get("login"), game_of, TWITCH.display)
@@ -3866,7 +3950,8 @@ def main():
         CREDITS.count(ev)
     EVENTS.on_event = on_event
     WHEELS = roues.Wheels(os.path.join(DATA_DIR, "roues.json"), chat_say, lambda: live_channel(CONFIG.get()))
-    GIVE = tirage.Giveaway(os.path.join(DATA_DIR, "tirage.json"), CONFIG.get, chat_say, lambda: EVENTS.connected, WHEELS)
+    GIVE = tirage.Giveaway(os.path.join(DATA_DIR, "tirage.json"), CONFIG.get, chat_say, lambda: {"twitch": EVENTS.connected, "youtube": YOUTUBE.connected, "tiktok": TIKTOK.connected}, WHEELS)
+    GIVE.on_open = lambda: (YOUTUBE.wake(), TIKTOK.wake())
     CDOWN = minuteurs.Timers(os.path.join(DATA_DIR, "minuteurs.json"), CONFIG.get, lambda a: run_action(a, CONFIG.get()), chat_say)
     STUDIO.timers = CDOWN.list
     COUNT = compteurs.Counters(os.path.join(DATA_DIR, "compteurs.json"), chat_say, live_since)
@@ -3897,6 +3982,8 @@ def main():
     EVENTS.carry = TEST.carry
     UPDATER = maj.Updater(DATA_DIR)
     ONLINE = maj.Online(VERSION, lambda: CONFIG.get().get("maj_auto", True) is not False)
+    if marque.ANCIENS_OBS:
+        OBS.on_login = rename_obs_sources
     cfg = CONFIG.get()
     port = int(cfg.get("port", 8765))
     open_browser = "--no-browser" not in sys.argv
@@ -3918,6 +4005,7 @@ def main():
 
     TEST.recover()  # après l'ouverture du port : jamais pendant qu'un autre programme teste
     YOUTUBE.start()
+    TIKTOK.start()
     ESUB.start()
     RESUME.start()
     GIVE.start()
@@ -3947,6 +4035,9 @@ def main():
         return
 
     import tray
+    if "--data" not in sys.argv:
+        import raccourci
+        raccourci.rename_old(APP_DIR)
     show = lambda anchor="": webbrowser.open(local_url(CONFIG.get(), anchor))
 
     def toggle_autostart():
@@ -3959,7 +4050,7 @@ def main():
         try:
             import raccourci
             raccourci.create_shortcuts(APP_DIR)
-            icon.notify("Raccourcis créés", "« Télécommande de live » est sur le Bureau et dans le menu Démarrer.")
+            icon.notify("Raccourcis créés", f"« {NOM} » est sur le Bureau et dans le menu Démarrer.")
         except OSError as e:
             tray.message_box(f"Impossible de créer les raccourcis : {e}", error=True)
 
@@ -3979,7 +4070,7 @@ def main():
             {"label": "Quitter", "action": lambda: icon.stop()},
         ]
 
-    icon = tray.Tray(os.path.join(APP_DIR, "icone.ico"), "Télécommande de live — clic droit pour les options", menu, show)
+    icon = tray.Tray(os.path.join(APP_DIR, "icone.ico"), f"{NOM} — clic droit pour les options", menu, show)
 
     def restart():
         relaunch(httpd, True)
@@ -3995,7 +4086,7 @@ def main():
             show("#installe" if taken else "")
         app, info = print_banner(CONFIG.get(), console=False)
         state = f"{app} connecté ✓" if "error" not in info else f"{app} : {info['error']}"
-        title = "Télécommande de live est à jour ✓" if "--apres-maj" in sys.argv else "Télécommande de live est lancé"
+        title = f"{NOM} est à jour ✓" if "--apres-maj" in sys.argv else f"{NOM} est lancé"
         if not LICENCE.ok():
             title, state = "Programme bloqué", "Il faut un code d'activation."
         icon.notify(title, f"{state}\nClic sur l'icône pour ouvrir, clic droit pour les options.")

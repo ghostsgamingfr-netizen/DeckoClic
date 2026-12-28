@@ -32,6 +32,7 @@
 <body>
 <div class="goal" id="g"><div class="top"><span class="title" id="t"></span><span class="num" id="n"></span></div>
   <div class="track"><div class="fill" id="f"></div><div class="pct" id="p"></div></div></div>
+<script src="/langue.js?v=1"></script>
 <script src="/polices.js"></script>
 <script>
   const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
@@ -48,7 +49,7 @@
       g.style.setProperty("--c", d.color);
       if (d.font !== font) { font = d.font; document.body.style.fontFamily = await sdFont(font, q.get("k") || ""); }
       $("t").textContent = (done ? "🎉 " : "") + d.title;
-      $("n").innerHTML = `${d.count.toLocaleString("fr-FR")} <small>/ ${d.target.toLocaleString("fr-FR")} ${UNIT[d.kind] || ""}</small>`;
+      $("n").innerHTML = `${d.count.toLocaleString(LG.loc)} <small>/ ${d.target.toLocaleString(LG.loc)} ${UNIT[d.kind] || ""}</small>`;
       $("f").style.width = Math.max(pct, d.count ? 4 : 0) + "%";
       $("p").textContent = pct + " %";
       if (last !== null && d.count > last) { $("n").classList.remove("bump"); void $("n").offsetWidth; $("n").classList.add("bump"); }

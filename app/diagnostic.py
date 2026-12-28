@@ -16,6 +16,8 @@ import sys
 import threading
 import time
 
+import fichiers
+
 IS_WIN = sys.platform == "win32"
 VPN_RE = re.compile(r"vpn|wireguard|wintun|\btap\b|tap-windows|\btun\b|nordlynx|tailscale|zerotier|hamachi|radmin|openvpn|proton|mullvad|warp|fortinet|anyconnect|expressvpn|surfshark|cyberghost", re.I)
 VIRT_RE = re.compile(r"virtual|hyper-v|vethernet|vmware|virtualbox|\bwsl\b|docker|loopback|bluetooth|wi-fi direct|npcap", re.I)
@@ -282,7 +284,7 @@ class Visits:
                 try:
                     with open(self.path + ".tmp", "w", encoding="utf-8") as f:
                         json.dump({"ip": here}, f)
-                    os.replace(self.path + ".tmp", self.path)
+                    fichiers.replace(self.path + ".tmp", self.path)
                 except OSError:
                     pass
 

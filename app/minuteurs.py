@@ -14,6 +14,8 @@ import secrets
 import threading
 import time
 
+import fichiers
+import langue
 import commandes
 import polices
 
@@ -49,7 +51,8 @@ def say_time(s):
     s = max(0, int(s))
     d, h, m, x = s // DAY, s // 3600 % 24, s // 60 % 60, s % 60
     if d:
-        return f"{d} j {h} h" if h else f"{d} j"
+        j = "j" if langue.viewers() == "fr" else "d"
+        return f"{d} {j} {h} h" if h else f"{d} {j}"
     if h:
         return f"{h} h {m:02d} min" if m else f"{h} h"
     if m:
@@ -115,7 +118,7 @@ def clean(d, action, old=None):
             raise ValueError("la commande du chat : un seul mot, sans espace (ex. subathon)")
         out.update(bits_n=_int(d.get("bits_n"), 1, 1000000, 100), max_one=_int(d.get("max_one"), 0, MAX_SECS, 0),
                    max_total=_int(d.get("max_total"), 0, MAX_SECS, 0), pause_add=d.get("pause_add", True) is not False,
-                   offline="run" if d.get("offline") == "run" else "keep", cmd=cmd, cmd_msg=_line(d.get("cmd_msg", CMD_MSG), 400))
+                   offline="run" if d.get("offline") == "run" else "keep", cmd=cmd, cmd_msg=_line(d.get("cmd_msg", langue.d(CMD_MSG)), 400))
         if out["cmd_msg"].startswith(("/", ".", "!")):
             raise ValueError("la réponse ne peut pas commencer par / . ou !")
         if cmd and not out["cmd_msg"]:
@@ -381,7 +384,7 @@ class Timers:
             tmp = self.path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(self.s, f, ensure_ascii=False)
-            os.replace(tmp, self.path)
+            fichiers.replace(tmp, self.path)
             self.dirty, self.saved = False, self.clock()
         except OSError as e:  # antivirus, disque plein : nouvel essai au prochain passage
             if self.clock() - self.warned > 60:
@@ -403,10 +406,10 @@ class Timers:
         g, out = t.get("add") or {}, []
         for k, (label, _) in GAINS.items():
             if g.get(k):
-                out.append(f"{t.get('bits_n', 100)} bits" if k == "bits" else f"{t.get('reward')}" if k == "points" else label)
+                out.append(f"{t.get('bits_n', 100)} bits" if k == "bits" else f"{t.get('reward')}" if k == "points" else langue.tv(label))
                 out[-1] += f" +{say_time(g[k])}"
-        pause = " (en pause)" if self.s[t["id"]]["state"] == "pause" else ""
-        msg = t.get("cmd_msg") or CMD_MSG
+        pause = " " + langue.tv("(en pause)") if self.s[t["id"]]["state"] == "pause" else ""
+        msg = t.get("cmd_msg") or langue.d(CMD_MSG)
         return msg.replace("{nom}", t["name"]).replace("{temps}", say_time(round(self.left(t["id"]))) + pause).replace("{ajouts}", " · ".join(out)).lstrip("/.!")
 
     def line(self, line):

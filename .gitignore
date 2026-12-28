@@ -11,3 +11,4 @@ __pycache__/
 *.tmp
 *.log
 *.zip
+dev/langues/a-traduire.*

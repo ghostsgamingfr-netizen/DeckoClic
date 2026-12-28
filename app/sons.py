@@ -14,6 +14,8 @@ import threading
 import time
 import zipfile
 
+import fichiers
+
 EXT = (".mp3", ".wav")
 MAX_FILE = 20 * 1024 * 1024
 MAX_TOTAL = 300 * 1024 * 1024
@@ -213,7 +215,7 @@ class Sounds:
         tmp = os.path.join(self.folder, name + ".tmp")
         with open(tmp, "wb") as f:
             f.write(data)
-        os.replace(tmp, os.path.join(self.folder, name))
+        fichiers.replace(tmp, os.path.join(self.folder, name))
         return name
 
     def delete(self, name):
@@ -254,7 +256,7 @@ class Sounds:
                 pass  # en cours de lecture
         with open(dst + ".tmp", "wb") as f:
             f.write(data)
-        os.replace(dst + ".tmp", dst)
+        fichiers.replace(dst + ".tmp", dst)
         return dst
 
     def do(self, a):

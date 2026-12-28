@@ -13,6 +13,8 @@ import re
 import threading
 import time
 
+import fichiers
+import langue
 import commandes
 import evenements
 import polices
@@ -46,14 +48,14 @@ def clean(c):
     secs = {}
     for s in c.get("sections") if isinstance(c.get("sections"), list) else []:
         if isinstance(s, dict) and s.get("k") in TITLES and s["k"] not in secs:
-            secs[s["k"]] = {"k": s["k"], "on": s.get("on", True) is not False, "title": _line(s.get("title", TITLES[s["k"]]), 80)}
+            secs[s["k"]] = {"k": s["k"], "on": s.get("on", True) is not False, "title": _line(s.get("title", langue.d(TITLES[s["k"]])), 80)}
             if s["k"] in TEXTS:
                 secs[s["k"]]["text"] = "\n".join(_line(x, 200) for x in str(s.get("text") or "").split("\n")[:20]).strip()
     old = len(secs)
     keys = list(TITLES)
     for n, k in enumerate(keys):
         if k not in secs:
-            secs[k] = {"k": k, "on": k != "libre" and not old, "title": TITLES[k], **({"text": TEXT[k]} if k in TEXTS else {})}
+            secs[k] = {"k": k, "on": k != "libre" and not old, "title": langue.d(TITLES[k]), **({"text": langue.d(TEXT[k])} if k in TEXTS else {})}
             nxt = next((x for x in list(secs) if x in keys[n + 1:]), None) if old else None
             if nxt:  # rubrique ajoutée par une mise à jour : à sa place, pas après le texte de fin
                 order = [x for x in secs if x != k]
@@ -108,7 +110,7 @@ class Credits:
             self.dirty, self.saved = False, self.clock()
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(txt)
-        os.replace(tmp, self.path)
+        fichiers.replace(tmp, self.path)
 
     # ---- pseudos du live ----
     def wants(self, *kinds):
@@ -120,7 +122,7 @@ class Credits:
         if not who or who == "?":
             return
         if who.lower() in ("ananonymousgifter", "anonymous"):
-            who = "Anonyme"
+            who = langue.tv("Anonyme")
         with self.lock:
             d = self.people.setdefault(kind, {})
             k = str(key or who).lower()
@@ -195,7 +197,7 @@ class Credits:
                 if k in SUM or k in ("resub", "regular"):
                     lst.sort(key=lambda x: -x["n"])
                 more = max(0, len(lst) - c["max"])
-                names = [{"w": x["w"], "d": amount(k, x["n"]) if c["detail"] else ""} for x in lst[:c["max"]]]
+                names = [{"w": x["w"], "d": langue.tv(amount(k, x["n"])) if c["detail"] else ""} for x in lst[:c["max"]]]
             text = self.fill(s.get("text") or "")
             if names or text or k in TEXTS and s["title"]:
                 out.append({"k": k, "title": self.fill(s["title"]), "text": text, "names": names, "more": more})

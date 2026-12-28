@@ -7,6 +7,8 @@ et ça marche aussi quand OBS est sur un autre PC.
 import os
 import re
 
+import fichiers
+
 MIME = {".ttf": "font/ttf", ".otf": "font/otf", ".woff": "font/woff", ".woff2": "font/woff2"}
 MAGIC = {".ttf": (b"\x00\x01\x00\x00", b"true"), ".otf": (b"OTTO", b"\x00\x01\x00\x00"), ".woff": (b"wOFF",), ".woff2": (b"wOF2",)}
 BUILTIN = ("sys", "round", "cond", "impact", "mono", "serif", "comic")
@@ -77,7 +79,7 @@ class Fonts:
         tmp = os.path.join(self.folder, name + ".tmp")
         with open(tmp, "wb") as f:
             f.write(data)
-        os.replace(tmp, os.path.join(self.folder, name))
+        fichiers.replace(tmp, os.path.join(self.folder, name))
         return name
 
     def delete(self, name):

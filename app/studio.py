@@ -10,9 +10,11 @@ import os
 import re
 import threading
 
+import fichiers
 import polices
+import marque
 
-SOURCE = "Affichages (Stream Deck)"
+SOURCE = marque.source("Affichages")
 W, H = 1920, 1080
 MAX_ITEMS = 30
 ID_RE = re.compile(r"^(alerts|chat|wheel|giveaway|social|credits|(goal|timer|count):[0-9a-f]{8})$")
@@ -85,7 +87,7 @@ class Studio:
         with self.lock:
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(d, f, ensure_ascii=False, indent=1)
-            os.replace(tmp, self.path)
+            fichiers.replace(tmp, self.path)
             self.mtime = None
         return d
 

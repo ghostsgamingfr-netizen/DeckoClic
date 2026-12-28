@@ -13,6 +13,7 @@ import secrets
 import threading
 import time
 
+import fichiers
 import commandes
 import polices
 
@@ -100,7 +101,7 @@ class Counters:
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"counters": self.items, "live_at": self.live_at}, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, self.path)
+        fichiers.replace(tmp, self.path)
 
     def list(self):
         with self.lock:

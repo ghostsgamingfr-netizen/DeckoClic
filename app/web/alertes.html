@@ -24,6 +24,7 @@
 <div id="fx"></div>
 <div id="stage"></div>
 <div id="err"></div>
+<script src="/langue.js?v=1"></script>
 <script src="/polices.js"></script>
 <script>
 (() => {
@@ -46,7 +47,7 @@
     } catch { if (++fails === 5) showErr("Programme injoignable (il est fermé ?)"); }
     setTimeout(poll, 700);
   }
-  function showErr(t) { if (!PREVIEW && fails < 5) return; $("err").textContent = t; $("err").style.display = "block"; }
+  function showErr(t) { if (!PREVIEW && fails < 5) return; $("err").textContent = LG.t(t); $("err").style.display = "block"; }
 
   // ---- Joue les alertes l'une après l'autre ----
   async function next() {

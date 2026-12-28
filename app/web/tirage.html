@@ -6,11 +6,12 @@
        display: flex; align-items: center; gap: 24px; opacity: 0; transform: translateY(20px); transition: opacity .4s, transform .4s; }
   #b.show { opacity: 1; transform: none; }
   #l { flex: 1; min-width: 0; } #t { font-size: 34px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #m { font-size: 40px; font-weight: 800; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #m i { font-style: normal; background: var(--c); padding: 2px 16px; border-radius: 12px; }
+  #m { font-size: 40px; font-weight: 800; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #m i { font-style: normal; background: var(--c); padding: 2px 16px; border-radius: 12px; } #m small { font-size: 24px; font-weight: 600; opacity: .85; margin-left: 14px; }
   #n { text-align: center; font-size: 70px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; } #n small { display: block; font-size: 22px; opacity: .85; margin-top: 6px; }
   .win #m { font-size: 58px; animation: pop .6s cubic-bezier(.2,1.6,.4,1); } @keyframes pop { from { transform: scale(.4); opacity: 0; } }
 </style></head>
 <body><div id="b"><div id="l"><div id="t"></div><div id="m"></div></div><div id="n"></div></div>
+<script src="/langue.js?v=1"></script>
 <script src="/polices.js"></script>
 <script>
   const q = new URLSearchParams(location.search), K = q.get("k") || "", P = q.get("p") === "1", $ = (i) => document.getElementById(i);
@@ -24,12 +25,12 @@
         if (d.font !== font) { font = d.font; document.body.style.fontFamily = await sdFont(font, K); }
         b.style.setProperty("--c", d.color); b.classList.toggle("win", !!w);
         b.classList.toggle("show", P || d.open || !!w);
-        const lot = d.lot || "Tirage au sort";
+        const lot = d.lot || LG.t("Tirage au sort");
         let m;
-        if (w) { $("t").textContent = `🎉 ${d.lot ? "Gagne " + d.lot : "Bravo !"}`; m = [w.name]; $("n").innerHTML = w.left == null ? "🏆" : `${w.left}<small>s pour parler</small>`; }
-        else { $("t").textContent = "🎁 " + lot; m = null; $("n").innerHTML = `${d.count}<small>participant${d.count > 1 ? "s" : ""}${d.left != null ? " · " + ms(d.left) : ""}</small>`; }
-        const k = JSON.stringify([m, d.word]);
-        if (k !== was) { was = k; const e = $("m"), n = e.cloneNode(false); if (m) n.textContent = m[0]; else n.innerHTML = "Écris " + E("!" + d.word); e.replaceWith(n); }
+        if (w) { $("t").textContent = `🎉 ${LG.t(d.lot ? `Gagne ${d.lot}` : "Bravo !")}`; m = [w.name, w.src]; $("n").innerHTML = w.left == null ? "🏆" : `${w.left}<small>${LG.t("s pour parler")}</small>`; }
+        else { $("t").textContent = "🎁 " + lot; m = null; $("n").innerHTML = `${d.count}<small>${LG.t(d.count > 1 ? "participants" : "participant")}${d.left != null ? " · " + ms(d.left) : ""}</small>`; }
+        const k = JSON.stringify([m, d.word, d.chats]), sm = (t) => { const e = document.createElement("small"); e.textContent = t; return e; };
+        if (k !== was) { was = k; const e = $("m"), n = e.cloneNode(false); if (m) n.textContent = m[0]; else n.innerHTML = LG.t("Écris") + " " + E("!" + d.word); if (m ? m[1] : d.chats.length) n.append(sm(m ? m[1] : d.chats.join(" · "))); e.replaceWith(n); }
       }
     } catch {}
     setTimeout(poll, 1000);

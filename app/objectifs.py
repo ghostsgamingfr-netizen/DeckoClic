@@ -12,11 +12,13 @@ import re
 import secrets
 import threading
 
+import fichiers
 import polices
+import marque
 
 KINDS = {"subs": "subs", "bits": "bits", "follows": "follows", "yt_super": "Super Chat", "manual": "compteur manuel"}
 MAX_GOALS = 10
-SOURCE = "Objectif : {} (Stream Deck)"
+SOURCE = marque.source("Objectif : {}")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 STYLES = ("barre", "fine", "neon")
 
@@ -68,7 +70,7 @@ class Goals:
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"goals": self.goals}, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, self.path)
+        fichiers.replace(tmp, self.path)
 
     def get(self, gid):
         return next((g for g in self.goals if g.get("id") == gid), None)
