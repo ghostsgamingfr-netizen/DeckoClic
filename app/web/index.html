@@ -458,6 +458,7 @@
   .sheet input[type=range] { width: 100%; accent-color: var(--accent); margin: 2px 0 6px; }
   .sb { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line);
     background: var(--panel2); color: var(--text); cursor: pointer; white-space: nowrap; }
+  .srow > .sb { white-space: normal; text-align: left; }
   .sb:hover { border-color: var(--line2); background: var(--sel); }
   .sb.on { background: var(--accent); border-color: var(--accent); }
   .sb.danger { color: #ffb4b6; border-color: #5b2427; }
@@ -470,7 +471,7 @@
   .sb:disabled { opacity: .35; cursor: default; }
   .pl-top { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
   .pl-top b { flex: 1; font-size: 14px; }
-  .pl-top .sb { padding: 4px 9px; }
+  .pl-top .sb { padding: 4px 9px; } @media (max-width: 345px) { .pl-top { gap: 4px; } .pl-top .sb { padding: 4px 7px; } }
   .pl-f { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .pl-f > :first-child { grid-column: 1 / -1; }
   .pl-f select, .pl-f .txt { width: 100%; }
