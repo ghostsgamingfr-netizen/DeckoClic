@@ -164,8 +164,9 @@
   .grid.fit > * > .wgrip { width: clamp(9px, calc(var(--u) * .17), 22px); height: min(46px, 60%); font-size: clamp(7px, calc(var(--u) * .13), 13px); border-radius: 5px; }
   .grid.fit > .sl { border-radius: min(var(--br), calc(var(--sh) * .24)); --th: clamp(14px, calc(var(--sh) * .35), 28px); --tk: clamp(5px, calc(var(--sh) * .13), 10px); min-height: var(--sh); overflow: hidden;
     padding-top: clamp(1px, calc(var(--sh) * .17 - 3.4px), 10px); padding-bottom: clamp(1px, calc(var(--sh) * .17 - 3.4px), 10px); }
+  .grid.fit > .sl.tall { aspect-ratio: auto !important; min-height: var(--rh); }
   .grid.fit > .sl .sl-ic { width: clamp(24px, calc(var(--sh) * .68), 54px); height: clamp(24px, calc(var(--sh) * .68), 54px); font-size: clamp(13px, calc(var(--sh) * .33), 26px); }
-  .grid.fit > .sl.sm .sl-ic { max-width: 40px; max-height: 40px; } .grid.fit > .sl .sl-col { width: clamp(16px, calc(var(--sh) * .38), 30px); height: clamp(16px, calc(var(--sh) * .38), 30px); }
+  .grid.fit > .sl.sm .sl-ic { max-width: 40px; max-height: 40px; } .grid.fit > .sl .sl-col { margin: -2px 0 -2px 6px; width: clamp(16px, calc(var(--sh) * .38), 30px); height: clamp(16px, calc(var(--sh) * .38), 30px); }
   .grid.fit > .sl .sl-body { gap: clamp(0px, calc(var(--sh) * .15 - 6px), 6px); }
   .grid.fit > .sl .sl-top { font-size: clamp(10px, calc(var(--sh) * .165), 13px); line-height: 1.2; }
   .grid.fit > .sl input[type=range] { height: clamp(16px, calc(var(--sh) * .43), 34px); }
@@ -1228,6 +1229,11 @@
       e.style.setProperty("--sp", s || n);
       if (s) e.style.aspectRatio = s > 1 ? `${s} / 1` : "";
     });
+    evenSliders(grid, n);
+  }
+  function evenSliders(grid, n) {  // curseur sur une ligne sans bouton : aussi haut que ceux posés à côté d'un bouton
+    const it = gridItems(grid), tall = gridRows(it, n).tall;
+    [...grid.children].forEach((e, i) => { if (!it[i].sl) return; e.classList.toggle("tall", tall.has(i)); e.style.aspectRatio = tall.has(i) ? `${spanOf(it[i].w, it[i].wn, n) || n} / 1` : ""; });
   }
   const GRO = new ResizeObserver((l) => l.forEach((x) => fitSpans(x.target)));
   function pageGrid(p, cols) {
@@ -1279,7 +1285,7 @@
       buttons.forEach((b) => { const w = span(b) || cols; if (pos + w > cols) pos = 0; pos = (pos + w) % cols; });
       for (let k = 0; k < (cols - pos) % cols; k++) grid.appendChild(el("div", "btn empty"));
     }
-    if (!fixed) GRO.observe(grid);  // taille auto : largeurs revues dès que la place change
+    if (fixed) evenSliders(grid, cols); else GRO.observe(grid);  // taille auto : largeurs revues dès que la place change
     return grid;
   }
 
@@ -1533,17 +1539,21 @@
   const FRO = new ResizeObserver(() => fitAll());
   function fitSoon() { requestAnimationFrame(fitAll); }
   function gridRows(items, n) {  // nombre de lignes : b = avec des boutons, f = un bouton sur toute la ligne, s = curseurs seulement
-    const r = { b: 0, f: 0, s: 0 };
-    let pos = 0, k = "";
-    items.forEach(({ w, wn, sl }) => {
+    // tall : curseurs d'une ligne sans bouton, à la même hauteur que ceux posés à côté d'un bouton (sinon un curseur seul en bas est plus petit que les autres)
+    const r = { b: 0, f: 0, s: 0, tall: new Set() }, rows = [];
+    let pos = 0, k = "", row;
+    items.forEach(({ w, wn, sl }, i) => {
       const s = spanOf(w, wn, n) || n, t = sl ? "s" : w > 0 ? "b" : "f";
-      if (pos + s > n) { r[k]++; pos = 0; k = ""; }
+      if (!row || pos + s > n) { rows.push(row = { l: [] }); pos = 0; k = ""; }
       pos += s;
-      k = k === "b" || t === "b" ? "b" : k === "f" || t === "f" ? "f" : "s";
+      row.k = k = k === "b" || t === "b" ? "b" : k === "f" || t === "f" ? "f" : "s";
+      row.l.push(i); if (sl) row.sl = 1; if (sl && s >= n) row.all = 1;
     });
-    if (k) r[k]++;
+    const mix = rows.some((x) => x.k === "b" && x.sl);
+    rows.forEach((x) => { const up = mix && x.k === "s" && !x.all; r[up ? "b" : x.k]++; if (up) x.l.forEach((i) => r.tall.add(i)); });
     return r;
   }
+  const gridItems = (grid) => [...grid.children].map((e) => ({ w: e.dataset.w == null ? 1 : +e.dataset.w, wn: +e.dataset.wn || 0, sl: e.classList.contains("sl") }));
   function gridDim(G, n, t) {  // tailles pour n cases par ligne et un facteur t (1 = taille normale)
     const r = G.rows[n] = G.rows[n] || gridRows(G.items, n), g = Math.max(Math.min(4, G.gap), G.gap * t), cw = (G.W - g * (n - 1)) / n;
     const rh = Math.max(Math.min(TILE, cw), Math.min(cw, t * G.cw)), fh = Math.max(TILE, t * 84), sh = Math.max(SLID, t * 79);
@@ -1561,7 +1571,7 @@
     clearFit(grid); fitSpans(grid);
     const cs = getComputedStyle(grid), n = cs.gridTemplateColumns.split(" ").filter(Boolean).length || 1, gap = parseFloat(cs.columnGap) || 0, W = grid.clientWidth;
     const G = { key, W, gap, n, cw: (W - gap * (n - 1)) / n, h: grid.offsetHeight, rows: {}, auto: grid.classList.contains("auto"),
-      items: [...grid.children].map((e) => ({ w: e.dataset.w == null ? 1 : +e.dataset.w, wn: +e.dataset.wn || 0, sl: e.classList.contains("sl") })) };
+      items: gridItems(grid) };
     G.max = G.auto ? Math.max(n, Math.min(Math.floor((W + 4) / (TILE + 4)), G.items.reduce((s, x) => s + (!x.wn && x.w || 1), 0))) : n;
     G.min = Infinity;
     for (let k = n; k <= G.max; k++) G.min = Math.min(G.min, gridDim(G, k, .1).h);
@@ -4846,7 +4856,7 @@
     const box = $("sgSet"), c = SG.cfg;
     const num = (k, min, max, unit = 1) => `<input class="txt" type="number" inputmode="decimal" data-sgk="${k}" data-u="${unit}" min="${min}" max="${max}" step="${unit > 1 ? "any" : 1}" value="${Math.round(c[k] / unit * 100) / 100}">`;
     const word = (k, off) => `<input class="txt" data-sgk="${k}" maxlength="26" value="${c[k] ? "!" + esc(c[k]) : ""}"${off ? ` placeholder="désactivée"` : ""} autocapitalize="off" spellcheck="false">`;
-    const msg = (t, k) => fld(t, `<textarea class="txt" rows="2" data-sgk="${k}" maxlength="400">${esc(c[k])}</textarea>` + msgVars("sg_" + k.slice(4)));
+    const msg = (t, k) => fld(t, `<textarea class="txt" rows="3" data-sgk="${k}" maxlength="400">${esc(c[k])}</textarea>` + msgVars("sg_" + k.slice(4)));
     box.innerHTML = `<div class="two">${fld("Commande pour demander", word("cmd"))}${fld("Durée maximum (minutes)", num("max", 0.5, 120, 60))}</div>
       <div class="two">${fld("Qui peut demander ?", `<select data-sgk="level">${[["all", "Tout le monde"], ["sub", "Abonnés"], ["vip", "VIP"], ["mod", "Modérateurs"]].map(([v, t]) => opt(v, t, c.level === v)).join("")}</select>`)}${fld("Demandes en même temps par personne (0 = illimité)", num("each", 0, 50))}</div>
       <label class="chk"><input type="checkbox" data-sgk="approve"${c.approve ? " checked" : ""}> Je valide chaque demande avant qu'elle entre dans la file</label>
