@@ -1,1 +1,17 @@
-Nouveau : bouton « 🔁 Rejouer la dernière alerte » (action de bouton, carte dans l'assistant et bouton dans ⚙️ › Alertes à l'écran) : remontre dans OBS la dernière alerte, avec le même pseudo et le même son, si OBS l'a ratée.
+Studio : alertes, chat, objectifs et minuteurs placés à la souris, avec tes propres polices
+Roue et tirage au sort avec le chat Twitch, YouTube et TikTok (essai)
+Songrequest : tes viewers envoient un lien YouTube avec !sr, la musique passe dans ton live
+Chat TikTok Live affiché à part et sur ton live (essai)
+Nombre de viewers séparé : Twitch, YouTube, TikTok (essai)
+Partage d'une section de boutons entre streameurs, avec un simple fichier
+Programme en français et en anglais
+Favoris dans les réglages
+Retour du live, roue et tirage à côté de tes boutons
+Comptes à rebours, subathon et compteurs (morts, victoires…)
+Bandeau de tes réseaux et générique de fin
+Fidélité des viewers, titre et jeu du live, évolution de tes lives
+Mode test : de faux viewers pour tout essayer hors live
+Réglages rangés, recherche, packs, guides pas à pas et bouton Annuler
+Aide « Mon téléphone ne se connecte pas »
+Nouvel installateur Windows, qui reprend tes réglages
+Sons : décalage au lancement ; les sons fournis sont retirés, ceux que tu utilises sont gardés
