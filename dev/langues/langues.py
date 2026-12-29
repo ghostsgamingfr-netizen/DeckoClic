@@ -23,7 +23,7 @@ DICT = os.path.join(ROOT, "app", "langues", LANG + ".json")
 LIST = os.path.join(HERE, "a-traduire.json")   # dernière liste numérotée (pas publiée)
 SAME = os.path.join(HERE, "identiques-" + LANG + ".txt")  # textes volontairement identiques dans les deux langues
 # app/aide/installer-python.html reste en français : la page s'ouvre sans serveur, avant Python (l'installateur, lui, n'en a pas besoin)
-PAGES = ["index.html", "pair.html", "lampes-lsc.html", "windows-bloque.html", "tirage.html", "minuteur.html", "roue.html", "compteur.html", "generique.html",
+PAGES = ["index.html", "pair.html", "lampes-lsc.html", "windows-bloque.html", "tirage.html", "chansons.html", "minuteur.html", "roue.html", "compteur.html", "generique.html",
          "reseaux.html", "objectif.html", "alertes.html", "chat-ecran.html", "affichages.html"]
 EXTRA = ["(essai)", "ACTIF", "(ou", "Roue", "Défi", "Gage", "Cadeau", "Question", "Mini-jeu", "Rien"]  # affichés autrement que par le code lu par extraire.cjs
 SKIP_PY = {"outils", "polices"}

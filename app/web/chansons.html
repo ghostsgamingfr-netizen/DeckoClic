@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Demandes de chansons</title>
+<!-- Lecteur des chansons demandées, dans sa propre source OBS (ses pistes audio). Lecteur officiel de YouTube, jamais modifié ni couvert
+     dans la page ; ne pas toucher aux pubs. Par défaut la source est hors de l'image d'OBS (son seulement). Voir app/chansons.py. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; color-scheme: normal; font-family: "Segoe UI", system-ui, sans-serif; }
+  #s { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #b { --c: #9146ff; position: absolute; display: flex; flex-direction: column; box-sizing: border-box; border-radius: 18px; overflow: hidden; background: rgba(12,13,20,.92); border: 3px solid var(--c); color: #fff; opacity: 0; transition: opacity .5s; }
+  #b.show { opacity: 1; } #b.nocard { border-radius: 12px; } #b.full { border: 0; border-radius: 0; } .full #c { display: none; }
+  #v { flex: 1; min-height: 200px; background: #000; position: relative; } #v iframe, #v > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #v .demo { display: flex; align-items: center; justify-content: center; font-size: 90px; background: linear-gradient(135deg, #1b1d2a, color-mix(in srgb, var(--c) 55%, #1b1d2a)); }
+  #c { flex: none; padding: 9px 16px 12px; } .nocard #c { display: none; }
+  #t { font-size: 23px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #w { display: flex; gap: 12px; font-size: 18px; opacity: .9; margin-top: 1px; } #w span:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #h { font-weight: 700; } #h:empty { display: none; }
+  #p { height: 6px; border-radius: 3px; background: rgba(255,255,255,.2); margin-top: 8px; overflow: hidden; } #p i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 3px; }
+  #err { position: fixed; left: 8px; top: 8px; font: 600 14px "Segoe UI", sans-serif; color: #fff; background: #e5484d; padding: 6px 10px; border-radius: 8px; display: none; }
+</style></head>
+<body><div id="s"><div id="b"><div id="v"></div><div id="c"><div id="t"></div><div id="w"><span id="u"></span><span id="h"></span></div><div id="p"><i></i></div></div></div></div><div id="err"></div>
+<script src="/langue.js?v=1"></script>
+<script src="/polices.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), K = q.get("k") || "", k = encodeURIComponent(K), DEMO = q.get("p") === "1", $ = (i) => document.getElementById(i);
+  const ME = Math.random().toString(36).slice(2, 12), IP = /^[\d.]+$|^\[/.test(location.hostname);
+  let P = null, up = false, cur = null, n = 0, at = 0, dur = 0, st = "", bad = "", font = null, ver = null, fails = 0, moved = 0, vol = -1, asked = 0;
+  let whole = DEMO;
+  function fit(full) {  // full : son seulement, le lecteur prend toute la (petite) source, posée hors de l'image d'OBS
+    if (typeof full === "boolean") whole = full || DEMO;
+    if (whole) return Object.assign($("s").style, { left: 0, top: 0, width: "100%", height: "100%", transform: "" });
+    Object.assign($("s").style, { left: "50%", top: "50%", width: "1920px", height: "1080px" });
+    const z = Math.min(innerWidth / 1920, innerHeight / 1080); $("s").style.transform = `scale(${z}) translate(-50%, -50%)`;
+  }
+  addEventListener("resize", () => fit()); fit();
+  // YouTube refuse la plupart des clips quand la page est ouverte par une adresse IP : on passe par le nom du PC s'il répond.
+  async function named() {
+    if (!IP || DEMO || Date.now() - asked < 60000) return;
+    asked = Date.now();
+    try {
+      const r = await (await fetch(`/chansons/noms?k=${k}`, { cache: "no-store" })).json();
+      for (const h of r.names || []) try {
+        const o = `${location.protocol}//${h}:${location.port || 80}`, x = await fetch(`${o}/chansons/ici?k=${k}`, { cache: "no-store", signal: AbortSignal.timeout(4000) });
+        if (x.ok && (await x.json()).ok) { location.replace(`${o}/chansons?k=${k}`); return new Promise(() => {}); }
+      } catch {}
+    } catch {}
+  }
+  function api() {  // lecteur officiel, chargé à la première chanson
+    if (api.p) return api.p;
+    return api.p = new Promise((ok) => {
+      window.onYouTubeIframeAPIReady = ok;
+      const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { api.p = null; bad = "api"; s.remove(); }; document.head.append(s);
+    });
+  }
+  async function play(c) {
+    n = c.n; at = dur = 0; st = bad = ""; moved = Date.now();
+    await api();
+    if (n !== c.n) return;
+    if (P) { if (up) P.loadVideoById(c.id, c.at || 0); return; }
+    const d = document.createElement("div"); $("v").replaceChildren(d);
+    P = new YT.Player(d, { width: "100%", height: "100%", videoId: c.id, playerVars: { autoplay: 1, controls: 0, disablekb: 1, playsinline: 1, rel: 0, hl: document.documentElement.lang || "fr", iv_load_policy: 3, start: c.at || 0, origin: location.origin }, events: {
+      onReady: () => { up = true; try { P.unloadModule("captions"); } catch {} vol = -1; if (cur && cur.id !== c.id) P.loadVideoById(cur.id, 0); },
+      onStateChange: (e) => { if (e.data === 0 && at > 0) st = "ended"; else if (e.data === 1) { st = "play"; if (bad === "blocked") bad = ""; } },
+      onError: (e) => { bad = String(e.data); },
+      onAutoplayBlocked: () => { bad = "blocked"; } } });
+  }
+  // Qualité : YouTube ignore les demandes de qualité et la choisit d'après la taille du lecteur (mesuré : 480p s'il est petit, 720p et plus sinon).
+  // Mode léger : petit lecteur (jamais sous 200 × 200, règle de YouTube), agrandi à l'affichage. Moins de calcul pour le PC, même son.
+  function size(light) {
+    const v = $("v"), f = v.querySelector("iframe"), W = v.clientWidth, H = v.clientHeight;
+    if (!f || !W || !H) return;
+    const z = light ? Math.max(1, Math.min(W / 320, H / 200)) : 1, w = Math.ceil(W / z) + "px", h = Math.ceil(H / z) + "px", t = `scale(${z})`;
+    if (f.style.width !== w || f.style.height !== h || f.style.transform !== t) Object.assign(f.style, { width: w, height: h, right: "auto", bottom: "auto", transformOrigin: "0 0", transform: t });
+  }
+  function stop() { n = 0; cur = null; st = bad = ""; if (P) { try { P.destroy(); } catch {} P = null; up = false; } $("v").replaceChildren(); }
+  function drive(d) {
+    if (!d.cur) { if (n || P) stop(); return; }
+    cur = d.cur;
+    if (cur.n !== n) return void play(cur);
+    if (!up || st === "ended") return;
+    const s = P.getPlayerState(), wait = d.paused || !d.show, t = P.getCurrentTime() || 0;
+    if (t !== at || wait) moved = Date.now();
+    at = t; dur = P.getDuration() || 0;
+    if (vol !== d.volume) { vol = d.volume; P.unMute(); P.setVolume(vol); }
+    if (wait && (s === 1 || s === 3)) P.pauseVideo(); else if (!wait && (s === 2 || s === 5)) P.playVideo();
+    if (!bad && Date.now() - moved > 90000) bad = "stuck";  // 90 s sans avancer : une pub est plus courte que ça
+  }
+  async function paint(d) {
+    const b = $("b"), c = d.cur;
+    if (d.font !== font) { font = d.font; document.body.style.fontFamily = await sdFont(font, K); }
+    b.style.setProperty("--c", d.color); b.classList.toggle("nocard", !d.card);
+    b.classList.toggle("full", !!d.full); fit(d.full);
+    if (DEMO || d.full) Object.assign(b.style, { left: 0, top: 0, width: "100%", height: "100%" }); else Object.assign(b.style, { left: d.spot.x + "px", top: d.spot.y + "px", width: d.spot.w + "px", height: d.spot.h + "px" });
+    b.classList.toggle("show", !!c && d.show);
+    if (!c) return;
+    size(d.light);
+    $("t").textContent = c.title; $("u").textContent = c.who ? "🎧 " + LG.t("Demandée par") + " " + c.who : "🎧"; $("h").textContent = d.open ? "!" + d.word : "";
+    $("p").firstChild.style.width = DEMO ? "40%" : Math.min(100, 100 * at / (dur || c.secs || 1)) + "%";
+  }
+  async function poll() {
+    try {
+      await named();
+      const r = await fetch(`/chansons/poll?k=${k}` + (DEMO ? "&p=1" : `&c=${ME}&n=${n}&t=${at.toFixed(1)}&d=${dur.toFixed(1)}&s=${st}&e=${encodeURIComponent(bad)}&ip=${IP ? 1 : 0}`), { cache: "no-store" });
+      if (r.status === 403) throw new Error("Adresse périmée : remets le lecteur depuis le programme (⚙️ › Demandes de chansons)");
+      const d = await r.json();
+      if (!r.ok) throw new Error("");
+      if (!DEMO) {
+        if (ver !== null && d.v !== ver && !d.cur) return setTimeout(() => location.reload(), 1500);  // page mise à jour : jamais au milieu d'une chanson
+        ver = ver ?? d.v;
+        if (!d.mine) d.cur = null;  // une autre page joue déjà
+        drive(d);
+      } else if (!$("v").firstChild) $("v").innerHTML = '<div class="demo">🎵</div>';
+      await paint(d);
+      fails = 0; $("err").style.display = "none";
+    } catch (e) { if (++fails > 5) { $("err").textContent = LG.t(e.message.startsWith("Adresse") ? e.message : "Programme injoignable (il est fermé ?)"); $("err").style.display = "block"; if (P && !e.message.startsWith("Adresse")) try { P.pauseVideo(); } catch {} } }
+    setTimeout(poll, 1000);
+  }
+  poll();
+</script></body></html>

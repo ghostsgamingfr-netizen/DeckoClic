@@ -250,8 +250,8 @@ class ObsAlerts:
         except Exception:
             return 1920, 1080
 
-    def install(self, url):
-        w, h = self._size()
+    def install(self, url, size=None):
+        w, h = size or self._size()
         settings = {"url": url, "width": w, "height": h, "reroute_audio": True, "shutdown": False,
                     "restart_when_active": False, "css": ""}
         scenes = [s["sceneName"] for s in self.request("GetSceneList").get("scenes", [])]
@@ -274,6 +274,12 @@ class ObsAlerts:
                 for i in mine:
                     self.request("RemoveSceneItem", {"sceneName": s, "sceneItemId": i})
         return len(roots)
+
+    def move(self, x, y=0):
+        """Déplace la source dans toutes les scènes où elle est (ex. hors de l'image : on n'entend que son son)."""
+        for s in self.request("GetSceneList").get("scenes", []):
+            for i in self._items(s["sceneName"])[0]:
+                self.request("SetSceneItemTransform", {"sceneName": s["sceneName"], "sceneItemId": i, "sceneItemTransform": {"positionX": x, "positionY": y}})
 
     def update_url(self, url):
         if self.installed():

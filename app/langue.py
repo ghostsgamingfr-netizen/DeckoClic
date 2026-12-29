@@ -14,7 +14,8 @@ import re
 LANGS = {"fr": "Français", "en": "English"}
 FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "langues")
 WORDS = {"en": {"participer": "join", "fidelite": "loyalty", "mort": "death", "victoire": "win", "defaite": "loss", "roue": "wheel", "cadeau": "gift", "tombola": "raffle", "jeveux": "iwant",
-                "planning": "schedule", "reseaux": "socials", "sursaut": "jumpscare"}}  # mots de commande proposés
+                "planning": "schedule", "reseaux": "socials", "sursaut": "jumpscare",
+                "musique": "song", "file": "queue", "annuler": "cancel", "suivant": "next"}}  # mots de commande proposés
 DAYS = {"en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")}
 HEAD = re.compile(r"^[^\w{«(@!#+/…\"'-]+")
 TAIL = re.compile(r"(\s*[✓→←✕↗›▾]+|\s*:)+$")
@@ -132,10 +133,10 @@ def switch(cfg, old, new, defaults):
         if isinstance(o, list):
             return [put(x) for x in o]
         if isinstance(o, dict):
-            return {k: swap.get(v, v) if isinstance(v, str) and k in ("word", "cmd", "title", "text") or k in ("msg", "msg0", "cmd_msg", "msg_open", "msg_remind", "msg_win") and isinstance(v, str) and v in swap
+            return {k: swap.get(v, v) if isinstance(v, str) and k in ("word", "cmd", "title", "text") or k.startswith(("cmd_", "msg")) and isinstance(v, str) and v in swap
                     else v if isinstance(v, str) else put(v) for k, v in o.items()}
         return o
-    for k in ("tirage", "fidelite", "minuteurs", "generique"):
+    for k in ("tirage", "fidelite", "minuteurs", "generique", "chansons"):
         if k in cfg:
             cfg[k] = put(cfg[k])
 

@@ -24,7 +24,7 @@ MAX_ZIP, MAX_JSON, MAX_FILES, MAX_BUTTONS = 80 * 1024 * 1024, 2 * 1024 * 1024, 8
 STORES = {"counter": "c", "goal": "g", "wheel": "w", "countdown": "t"}  # éléments joints à la page : repère « @c0 »
 LISTS = {"counter": "counters", "goal": "goals", "wheel": "wheels", "countdown": "countdowns"}
 NAMES = ("scene", "audio", "source", "ms", "vscene")  # noms à relier chez la personne qui importe
-KNOWN = {"stream", "hotkey", "url", "obshotkey", "multistream", "vertical", "twitch", "hue", "alert", "alert_replay", "wheel", "giveaway",
+KNOWN = {"stream", "hotkey", "url", "obshotkey", "multistream", "vertical", "twitch", "hue", "alert", "alert_replay", "wheel", "giveaway", "songs",
          "countdown", "counter", "socials", "credits", "goal", "tts", "sound", "multi", "later", "cancel", "wait"}
 WAS = KNOWN | {"launch", "cmd", "obs", "streamlabs"}
 COUNTER_RE = re.compile(r"\{compteur:([^{}]{1,30})\}", re.I)

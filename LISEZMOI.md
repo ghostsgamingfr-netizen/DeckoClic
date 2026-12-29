@@ -63,7 +63,7 @@ Depuis un autre appareil que le PC du serveur, il faut retaper le mot de passe p
 
 - **🔎 Chercher** : tape un mot (gif, micro, sub, police…), la bonne section s'affiche.
 - **🔴 Mon live** : titre et jeu, réactions, sons, compteurs, chiffres des lives, avertissements, mode test.
-- **🎉 Événement** : tirage au sort, roues, comptes à rebours et subathon.
+- **🎉 Événement** : tirage au sort, demandes de chansons, roues, comptes à rebours et subathon.
 - **🖥️ Écran OBS** : ce que voient tes viewers (studio, alertes, objectifs, bandeau, chat à l'écran, générique).
 - **💬 Chat** : affichage du chat, commandes, messages automatiques, fidélité.
 - **🎨 Apparence** : thème, polices, zoom, sections de boutons, colonnes.
@@ -609,6 +609,23 @@ essai, OBS et bouton. « Tout régler dans l'éditeur complet » donne accès à
 - **La lancer** : ▶ dans ⚙️, un bouton du programme, une réaction au live (sub, bits, points de chaîne…) ou une commande du chat (ex. !roue),
   ouverte à tous, aux abonnés, aux VIP, aux modérateurs ou à toi seul.
 - **Options** : retirer la case une fois sortie, durée, son, message dans le chat avec le résultat.
+
+## 🎧 Demandes de chansons (!sr)
+
+⚙️ › 🎉 Événement › **Demandes de chansons** : pendant un évènement, tes viewers écrivent `!sr` suivi d'un lien YouTube dans ton chat Twitch. La chanson entre dans
+une file et passe toute seule dans OBS.
+
+1. **Mettre le lecteur dans OBS** : ajoute une source à part, sur la **piste 6** par défaut. Coche les pistes que tu veux, comme pour les sons.
+   Par défaut tes viewers entendent seulement la musique ; coche **Montrer aussi la vidéo** pour afficher la vidéo, le titre et le pseudo.
+2. **Ouvrir** : le programme l'annonce dans le chat, puis rappelle la commande toutes les 10 minutes (réglable). **Fermer** arrête les demandes, la file continue.
+
+- **Fenêtre « Demandes »** : à ajouter à côté de tes boutons (ou onglet sur le téléphone). Pause, suivante, volume, ordre de la file (glisse ⠿), retirer, coller un lien toi-même.
+- **Règles** : 10 minutes maximum, 2 demandes en même temps par personne, qui peut demander, validation par toi, mots et pseudos refusés, points de chaîne… tout se change.
+- **Autres commandes** : `!musique` (titre en cours), `!file` (prochaines chansons), `!annuler` (retirer sa demande), `!skip` (voter pour passer) ;
+  modérateurs : `!suivant`, `!sr on`, `!sr off`. Chacune se renomme ou se désactive.
+- **Boutons** : ouvrir / fermer, pause, suivante, volume, tout arrêter.
+- Si OBS est sur un autre PC, il doit pouvoir joindre celui-ci par son nom (même réseau, « Réseau privé » dans Windows) : sinon YouTube refuse la plupart des clips.
+- ⚠️ La plupart des musiques ne sont pas libres de droits : garde-les hors de ta rediffusion (piste VOD de Twitch), ou demande des musiques libres. Une pub YouTube peut passer.
 
 ## 🎁 Tirage au sort dans le chat
 

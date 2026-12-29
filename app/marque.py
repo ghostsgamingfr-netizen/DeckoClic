@@ -8,7 +8,7 @@ OBS = "Stream Deck"                  # entre parenthèses dans le nom des source
 # Noms d'avant : raccourcis renommés, programme déjà ouvert reconnu, sources d'OBS renommées (jamais en double)
 ANCIENS = ("Stream Deck mobile",)
 ANCIENS_OBS = ()
-BASES = ("Affichages", "Alertes", "Chat à l'écran", "Soundboard", "Objectif : ")  # nos sources d'OBS
+BASES = ("Affichages", "Alertes", "Chat à l'écran", "Soundboard", "Demandes de chansons", "Objectif : ")  # nos sources d'OBS
 
 
 def source(base):

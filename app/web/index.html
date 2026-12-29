@@ -236,7 +236,7 @@
   @media (max-width: 480px) {
     header { gap: 5px; padding-left: 10px; padding-right: 10px; flex-wrap: wrap; }
     header h1 { flex-basis: 70px; }
-    #live, #viewers, #testPill, #givePill, #cdPill, #timer, #rec { order: 1; }  /* pendant le live : sur une 2e ligne, les boutons du haut restent à l'écran */
+    #live, #viewers, #testPill, #givePill, #sgPill, #cdPill, #timer, #rec { order: 1; }  /* pendant le live : sur une 2e ligne, les boutons du haut restent à l'écran */
     .hbtn { width: 30px; height: 30px; font-size: 14px; }
     .hbtn svg { width: 16px; height: 16px; }
     .pill { padding: 4px 7px; gap: 5px; }
@@ -398,6 +398,22 @@
   .ytst { color: var(--muted); font-size: 15px; flex: none; cursor: help; }
   .ytst.on { color: #ff3b3b; }
   .msg.ytn { background: rgba(255,59,59,.12); border-left-color: #ff3b3b; }
+  /* Demandes de chansons */
+  .panel .ph > .grow, .chatbar > .grow { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sgw { position: absolute; inset: 0; overflow: auto; padding: 12px; } .chatv > .sgw { position: static; flex: 1; min-height: 0; padding: 12px 4px; }
+  .sgp { container-type: inline-size; font-size: 14px; } .sgp h4 { margin: 14px 0 6px; font-size: 13px; } .sgp h4 small, .sgp small { color: var(--muted); font-weight: 500; }
+  .sgt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .sgt .grow { flex: 1; min-width: 150px; }
+  .sgn { display: flex; gap: 12px; align-items: center; margin-top: 12px; } .sgn img { width: 38%; max-width: 200px; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; background: var(--panel2); flex: none; }
+  .sgp .tt { flex: 1; min-width: 0; } .sgp .tt b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; line-height: 1.25; } .sgn .tt b { font-size: 16px; -webkit-line-clamp: 3; } .sgp .tt small { font-size: 12px; }
+  .sgb { height: 6px; border-radius: 3px; background: var(--track, var(--panel2)); margin-top: 10px; overflow: hidden; } .sgb i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 1.4s linear; }
+  .sgk { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 3px; }
+  .sge { margin: 16px 0; text-align: center; }
+  .sgc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; } .sgc label { flex: 1 1 170px; display: flex; align-items: center; gap: 6px; min-width: 0; } .sgc input { flex: 1; min-width: 60px; } .sgc .v { min-width: 42px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .sgr { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 10px; background: var(--panel2); margin-bottom: 5px; } .sgr.drag { outline: 2px solid var(--accent); opacity: .85; } .sgr.new { outline: 1px solid var(--accent); }
+  .sgr img { width: 56px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; flex: none; background: var(--line); } .sgr .grip { border: 0; background: none; color: var(--muted); font-size: 18px; padding: 8px 4px; cursor: grab; touch-action: none; } .sgr .hbtn { width: 34px; height: 34px; }
+  @container (max-width: 330px) { .sgr img { display: none; } }
+  .sgadd { display: flex; gap: 8px; margin-top: 12px; } .sgadd input { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 14px; } .sgadd .sb { flex: none; }
+  .sgh summary { cursor: pointer; margin: 10px 0 6px; }
   .chat-more { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; border: 0; border-radius: 99px; padding: 8px 14px;
     background: var(--twitch); color: #fff; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
   .chat-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -672,6 +688,7 @@
   .wtip { position: fixed; z-index: 41; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; pointer-events: none; translate: -50% -130%; }
   .colnew { flex: 0 0 70px; border: 2px dashed var(--line2, var(--line)); background: transparent; color: var(--muted); border-radius: 14px; cursor: pointer;
     font: inherit; font-weight: 600; white-space: pre-line; min-height: 160px; }
+  .colside { flex: calc(var(--w, 0) * 100) 1 calc(var(--w, 0) * 220px); min-width: 0; }
   .colgrip { position: absolute; top: 0; bottom: 0; right: -12px; width: 12px; cursor: col-resize; z-index: 3; touch-action: none; display: grid; place-items: center; }
   .colgrip::after { content: ""; width: 4px; height: 56px; border-radius: 4px; background: var(--line2, var(--line)); }
   .colgrip:hover::after, .colgrip.on::after { background: var(--accent); height: 100%; }
@@ -695,7 +712,7 @@
   /* ---- Alertes à l'écran (OBS) ---- */
   .whr { display: flex; gap: 6px; align-items: center; margin: 5px 0; } .whr input:not([type=color]) { min-width: 0; font: inherit; font-size: 14px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
   #editor .whr input[data-it] { flex: 1; width: auto; } #editor .whr input[type=number] { width: 58px; flex: none; } #editor .whr input[type=color] { width: 34px; height: 34px; padding: 2px; border: 0; background: none; flex: none; } .whr small { width: 46px; white-space: nowrap; font-size: 12px; flex: none; text-align: right; color: var(--muted); }
-  #givePill, #cdPill, #testPill { font: inherit; cursor: pointer; } #testPill { background: #f5a524; color: #1a1200; border-color: transparent; font-weight: 800; } .tstb .hint { flex: 1; min-width: 140px; margin: 0; } #cdPill { font-variant-numeric: tabular-nums; }
+  #givePill, #sgPill, #cdPill, #testPill { font: inherit; cursor: pointer; } #testPill { background: #f5a524; color: #1a1200; border-color: transparent; font-weight: 800; } .tstb .hint { flex: 1; min-width: 140px; margin: 0; } #cdPill { font-variant-numeric: tabular-nums; }
   .btn .bval { position: absolute; top: 6px; right: 6px; min-width: 22px; box-sizing: border-box; padding: 3px 7px; border-radius: 999px; background: #000b; color: #fff; font-size: 14px; font-weight: 800; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
   .ewlist .it .vars { grid-column: 1 / -1; min-width: 0; margin-top: -4px; }
   .vars { width: 100%; margin: 4px 0 2px; } .vars summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; padding: 4px 0; } .vars .hint { margin: 4px 0; }
@@ -765,6 +782,7 @@
     <button type="button" id="viewers" class="pill viewers hidden" aria-label="Viewers en ce moment"><span id="viewersI">👁</span> <span id="viewersT"></span></button>
     <button type="button" id="testPill" class="pill hidden" aria-label="Mode test en cours">🧪 TEST</button>
     <button type="button" id="givePill" class="pill hidden" aria-label="Tirage au sort">🎁 <span id="giveT"></span></button>
+    <button type="button" id="sgPill" class="pill hidden" aria-label="Demandes de chansons">🎧 <span id="sgT"></span></button>
     <button type="button" id="cdPill" class="pill hidden" aria-label="Minuteur affiché dans OBS">⏱️ <span id="cdT"></span></button>
     <span id="timer" class="pill timer hidden">⏳ <span id="timerT"></span></span>
     <span id="rec" class="pill rec hidden">REC <span id="recT"></span></span>
@@ -775,7 +793,7 @@
     <button class="hbtn" id="editBtn" title="Modifier les boutons" aria-label="Modifier les boutons">✏️</button>
     <button class="hbtn" id="setBtn" title="Réglages : configuration et personnalisation" aria-label="Réglages">⚙️</button>
   </header>
-  <div id="editBar" class="hidden"><span>✏️ <b>Mode édition</b> : glisse un bouton pour le déplacer (appui long sur téléphone), lâche-le sur un onglet pour le changer de section, touche-le pour le modifier, ou « ＋ » pour en ajouter.<b> Largeur</b> : tire la poignée ⟷ d'un curseur ou d'un bouton (deux curseurs d'une demi-ligne = côte à côte).<span class="deskonly"> Fenêtres : ⠿ pour les déplacer (sur le côté d'une colonne = nouvelle colonne), tire le bord entre deux colonnes pour leur largeur, le bas d'une fenêtre pour sa hauteur.</span></span><button class="sb" id="editTpl">📄 Section toute prête</button><button class="sb" id="editShare">🤝 Partager une section</button><button class="sb primary" id="editDone">Terminé</button></div>
+  <div id="editBar" class="hidden"><span>✏️ <b>Mode édition</b> : glisse un bouton pour le déplacer (appui long sur téléphone), lâche-le sur un onglet pour le changer de section, touche-le pour le modifier, ou « ＋ » pour en ajouter.<b> Largeur</b> : tire la poignée ⟷ d'un curseur ou d'un bouton (deux curseurs d'une demi-ligne = côte à côte).<span class="deskonly"> Fenêtres : ⠿ pour les déplacer (sur le côté d'une colonne = nouvelle colonne), tire le bord droit d'une colonne pour sa largeur, le bas d'une fenêtre pour sa hauteur.</span></span><button class="sb" id="editTpl">📄 Section toute prête</button><button class="sb" id="editShare">🤝 Partager une section</button><button class="sb primary" id="editDone">Terminé</button></div>
   <div id="alert" class="hidden" role="alert"><span id="alertT"></span><button id="alertX">OK</button></div>
   <main id="work"></main>
   <div id="dc" class="hidden"><a id="dcGo" target="_blank" rel="noopener noreferrer" title="Besoin d'aide ? Ouvre le Discord"></a><button type="button" id="dcX" aria-label="Fermer le raccourci Assistance Discord" title="Fermer">✕</button></div>
@@ -1066,6 +1084,8 @@
     if (st === "credits:on") return !!state.credits;
     if (st === "socials:on") return !!state.socials;
     if (st === "giveaway:open") return !!state.giveaway?.open;
+    if (st === "songs:open") return !!state.songs?.open;
+    if (st === "songs:playing") return !!state.songs?.playing;
     if (st?.startsWith("timer:")) return (state.timers || []).some((t) => t.id === st.slice(6));
     if (!st || !state.obs) return null;
     if (st.startsWith("visible:")) return state.visible?.[st.slice(8)] ?? null;
@@ -1121,16 +1141,19 @@
           add.title = "Ajoute une fenêtre (section de boutons, onglets ou chat) dans cette colonne";
           add.onclick = () => { col.panels = col.panels || []; col.panels.push(P("page", 0)); layoutChanged(); };
           c.appendChild(add);
-          if (ci < L.columns.length - 1) {
-            const g = el("div", "colgrip");
-            g.title = "Glisse pour changer la largeur des colonnes (double-clic : même largeur)";
-            g.ondblclick = () => { const B = L.columns[ci + 1], m = ((+col.w || 1) + (+B.w || 1)) / 2; col.w = B.w = m; layoutChanged(); };
+          {
+            const g = el("div", "colgrip"), last = ci === L.columns.length - 1;
+            g.title = last ? "Glisse pour changer la largeur de la dernière colonne (double-clic : toute la place)" : "Glisse pour changer la largeur des colonnes (double-clic : même largeur)";
+            g.ondblclick = () => { if (last) { col.w = Math.min(4, (+col.w || 1) + sideW()); delete L.side; return layoutChanged(); } const B = L.columns[ci + 1], m = ((+col.w || 1) + (+B.w || 1)) / 2; col.w = B.w = m; layoutChanged(); };
             g.addEventListener("pointerdown", (e) => colResize(e, ci, c, g));
             c.appendChild(g);
           }
         }
         if (c.children.length) work.appendChild(c);
       });
+      if (editing || sideW()) {  // place laissée libre à droite de la dernière colonne
+        const s = el("div", "colside"); s.style.setProperty("--w", sideW()); work.appendChild(s);
+      }
       if (editing) {
         const nc = el("button", "colnew", "＋\nColonne");
         nc.title = "Ajoute une colonne à droite (ou glisse une fenêtre ici)";
@@ -1141,12 +1164,14 @@
     } else {
       const ytTab = L.chatTab && L.ytTab !== false;
       const ttTab = L.chatTab && L.ttTab !== false && !!config.tiktok;  // seulement si un pseudo TikTok est réglé
-      const n = config.pages.length, count = n + (L.chatTab ? 1 : 0) + (ytTab ? 1 : 0) + (ttTab ? 1 : 0);
+      const n = config.pages.length, sgTab = config.songs && L.sgTab !== false, sgAt = n + (L.chatTab ? 1 : 0) + (ytTab ? 1 : 0), count = sgAt + (sgTab ? 1 : 0) + (ttTab ? 1 : 0);  // demandes de chansons : après la 1re utilisation
       phonePage = clamp(phonePage, 0, Math.max(0, count - 1));
       if (L.chatTab && phonePage === n) {
         work.appendChild(phoneChat());
       } else if (ytTab && phonePage === n + 1) {
         work.appendChild(phoneYt());
+      } else if (sgTab && phonePage === sgAt) {
+        work.appendChild(phoneYt(sgParts()));
       } else if (ttTab && phonePage === count - 1) {
         work.appendChild(phoneYt(ttParts()));
       } else {
@@ -1156,6 +1181,7 @@
       const names = config.pages.map((p) => p.name);
       if (L.chatTab) names.push("💬 Chat");
       if (ytTab) names.push("▶ YouTube");
+      if (sgTab) names.push("🎧 Demandes");
       if (ttTab) names.push("🎵 TikTok");
       const bar = tabs.appendChild(el("div", "tabsc"));
       names.forEach((name, i) => {
@@ -1324,7 +1350,7 @@
     if (!$("settings").classList.contains("hidden")) buildPanels();
   }
   const panelOpts = (kind) => opt("tabs", "📑 Onglets (toutes les sections)", kind === "tabs") + config.pages.map((pg, i) => opt("page:" + i, "📄 " + pg.name, kind === "page:" + i)).join("")
-    + opt("chat", "💬 Chat Twitch", kind === "chat") + opt("yt", "▶ Chat YouTube", kind === "yt") + opt("tt", "🎵 Chat TikTok", kind === "tt") + "<hr>" + opt("new", "＋ Nouvelle section…");
+    + opt("chat", "💬 Chat Twitch", kind === "chat") + opt("yt", "▶ Chat YouTube", kind === "yt") + opt("tt", "🎵 Chat TikTok", kind === "tt") + opt("sg", "🎧 Demandes de chansons", kind === "sg") + "<hr>" + opt("new", "＋ Nouvelle section…");
   // Nouvelle section sans passer par ⚙️ ; put(n) = où la montrer. « Annuler » retire la page ET remet l'affichage d'avant.
   async function newPage(put) {
     const name = askText("Nom de la nouvelle section :");
@@ -1352,7 +1378,7 @@
     bar.innerHTML = `<button class="pgrip" title="Glisse pour déplacer cette fenêtre (dans une autre colonne, au-dessus, en dessous, ou sur le côté pour créer une colonne)" aria-label="Déplacer la fenêtre">⠿</button>
       <select data-f="t" title="Ce qu'affiche la fenêtre">${panelOpts(kind)}</select>
       <select data-f="h" title="Hauteur de la fenêtre">${hOpts(p, [[0, "↕ Selon le contenu"], [1, "↕ Remplir"], [2, "↕ Remplir ×2"], [3, "↕ Remplir ×3"]], "↕ Sur mesure")}</select>
-      ${p.t === "chat" || p.t === "yt" || p.t === "tt" ? "" : `<select data-f="cols" title="Boutons par ligne">${opt(0, "▦ Taille auto", !(p.cols > 0))}${[2, 3, 4, 5, 6, 7, 8].map((c) => opt(c, `▦ ${c} par ligne`, p.cols === c)).join("")}</select>`}
+      ${/^(chat|yt|tt|sg)$/.test(p.t) ? "" : `<select data-f="cols" title="Boutons par ligne">${opt(0, "▦ Taille auto", !(p.cols > 0))}${[2, 3, 4, 5, 6, 7, 8].map((c) => opt(c, `▦ ${c} par ligne`, p.cols === c)).join("")}</select>`}
       <button class="pdel" title="Retirer cette fenêtre" aria-label="Retirer la fenêtre">✕</button>`;
     bar.addEventListener("change", (e) => {
       const f = e.target.dataset.f, v = e.target.value;
@@ -1416,25 +1442,28 @@
     };
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   }
+  const sideW = () => clamp(+L.side || 0, 0, 4);
   function colResize(e, ci, colEl, grip) {
     if (e.button > 0) return;
     e.preventDefault();
-    const next = colEl.nextElementSibling, A = L.columns[ci], B = L.columns[ci + 1];
+    const next = colEl.nextElementSibling, A = L.columns[ci], last = ci === L.columns.length - 1, B = last ? { w: sideW() } : L.columns[ci + 1];
     if (!next || !B) return;
     try { grip.setPointerCapture(e.pointerId); } catch {}
     grip.classList.add("on"); document.body.classList.add("dragmode");
     // largeur = part de la place : seul leur partage change ; minimum 240 px chacune (min-width de .col), sauf fenêtre trop petite
-    const rA = colEl.getBoundingClientRect().width, px = rA + next.getBoundingClientRect().width, sum = clamp((+A.w || 1) + (+B.w || 1), .2, 8), min = Math.max(.1, sum - 4, Math.min(sum / 2, sum * 240 / px));
+    const rA = colEl.getBoundingClientRect().width, px = rA + next.getBoundingClientRect().width, sum = clamp((+A.w || 1) + (last ? B.w : +B.w || 1), .2, 8), min = Math.max(.1, sum - 4, Math.min(sum / 2, sum * 240 / px));
     let moved = false;
     const move = (ev) => {
       if (!moved && Math.abs(ev.clientX - e.clientX) < 3) return;
       moved = true;
-      A.w = Math.round(clamp(sum * (rA + ev.clientX - e.clientX) / px, min, sum - min) * 100) / 100; B.w = Math.round((sum - A.w) * 100) / 100;
+      A.w = Math.round(clamp(sum * (rA + ev.clientX - e.clientX) / px, min, last ? sum : sum - min) * 100) / 100; B.w = Math.round((sum - A.w) * 100) / 100;
       colEl.style.setProperty("--w", A.w); next.style.setProperty("--w", B.w);
     };
     const up = () => {
       removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
-      grip.classList.remove("on"); document.body.classList.remove("dragmode"); if (moved) layoutChanged();
+      grip.classList.remove("on"); document.body.classList.remove("dragmode"); if (!moved) return;
+      if (last) { if (B.w * px / sum > 30) L.side = B.w; else { A.w = Math.min(4, sum); delete L.side; } }  // presque au bord : toute la place
+      layoutChanged();
     };
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   }
@@ -1594,10 +1623,10 @@
     box.append(head, body);
     box.dataset.ci = ci; box.dataset.pi = pi;
     if (editing && ci != null) box.prepend(panelBar(p, ci, pi));
-    if (p.t === "yt" || p.t === "tt") {
+    if (p.t === "yt" || p.t === "tt" || p.t === "sg") {
       box.classList.add("chatp");
       body.className = "pb chatb";
-      const [bar, area] = p.t === "tt" ? ttParts() : ytParts();
+      const [bar, area] = p.t === "sg" ? sgParts() : p.t === "tt" ? ttParts() : ytParts();
       head.append(...bar);
       body.appendChild(area);
       return box;
@@ -1872,6 +1901,9 @@
     const gv = state.giveaway;
     $("givePill").classList.toggle("hidden", !gv);
     if (gv) $("giveT").textContent = `${gv.open ? "" : "⏸ "}${gv.count}`;
+    const sg = state.songs;
+    $("sgPill").classList.toggle("hidden", !sg);
+    if (sg) { $("sgT").textContent = `${sg.open || sg.playing ? "" : "⏸ "}${sg.n}${sg.wait ? ` · ${sg.wait} à valider` : ""}`; $("sgPill").title = sg.title || "Demandes de chansons"; }
     const cd = (state.countdowns || []).find((x) => x.state !== "done");
     $("cdPill").classList.toggle("hidden", !cd);
     if (cd) $("cdT").textContent = (cd.state === "pause" ? "⏸ " : "") + cdClock(cd.left - (cd.state === "run" ? (Date.now() - (state.at || Date.now())) / 1000 : 0));
@@ -2884,6 +2916,7 @@
     al: ["alerte micro coupe lag deconnexion vibrer bip prevenir notification avertir probleme telephone", ["Ton téléphone vibre si ton micro est coupé, si le live lague ou si OBS ne répond plus.", "La page doit rester ouverte sur le téléphone.", "Rien ne s'affiche à l'écran pour tes viewers."]],
     ts: ["test essai faux viewer simulation essayer", ["Essaie tout sans être en live : de faux viewers écrivent, s'abonnent et participent.", "Rien ne part sur Twitch.", "À l'arrêt, tes compteurs et objectifs reviennent comme avant."]],
     give: ["tirage tombola concours loterie giveaway cadeau gagnant participer lot giveway youtube tiktok", ["Les viewers écrivent un mot-clé dans le chat pour participer : Twitch, YouTube ou TikTok.", "Tu tires un gagnant, ou la roue le désigne.", "Chaque personne ne participe qu'une fois."]],
+    sg: ["song request sr musique chanson demande youtube lien file playlist jukebox son piste rediffusion vod", ["Tes viewers demandent une chanson avec un lien YouTube.", "Elle passe dans OBS avec ses propres pistes audio.", "Tu gardes la main : pause, suivante, ordre, validation."]],
     whl: ["roue tourner hasard defi gage wheel chance", ["Crée une roue avec tes propres cases et lance-la quand tu veux.", "Un bouton, une commande du chat ou une réaction peuvent la lancer.", "Elle apparaît dans OBS le temps de tourner."]],
     cd: ["minuteur compte rebours subathon chrono temps timer debut pause heure", ["Un compte à rebours dans OBS : début du live, pause, événement.", "En subathon, les subs, bits et dons ajoutent du temps.", "Fermer le programme ne remet pas le temps à zéro."]],
     stu: ["studio placer position ecran source obs affichage scene taille superposer overlay", ["Place tout ce que voient tes viewers, à la souris ou au doigt.", "Une seule source à ajouter dans OBS, une fois pour toutes.", "Chaque affichage peut être réservé à certaines scènes."]],
@@ -2973,7 +3006,7 @@
   let HV = null;  // dernier état connu du pont Hue
   let LV = null;  // lampes LSC / Smart Life
   // Une fonction activée qui a besoin de Twitch sans compte connecté : orange, avec un lien, jamais vert
-  const TWNEED = { stAm: () => true, stCmd: () => true, stLoy: () => !!LY?.cfg.cmd, stEv: () => (editInfo?.events || []).some((e) => e.on && (e.chat || e.shoutout || /^(follow|points)$/.test(e.event) || e.action?.type === "twitch")) };
+  const TWNEED = { stAm: () => true, stCmd: () => true, stLoy: () => !!LY?.cfg.cmd, stSg: () => !!SG?.cfg?.on_msgs, stEv: () => (editInfo?.events || []).some((e) => e.on && (e.chat || e.shoutout || /^(follow|points)$/.test(e.event) || e.action?.type === "twitch")) };
   const statRaw = {};
   document.addEventListener("click", (e) => { if (e.target.closest?.(".st.fix")) { e.preventDefault(); openSettings("twBox"); } });
   function setStat(id, dot, text) {
@@ -3039,8 +3072,9 @@
       </div>
 
       <div data-pane="event">
-        <p class="hint">Pour les moments qui sortent de l'ordinaire : tirage, roue, subathon…</p>
+        <p class="hint">Pour les moments qui sortent de l'ordinaire : tirage, demandes de chansons, roue, subathon…</p>
         ${sec("give", "🎁 Tirage au sort dans le chat", wait("giveBox") + tb("giveaway"), "stGive")}
+        ${sec("sg", "🎧 Demandes de chansons (!sr)", wait("sgBox") + tb("songs"), "stSg")}
         ${sec("whl", "🎡 Roues", wait("whlBox") + tb("wheel"), "stWhl")}
         ${sec("cd", "⏳ Comptes à rebours et subathon", wait("cdBox") + tb("countdown"), "stCd")}
         <div class="srow"><button type="button" class="sb" id="evTs">🧪 Mode test</button><span class="hint">Essaie tout avec de faux viewers, sans être en live.</span></div>
@@ -3251,6 +3285,7 @@
     buildTitle();
     buildTest();
     buildGames();
+    buildSongs();
     buildCmds();
     buildChatScreen();
     buildResume();
@@ -3971,6 +4006,14 @@
     gvopen: [[["mot", "le mot-clé (écris !{mot})"], ["lot", "ce qu'il y a à gagner"]], ["🎁 Tirage au sort : {lot} ! Écris !{mot} dans le chat pour participer.", "🎁 C'est parti pour {lot} ! Tape !{mot} pour tenter ta chance 🍀"]],
     gvremind: [[["mot", "le mot-clé (écris !{mot})"], ["lot", "ce qu'il y a à gagner"], ["n", "nombre de participants"]], ["🎁 Le tirage est toujours ouvert ({lot}) : écris !{mot} pour participer. Déjà {n} participants !", "⏰ Encore le temps de participer : !{mot}"]],
     gvwin: [[["pseudo", "le gagnant"], ["lot", "ce qu'il a gagné"], ["n", "nombre de participants"], ["mot", "le mot-clé"]], ["🎉 Bravo @{pseudo}, tu gagnes {lot} !", "🏆 @{pseudo} remporte {lot} parmi {n} participants, bravo !"]],
+    sg_open: [[["commande", "la commande (écris !{commande})"], ["max", "la durée maximum"]], ["🎧 Les demandes de chansons sont ouvertes ! Écris !{commande} suivi d'un lien YouTube ({max} maximum).", "🎶 C'est vous les DJ ! !{commande} + un lien YouTube et ta chanson passe en live."]],
+    sg_remind: [[["commande", "la commande (écris !{commande})"], ["max", "la durée maximum"], ["n", "nombre de chansons dans la file"]], ["🎧 Envie d'une chanson ? Écris !{commande} suivi d'un lien YouTube ({max} maximum). {n} dans la file.", "🎶 Encore de la place : !{commande} + ton lien YouTube !"]],
+    sg_close: [[["n", "nombre de chansons encore dans la file"]], ["🎧 Les demandes de chansons sont fermées, merci à tous !", "🎧 On ferme les demandes : encore {n} chansons à écouter !"]],
+    sg_ok: [[["pseudo", "qui a demandé"], ["titre", "le titre de la vidéo"], ["duree", "sa durée"], ["place", "sa place dans la file"]], ["@{pseudo} « {titre} » est ajoutée ({duree}), place {place} dans la file.", "🎶 {titre} arrive, merci {pseudo} !"]],
+    sg_wait: [[["pseudo", "qui a demandé"], ["titre", "le titre de la vidéo"], ["duree", "sa durée"]], ["@{pseudo} « {titre} » est bien reçue, elle attend d'être validée."]],
+    sg_no: [[["pseudo", "qui a demandé"], ["raison", "pourquoi c'est refusé"]], ["@{pseudo} demande refusée : {raison}."]],
+    sg_play: [[["titre", "le titre de la vidéo"], ["pseudo", "qui l'a demandée"], ["duree", "sa durée"], ["n", "nombre de chansons encore dans la file"]], ["🎵 {titre}, demandée par {pseudo} !", "▶ Maintenant : {titre} ({duree})"]],
+    sg_song: [[["titre", "le titre de la vidéo"], ["pseudo", "qui l'a demandée"], ["duree", "sa durée"]], ["🎵 En ce moment : {titre}, demandée par {pseudo}."]],
     counter: [[["compteur", "la valeur"], ["nom", "le nom du compteur"]], ["{nom} : {compteur}", "On en est à {compteur} !", "📊 {nom} : {compteur} depuis le début"]],
     alarm: [[["temps", "le temps restant"], ["nom", "le nom du minuteur"]], ["⏰ {nom} : plus que {temps} !", "🚨 Dernière ligne droite, encore {temps} !", "🎉 {nom} terminé, merci à tous !"]],
     subcmd: [[["temps", "le temps restant"], ["ajouts", "ce qui ajoute du temps"], ["nom", "le nom du subathon"]], ["⏳ {nom} : encore {temps}. {ajouts}", "🔥 Il reste {temps} ! Pour continuer : {ajouts}"]],
@@ -4628,6 +4671,212 @@
     });
     box.querySelectorAll("[data-gkick]").forEach((b) => b.onclick = async () => { try { GM = { ...await api("/api/giveaway", { method: "POST", body: JSON.stringify({ op: "kick", id: b.dataset.gkick }) }), open: GM.open }; paintGiveLive(); } catch (e) { toast(e.message); } });
   }
+  // ---- Demandes de chansons (!sr) : une fenêtre sur ordinateur, un onglet sur téléphone et ⚙️ › Événement, tous sur le même état ----
+  let SG = null, sgPoll = null, sgDrag = null, sgVolAt = 0, sgSave = Promise.resolve(), sgFull = 0;
+  const sgDur = (s) => { s = Math.max(0, Math.round(s || 0)); const p = (n) => String(n).padStart(2, "0"); return s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`; };
+  const sgOpen = () => !!$("sgBox") && !$("settings").classList.contains("hidden") && $("sgBox").closest("details").open;
+  function sgGot(r) {
+    SG = { ...SG, ...r };
+    if (r.used && !config.songs) { config.songs = true; if (!desk) render(); }
+    document.querySelectorAll(".sgp").forEach(paintSg);
+    paintSgSet();
+  }
+  async function sgSend(req, ok) {
+    try { sgGot(await api("/api/songs", { method: "POST", body: JSON.stringify({ ...req, full: !!$("sgBox") }) })); if (ok) toast(ok, true); setTimeout(pollState, 100); return true; }
+    catch (e) { toast(e.message); return false; }
+  }
+  async function sgLoop() {
+    clearTimeout(sgPoll);
+    if (!document.querySelector(".sgp") && !sgOpen()) return;
+    if (!document.hidden && !sgDrag) try {
+      const full = !SG?.key || sgOpen() && Date.now() - sgFull > 8000;  // OBS (lecteur installé, pistes) : demandé moins souvent
+      const r = await api("/api/songs" + (full ? "?full=1" : ""));
+      if (full) sgFull = Date.now();
+      if (!sgDrag) sgGot(r);
+    } catch {}
+    sgPoll = setTimeout(sgLoop, 1500);
+  }
+  // Chanson en cours, demandes à valider, file, ajout d'un lien
+  function sgBody() {
+    const b = el("div", "sgp");
+    b.innerHTML = `<div data-sg="top"></div><div data-sg="now"></div>
+      <div class="sgc"><button type="button" class="sb" data-sga="pause"></button><button type="button" class="sb" data-sga="next">⏭ Suivante</button>
+        <label title="Volume de la musique dans OBS">🔊 <input type="range" min="0" max="100" step="1" data-sgvol aria-label="Volume de la musique"><span class="v" data-sgvolv></span></label></div>
+      <div data-sg="wait"></div><div data-sg="list"></div>
+      <form class="sgadd"><input type="text" maxlength="300" placeholder="Colle un lien YouTube" aria-label="Lien YouTube à ajouter" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="sb">＋ Ajouter</button></form><div data-sg="hist"></div>`;
+    b.addEventListener("click", async (e) => {
+      const t = e.target.closest("[data-sga]");
+      if (!t) return;
+      const a = t.dataset.sga, id = t.closest("[data-i]")?.dataset.i;
+      if (a === "set") return openSettings("sgBox");
+      if (a === "clear" && !confirm("Retirer toutes les chansons de la file ?")) return;
+      if (a === "stop" && !confirm("Tout arrêter : fermer les demandes, couper la musique et vider la file ?")) return;
+      t.disabled = true;
+      await sgSend(/^(toggle|pause|next)$/.test(a) ? { op: "do", do: a } : a === "obs" ? { op: "obs", do: "add" } : a === "again" ? { op: "add", link: t.dataset.id } : { op: a, id },
+        a === "obs" ? "Lecteur ajouté dans OBS ✓" : a === "again" ? "Chanson ajoutée ✓" : a === "remove" ? "Chanson retirée" : a === "no" ? "Demande refusée" : a === "clear" ? "File vidée" : a === "stop" ? "Demandes arrêtées" : "");
+      t.disabled = false;
+    });
+    b.querySelector("form").onsubmit = async (e) => {
+      e.preventDefault();
+      const i = b.querySelector(".sgadd input"), go = b.querySelector(".sgadd button");
+      if (!i.value.trim() || go.disabled) return;
+      go.disabled = true;
+      if (await sgSend({ op: "add", link: i.value.trim() }, "Chanson ajoutée ✓")) i.value = "";
+      go.disabled = false;
+    };
+    const v = b.querySelector("[data-sgvol]");
+    v.oninput = () => { sgVolAt = Date.now(); b.querySelector("[data-sgvolv]").textContent = v.value + " %"; };
+    v.onchange = () => { sgVolAt = Date.now(); sgSend({ op: "volume", n: +v.value }); };
+    b.addEventListener("pointerdown", (e) => { const g = e.target.closest(".grip"); if (g) sgMove(e, g); });
+    if (SG) paintSg(b);
+    setTimeout(sgLoop, 0);
+    return b;
+  }
+  function sgMove(e, grip) {  // glisser une chanson dans la file (écouté sur la fenêtre : déplacer la ligne ferait perdre le doigt)
+    const row = grip.closest("[data-i]"), list = row.parentNode, from = [...list.children].indexOf(row);
+    if (sgDrag) return;
+    e.preventDefault(); sgDrag = row; row.classList.add("drag");
+    const move = (m) => {
+      if (m.pointerId !== e.pointerId) return;
+      const k = [...list.children].filter((x) => x !== row).find((x) => { const r = x.getBoundingClientRect(); return m.clientY < r.top + r.height / 2; }) || null;
+      if (k !== row.nextElementSibling) list.insertBefore(row, k);
+    };
+    const end = async (m) => {
+      if (m.pointerId !== e.pointerId) return;
+      ["pointermove", "pointerup", "pointercancel"].forEach((t) => removeEventListener(t, t === "pointermove" ? move : end));
+      row.classList.remove("drag");
+      const to = [...list.children].indexOf(row);
+      if (to !== from && m.type === "pointerup") await sgSend({ op: "move", id: row.dataset.i, to });
+      sgDrag = null; document.querySelectorAll(".sgp").forEach((p) => { delete p.querySelector('[data-sg="list"]')._h; paintSg(p); });
+    };
+    addEventListener("pointermove", move); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  }
+  const sgImg = (x) => `<img src="https://i.ytimg.com/vi/${encodeURIComponent(x.id)}/default.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+  const sgTxt = (x) => `<div class="tt"><b translate="no" title="${esc(x.title)}">${esc(x.title)}</b><small><span>${x.secs ? sgDur(x.secs) : "?"}</span> · ${x.who ? `<span translate="no">${esc(x.who)}</span>` : "<span>ajoutée par toi</span>"}</small></div>`;
+  const SG_ERR = { blocked: "OBS a empêché la musique de démarrer : dans OBS, fais un clic droit sur la source « Demandes de chansons », puis « Interagir », et clique sur la vidéo.", api: "Le lecteur d'OBS n'arrive pas à joindre YouTube : vérifie la connexion internet du PC où tourne OBS." };
+  function sgWarn() {
+    const w = [], s = SG;
+    if ((s.cur || s.queue.length || s.open) && !s.player) w.push(`Le lecteur ne répond pas : OBS est fermé, ou le lecteur n'y est pas encore.<div class="srow"><button type="button" class="sb primary" data-sga="obs">🎬 Mettre le lecteur dans OBS</button></div>`);
+    if (s.cur && s.player && !s.shown) w.push("La musique attend : le lecteur n'est pas affiché dans la scène en cours (réglage du studio).");
+    if (s.ip) w.push(`Le PC où tourne OBS n'arrive pas à joindre ce PC par son nom${s.names?.[0] ? ` (<b translate="no">${esc(s.names[0])}</b>)` : ""} : YouTube refusera la plupart des clips musicaux. Vérifie que les deux PC sont sur le même réseau, réglé sur « Réseau privé » dans Windows, puis remets le lecteur dans OBS.`);
+    if (SG_ERR[s.err]) w.push(SG_ERR[s.err]);
+    if (s.ready && s.cfg.on_msgs) w.push(`Aucun message ne part dans le chat. <span>${esc(s.ready[0].toUpperCase() + s.ready.slice(1))}</span>.`); else if (s.error) w.push(esc(s.error));
+    return w.map((x) => `<div class="det err">⚠️ ${x}</div>`).join("");
+  }
+  function paintSg(b) {
+    if (!SG?.cfg || sgDrag) return;
+    const s = SG, c = s.cfg, put = (k, h) => { const e = b.querySelector(`[data-sg="${k}"]`); if (e._h !== h) { e._h = h; e.innerHTML = h; } };
+    put("top", `<div class="sgt"><span class="grow">${s.open ? `🟢 <b>Demandes ouvertes</b> <small translate="no">!${esc(c.cmd)}</small>` : `⚪ <b>Demandes fermées</b>`}</span>
+      <button type="button" class="sb${s.open ? "" : " primary"}" data-sga="toggle">${s.open ? "✋ Fermer" : "🎧 Ouvrir"}</button></div>${sgWarn()}`);
+    const cur = s.cur;
+    put("now", cur ? `<div class="sgn">${sgImg(cur).replace("default.jpg", "mqdefault.jpg")}${sgTxt(cur)}</div><div class="sgb"><i></i></div><div class="sgk"><span data-sgt></span><span>${c.votes && cur.votes ? `⏭ ${cur.votes} / ${c.votes}` : ""}</span><span>${cur.secs ? sgDur(cur.secs) : ""}</span></div>`
+      : `<p class="hint sge">${s.queue.length ? "La file est prête : touche ▶ pour lancer la musique." : s.open ? "En attente de la première demande…" : "Aucune chanson. Ouvre les demandes, ou colle un lien ci-dessous."}</p>`);
+    if (cur) { b.querySelector(".sgb i").style.width = Math.min(100, 100 * cur.t / (cur.secs || 1)) + "%"; b.querySelector("[data-sgt]").textContent = sgDur(cur.t); }
+    const pb = b.querySelector('[data-sga="pause"]'), pt = s.paused ? "▶ Lecture" : "⏸ Pause";
+    if (pb._t !== pt) { pb._t = pt; pb.textContent = pt; }
+    pb.disabled = !s.paused && !cur && !s.queue.length; b.querySelector('[data-sga="next"]').disabled = !cur && !s.queue.length;
+    const v = b.querySelector("[data-sgvol]");
+    if (Date.now() - sgVolAt > 2500 && document.activeElement !== v || !b.querySelector("[data-sgvolv]").textContent) { v.value = c.volume; b.querySelector("[data-sgvolv]").textContent = c.volume + " %"; }
+    put("wait", s.wait.length ? `<h4>À valider <small>${s.wait.length}</small></h4><div class="sgl">${s.wait.map((x) => `<div class="sgr new" data-i="${esc(x.i)}">${sgImg(x)}${sgTxt(x)}<button type="button" class="hbtn" data-sga="ok" title="Accepter" aria-label="Accepter">✅</button><button type="button" class="hbtn" data-sga="no" title="Refuser" aria-label="Refuser">❌</button></div>`).join("")}</div>` : "");
+    const total = s.queue.reduce((n, x) => n + x.secs, 0);
+    put("list", s.queue.length ? `<h4>Dans la file <small>${s.queue.length} · ${sgDur(total)}</small></h4><div class="sgl">${s.queue.map((x, n) => `<div class="sgr" data-i="${esc(x.i)}"><button type="button" class="grip" title="Glisse pour changer l'ordre" aria-label="Déplacer">⠿</button>${sgImg(x)}${sgTxt(x)}${n ? `<button type="button" class="hbtn" data-sga="first" title="Passer en premier" aria-label="Passer en premier">⬆️</button>` : ""}<button type="button" class="hbtn" data-sga="remove" title="Retirer" aria-label="Retirer">🗑️</button></div>`).join("")}</div>` : "");
+    put("hist", `${s.checking ? `<p class="hint">⏳ Vérification d'une demande…</p>` : ""}${s.hist.length ? `<details class="sgh"><summary class="hint">Déjà passées</summary>${s.hist.map((x) => `<div class="sgr">${sgImg(x)}${sgTxt(x)}<button type="button" class="hbtn" data-sga="again" data-id="${esc(x.id)}" title="Remettre dans la file" aria-label="Remettre dans la file">↻</button></div>`).join("")}</details>` : ""}
+      ${s.open || cur || s.queue.length || s.wait.length ? `<div class="srow">${s.queue.length > 1 ? `<button type="button" class="sb" data-sga="clear">🗑️ Vider la file</button>` : ""}<button type="button" class="sb danger" data-sga="stop">⏹ Tout arrêter</button></div>` : ""}`);
+  }
+  function sgParts() {  // fenêtre de l'ordinateur ou onglet du téléphone
+    const t = el("b", "grow", "🎧 Demandes de chansons"), g = el("button", "hbtn", "⚙️"), area = el("div", "sgw");
+    g.title = "Régler les demandes de chansons"; g.onclick = () => openSettings("sgBox");
+    area.appendChild(sgBody());
+    return [[t, g], area];
+  }
+  function showSongs() {  // pastille 🎧
+    if (desk ? !hasPanel("sg") : !config.songs || L.sgTab === false) return openSettings("sgBox");
+    if (!desk) { phonePage = config.pages.length + (L.chatTab ? 1 : 0) + (L.chatTab && L.ytTab !== false ? 1 : 0); store.set("sd_page", phonePage); return render(); }
+    const p = document.querySelector(".panel .sgp").closest(".panel");
+    p.scrollIntoView({ block: "nearest", behavior: "smooth" }); p.animate?.([{ outline: "3px solid var(--accent)" }, { outline: "3px solid transparent" }], 1200);
+  }
+  $("sgPill").onclick = showSongs;
+
+  // ⚙️ › 🎉 Événement › Demandes de chansons
+  async function buildSongs() {
+    const box = $("sgBox");
+    if (!box) return;
+    try { SG = { ...SG, ...await api("/api/songs?full=1") }; sgFull = Date.now(); } catch (e) { box.innerHTML = `<p class="hint">⚠️ ${esc(e.message)}</p>`; return; }
+    box.innerHTML = `<p class="hint">Pendant un évènement, tes viewers demandent une chanson avec un lien YouTube. Elle entre dans la file et passe toute seule dans OBS.</p>
+      <div id="sgObs"></div><div class="step" id="sgLive"></div><div id="sgAddW"></div><div id="sgSet"></div>
+      <p class="hint">⚠️ <b>Droits d'auteur</b> : la plupart des musiques de YouTube ne sont pas libres. Elles peuvent faire couper le son de ta rediffusion, ou valoir un avertissement à ta chaîne. Sans certitude, demande des musiques libres de droits.<br>Une pub YouTube peut passer. YouTube demande aussi que la vidéo reste visible : pour suivre ses règles à la lettre, coche « Montrer aussi la vidéo ».</p>`;
+    $("sgLive").appendChild(sgBody());
+    paintSgForm(); paintSgSet();
+  }
+  function paintSgSet() {  // ce qui change tout seul : voyant, lecteur dans OBS, pistes
+    if (!$("sgSet") || !SG?.key) return;
+    const s = SG, c = s.cfg, obs = s.app === "obs", t = c.tracks;
+    setStat("stSg", s.open ? "on" : "", s.open ? `Ouvertes · ${s.queue.length}` : s.cur || s.queue.length ? `Fermées · ${s.queue.length}` : "Fermées");
+    let info = "";
+    if (obs && s.installed && s.live) {
+      if (!t.includes(s.live)) info += `<div class="det err">⚠️ D'après OBS, ton live utilise la <b>piste ${s.live}</b> : avec la piste ${t.join(" et ")} seule, tes viewers n'entendront pas la musique en direct.<div class="srow"><button type="button" class="sb" data-sgt2="${s.live}">Ajouter la piste ${s.live}</button></div></div>`;
+      if (!s.vod) info += `<div class="det err">⚠️ OBS n'a pas de piste à part pour la rediffusion : elle aura le même son que le live. Dans OBS : Paramètres › Sortie › Streaming (mode avancé), coche <b>Piste VOD Twitch</b> et choisis-en une sans la musique.</div>`;
+      else if (t.includes(s.vod)) info += `<div class="det err">⚠️ La <b>piste ${s.vod}</b> est celle de ta rediffusion : la musique y sera. Décoche-la.</div>`;
+      else if (t.includes(s.live)) info += `<div class="det">✓ Musique dans le live (piste ${s.live}), absente de la rediffusion (piste ${s.vod}).</div>`;
+    }
+    const h = !obs ? `<p class="hint">Avec ton logiciel de stream, ajoute toi-même une source « Navigateur » de 1920 × 1080 avec cette adresse :</p><div class="srow"><button type="button" class="sb" id="sgCopy">📋 Copier l'adresse</button></div>`
+      : `<div class="step"><b>🎬 Le lecteur dans OBS</b>${s.obsError ? `<div class="det err">${esc(s.obsError)}</div>` : ""}
+      ${s.installed ? `<p class="hint">Pistes audio de la musique dans OBS :</p><div class="seg">${[1, 2, 3, 4, 5, 6].map((n) => `<button type="button" data-sgt2="${n}" class="${t.includes(n) ? "sel" : ""}" aria-pressed="${t.includes(n)}">${t.includes(n) ? "✓ " : ""}${n}</button>`).join("")}</div>${info}
+        <p class="hint">La rediffusion sans musique marche avec Twitch seulement : YouTube et TikTok gardent le son du live.</p>
+        <p class="hint">${c.show ? "Tes viewers voient la vidéo, le titre et le pseudo." : "Tes viewers entendent la musique, rien ne s'affiche à l'écran : le lecteur est posé en dehors de l'image."}</p>
+        <div class="srow">${c.show ? `<button type="button" class="sb" id="sgPlace">🖼️ Placer à l'écran</button>` : ""}<button type="button" class="sb" data-sgobs="add">🔧 Réparer</button><button type="button" class="sb danger" data-sgobs="remove">Retirer d'OBS</button></div>`
+        : s.installed === false ? `<p class="hint">Une source à part, « Demandes de chansons (${esc(config.obsTag)}) », est ajoutée à tes scènes : la musique a ainsi ses propres pistes audio.</p><div class="srow"><button type="button" class="sb primary" data-sgobs="add">🎬 Mettre le lecteur dans OBS</button></div>` : ""}</div>`;
+    const box = $("sgObs");
+    if (box._h !== h) {
+      box._h = h; box.innerHTML = h;
+      box.querySelectorAll("[data-sgobs]").forEach((b) => { b.onclick = async () => { b.disabled = true; await sgSend({ op: "obs", do: b.dataset.sgobs }, b.dataset.sgobs === "add" ? "Lecteur ajouté dans OBS ✓" : "Lecteur retiré d'OBS ✓"); b.disabled = false; }; });
+      box.querySelectorAll("[data-sgt2]").forEach((b) => { b.onclick = () => { const n = +b.dataset.sgt2, l = SG.cfg.tracks, x = l.includes(n) ? l.filter((v) => v !== n) : [...l, n]; if (!x.length) return toast("Garde au moins une piste"); sgSet({ tracks: x }, "Pistes enregistrées ✓"); }; });
+      if ($("sgPlace")) $("sgPlace").onclick = () => openStudio("songs");
+      if ($("sgCopy")) $("sgCopy").onclick = async () => { try { await navigator.clipboard.writeText(s.url); toast("Adresse copiée ✓", true); } catch { prompt("Adresse du lecteur :", s.url); } };
+    }
+    const w = desk ? (hasPanel("sg") ? "" : `<div class="srow"><button type="button" class="sb" id="sgWin">＋ Afficher la fenêtre « Demandes » avec mes boutons</button></div>`) : `<label class="chk"><input type="checkbox" id="sgTab"${L.sgTab !== false ? " checked" : ""}> Onglet « 🎧 Demandes » sur téléphone</label>`, e = $("sgAddW");
+    if (e._h !== w) {
+      e._h = w; e.innerHTML = w;
+      if ($("sgWin")) $("sgWin").onclick = () => { addChatPanel("sg"); paintSgSet(); };
+      if ($("sgTab")) $("sgTab").onchange = (x) => { L.sgTab = x.target.checked; saveL(); render(); };
+    }
+  }
+  const sgSet = (x, ok) => sgSave = sgSave.then(() => sgSend({ op: "save", cfg: { ...SG.cfg, ...x } }, ok || "Enregistré ✓"));  // un enregistrement après l'autre
+  function paintSgForm() {
+    const box = $("sgSet"), c = SG.cfg;
+    const num = (k, min, max, unit = 1) => `<input class="txt" type="number" inputmode="decimal" data-sgk="${k}" data-u="${unit}" min="${min}" max="${max}" step="${unit > 1 ? "any" : 1}" value="${Math.round(c[k] / unit * 100) / 100}">`;
+    const word = (k, off) => `<input class="txt" data-sgk="${k}" maxlength="26" value="${c[k] ? "!" + esc(c[k]) : ""}"${off ? ` placeholder="désactivée"` : ""} autocapitalize="off" spellcheck="false">`;
+    const msg = (t, k) => fld(t, `<textarea class="txt" rows="2" data-sgk="${k}" maxlength="400">${esc(c[k])}</textarea>` + msgVars("sg_" + k.slice(4)));
+    box.innerHTML = `<div class="two">${fld("Commande pour demander", word("cmd"))}${fld("Durée maximum (minutes)", num("max", 0.5, 120, 60))}</div>
+      <div class="two">${fld("Qui peut demander ?", `<select data-sgk="level">${[["all", "Tout le monde"], ["sub", "Abonnés"], ["vip", "VIP"], ["mod", "Modérateurs"]].map(([v, t]) => opt(v, t, c.level === v)).join("")}</select>`)}${fld("Demandes en même temps par personne (0 = illimité)", num("each", 0, 50))}</div>
+      <label class="chk"><input type="checkbox" data-sgk="approve"${c.approve ? " checked" : ""}> Je valide chaque demande avant qu'elle entre dans la file</label>
+      <label class="chk"><input type="checkbox" data-sgk="on_msgs"${c.on_msgs ? " checked" : ""}> Écrire dans le chat Twitch</label>
+      ${c.on_msgs ? fld("Rappeler la commande toutes les … minutes (0 = jamais)", num("remind", 0, 240)) : ""}
+      ${c.on_msgs ? more("sgm", "les messages du chat", `<p class="hint">Vide = pas de message.</p>${msg("À l'ouverture", "msg_open")}${msg("Rappel", "msg_remind")}${msg("À la fermeture", "msg_close")}${msg("Demande ajoutée", "msg_ok")}${msg("Demande à valider", "msg_wait")}${msg("Demande refusée", "msg_no")}${msg("Quand une chanson commence", "msg_play")}${msg("Réponse à la commande du titre en cours", "msg_song")}`) : ""}
+      ${more("sgr", "limites, votes, mots interdits", `<div class="two">${fld("Taille de la file", num("size", 1, 200))}${fld("Attente entre deux demandes d'une personne (minutes)", num("wait", 0, 60, 60))}</div>
+        <div class="two">${fld("Refuser une chanson déjà passée depuis moins de … minutes", num("again", 0, 1440))}${fld("Votes pour passer une chanson (0 = pas de vote)", num("votes", 0, 500))}</div>
+        ${fld("Mots et chaînes YouTube refusés (séparés par des virgules)", `<input class="txt" data-sgk="words" maxlength="1000" value="${esc(c.words)}" placeholder="ex. earrape, 10 heures">`)}
+        ${fld("Pseudos qui ne peuvent pas demander (séparés par des virgules)", `<input class="txt" data-sgk="ignore" maxlength="500" value="${esc(c.ignore)}">`)}
+        ${fld("Seulement avec cette récompense de points de chaîne", `<input class="txt" data-sgk="reward" maxlength="60" value="${esc(c.reward)}" placeholder="vide = avec la commande du chat">`)}
+        <p class="hint">Crée la récompense sur Twitch en cochant « Demander au spectateur de saisir du texte » : il y colle son lien. Il faut une chaîne Affiliée ou Partenaire. Une demande refusée n'est pas remboursée toute seule.</p>
+        <p class="hint">Les modérateurs et toi n'avez pas de limite par personne.</p>`, c.reward || c.words || c.ignore)}
+      ${more("sgc", "les autres commandes du chat", `<p class="hint">Vide = commande désactivée.</p><div class="two">${fld("Titre en cours", word("cmd_song", 1))}${fld("Prochaines chansons", word("cmd_queue", 1))}</div><div class="two">${fld("Retirer sa demande", word("cmd_cancel", 1))}${fld("Voter pour passer", word("cmd_skip", 1))}</div>
+        ${fld("Chanson suivante (modérateurs)", word("cmd_next", 1))}<p class="hint">Un modérateur peut aussi ouvrir et fermer les demandes : <b translate="no">!${esc(c.cmd)} on</b> et <b translate="no">!${esc(c.cmd)} off</b>.</p>`)}
+      <label class="chk"><input type="checkbox" data-sgk="show"${c.show ? " checked" : ""}> Montrer aussi la vidéo à mes viewers</label>
+      ${c.show ? `<label class="chk"><input type="checkbox" data-sgk="light"${c.light ? " checked" : ""}> Vidéo légère, pour ménager le PC (recommandé)</label>
+      <p class="hint">Vidéo en faible qualité et 15 images par seconde dans OBS. Le son ne change pas.</p>` : ""}
+      ${!c.show ? "" : more("sgl", "l'apparence à l'écran", `<label class="chk"><input type="checkbox" data-sgk="card"${c.card ? " checked" : ""}> Afficher le titre et le pseudo sous la vidéo</label><div class="two">${fld("Couleur", `<input type="color" data-sgk="color" value="${esc(c.color)}">`)}${fld("Police", fontSel('data-sgk="font"', c.font, "Police commune (studio)"))}</div>`)}`;
+    box.querySelectorAll("[data-sgk]").forEach((e) => { e.onchange = async () => {
+      const k = e.dataset.sgk, v = e.type === "checkbox" ? e.checked : e.dataset.u ? Math.round((parseFloat(String(e.value).replace(",", ".")) || 0) * +e.dataset.u) : e.value;
+      const ok = await sgSet({ [k]: v }), now = SG.cfg[k];
+      if (!e.isConnected) return;
+      if (e.type === "checkbox") { if (!ok) e.checked = now; else if (/^(on_msgs|show)$/.test(k)) paintSgForm(); }
+      else if (e.dataset.u) e.value = Math.round(now / +e.dataset.u * 100) / 100;
+      else if (k.startsWith("cmd")) e.value = now ? "!" + now : "";
+      else if (!ok) e.value = now;
+    }; });
+  }
+
   $("testPill").onclick = () => openSettings("tsBox");
   $("givePill").onclick = () => openSettings("giveBox");
   const WH_COL = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#12a594", "#0090ff", "#3e63dd", "#8e4ec6", "#d6409f"];
@@ -5041,12 +5290,12 @@
     bindStu(box, paintStudioBox);
   }
 
-  const STU_KIND = { alerts: ["🎞️", "Alertes", "ovBox"], chat: ["💬", "Chat à l'écran", "cseBox"], goal: ["🎯", "Objectif", "goalBox"], wheel: ["🎡", "Roue", "whlBox"], giveaway: ["🎁", "Tirage au sort", "giveBox"], timer: ["⏳", "Minuteur", "cdBox"], count: ["🔢", "Compteur", "cnBox"], social: ["📣", "Bandeau des réseaux", "soBox"], credits: ["🎬", "Générique de fin", "crBox"] };
+  const STU_KIND = { alerts: ["🎞️", "Alertes", "ovBox"], chat: ["💬", "Chat à l'écran", "cseBox"], goal: ["🎯", "Objectif", "goalBox"], wheel: ["🎡", "Roue", "whlBox"], giveaway: ["🎁", "Tirage au sort", "giveBox"], songs: ["🎧", "Lecteur de chansons", "sgBox"], timer: ["⏳", "Minuteur", "cdBox"], count: ["🔢", "Compteur", "cnBox"], social: ["📣", "Bandeau des réseaux", "soBox"], credits: ["🎬", "Générique de fin", "crBox"] };
   const STU_FIX = { goal: [900, 170], giveaway: [900, 220], timer: [900, 260], count: [600, 160], social: [900, 160] };  // agrandis en gardant leurs proportions
   const stuFix = (id) => STU_FIX[id.split(":")[0]];
-  const STU_DEF = { alerts: { x: 0, y: 0, w: 1920, h: 1080 }, chat: { x: 30, y: 350, w: 500, h: 700 }, goal: { x: 1290, y: 30, w: 600, h: 113 }, wheel: { x: 610, y: 250, w: 700, h: 800 }, giveaway: { x: 610, y: 30, w: 700, h: 171 }, timer: { x: 660, y: 30, w: 600, h: 173 }, count: { x: 30, y: 30, w: 360, h: 96 }, social: { x: 30, y: 940, w: 620, h: 110 }, credits: { x: 510, y: 0, w: 900, h: 1080 } };
+  const STU_DEF = { alerts: { x: 0, y: 0, w: 1920, h: 1080 }, chat: { x: 30, y: 350, w: 500, h: 700 }, goal: { x: 1290, y: 30, w: 600, h: 113 }, wheel: { x: 610, y: 250, w: 700, h: 800 }, giveaway: { x: 610, y: 30, w: 700, h: 171 }, songs: { x: 1380, y: 620, w: 510, h: 380 }, timer: { x: 660, y: 30, w: 600, h: 173 }, count: { x: 30, y: 30, w: 360, h: 96 }, social: { x: 30, y: 940, w: 620, h: 110 }, credits: { x: 510, y: 0, w: 900, h: 1080 } };
   const stuItem = (id) => STU.cfg.items.find((i) => i.id === id);
-  const stuAll = () => ["alerts", "chat", "wheel", "giveaway", "social", "credits", ...STU.goals.filter((g) => g.on).map((g) => "goal:" + g.id), ...(STU.timers || []).map((t) => "timer:" + t.id), ...(STU.counters || []).map((c) => "count:" + c.id)];
+  const stuAll = () => ["alerts", "chat", "wheel", "giveaway", ...(STU.songs ? ["songs"] : []), "social", "credits", ...STU.goals.filter((g) => g.on).map((g) => "goal:" + g.id), ...(STU.timers || []).map((t) => "timer:" + t.id), ...(STU.counters || []).map((c) => "count:" + c.id)];
   const stuName = (id) => { const k = id.split(":")[0]; return `${STU_KIND[k][0]} ${k === "goal" ? (STU.goals.find((g) => "goal:" + g.id === id) || {}).title || "Objectif" : k === "timer" ? (STU.timers.find((t) => "timer:" + t.id === id) || {}).name || "Minuteur" : k === "count" ? (STU.counters.find((c) => "count:" + c.id === id) || {}).name || "Compteur" : STU_KIND[k][1]}`; };
   async function openStudio(add) {  // add = affichage à cocher en arrivant
     try { await Promise.all([loadStudio(), loadFonts()]); } catch (e) { return toast(e.message); }
@@ -5102,7 +5351,7 @@
       if (!e) {
         const [kind, ref] = i.id.split(":"), k = encodeURIComponent(stuKey());
         e = el("div", "stu-it"); e.dataset.id = i.id; e.tabIndex = 0;
-        e.innerHTML = `<iframe tabindex="-1" title="${esc(stuName(i.id))}" src="${kind === "alerts" ? `/alertes?k=${k}&p=1` : kind === "chat" ? `/chat-ecran?k=${k}&p=1` : kind === "wheel" || kind === "giveaway" ? `/${kind === "wheel" ? "roue" : "tirage"}?k=${k}&p=1` : kind === "credits" ? `/generique?k=${k}&p=1` : kind === "social" ? `/reseaux?k=${k}&p=1` : kind === "count" ? `/compteur?k=${k}&id=${ref}` : kind === "timer" ? `/minuteur?k=${k}&id=${ref}&p=1` : `/objectif?k=${k}&id=${ref}`}"></iframe><div class="nm">${esc(stuName(i.id))}</div><div class="rz"></div>`;
+        e.innerHTML = `<iframe tabindex="-1" title="${esc(stuName(i.id))}" src="${kind === "alerts" ? `/alertes?k=${k}&p=1` : kind === "chat" ? `/chat-ecran?k=${k}&p=1` : kind === "wheel" || kind === "giveaway" ? `/${kind === "wheel" ? "roue" : "tirage"}?k=${k}&p=1` : kind === "songs" ? `/chansons?k=${k}&p=1` : kind === "credits" ? `/generique?k=${k}&p=1` : kind === "social" ? `/reseaux?k=${k}&p=1` : kind === "count" ? `/compteur?k=${k}&id=${ref}` : kind === "timer" ? `/minuteur?k=${k}&id=${ref}&p=1` : `/objectif?k=${k}&id=${ref}`}"></iframe><div class="nm">${esc(stuName(i.id))}</div><div class="rz"></div>`;
         root.appendChild(e); stuDrag(e);
       }
       stuPut(e, i);
@@ -6098,7 +6347,7 @@
       { s: '[data-sec="tt"] .fv', pane: "live", t: "⭐ Tes favoris", x: "Touche l'étoile des menus que tu utilises souvent : ils s'affichent dès l'ouverture des réglages. Un 2e clic sur une catégorie la referme et les ramène." },
       { s: '[data-mt="live"]', pane: "live", t: "🔴 Mon live", x: "Ce qui sert à chaque live : titre et jeu, réactions, sons, compteurs, chiffres de tes lives." },
       { s: '[data-sec="ev"] summary', pane: "live", t: "⚡ Réactions au live", x: "Un sub, un raid, des bits, un Super Chat ou quelqu'un qui arrive dans le chat ? Les lampes clignotent, un son part… tout seul." },
-      { s: '[data-mt="event"]', pane: "event", t: "🎉 Événement", x: "Pour les moments spéciaux : tirage au sort, roue, subathon et comptes à rebours." },
+      { s: '[data-mt="event"]', pane: "event", t: "🎉 Événement", x: "Pour les moments spéciaux : tirage au sort, demandes de chansons, roue, subathon et comptes à rebours." },
       { s: '[data-mt="obs"]', pane: "obs", t: "🖥️ Écran OBS", x: "Ce que voient tes viewers : alertes, objectifs, bandeau, générique…" },
       { s: '[data-sec="stu"] summary', pane: "obs", t: "🖼️ Studio", x: "Place tout sur ton écran, à la souris ou au doigt. Une seule source à ajouter dans OBS." },
       { s: '[data-mt="chat"]', pane: "chat", t: "💬 Chat", x: "La taille du chat, ta chaîne YouTube, les commandes (!discord…), les messages automatiques et la fidélité." },
@@ -6757,6 +7006,7 @@
     ["Compteurs (morts, victoires…)", [["cn:add", "🔢 Compteur : ajouter ou retirer"], ["cn:set", "🔢 Compteur : mettre une valeur"], ["cn:reset", "↺ Compteur : remettre à zéro"]]],
     ["Compte à rebours et subathon (OBS)", [["cd:toggle", "⏯️ Minuteur : lancer / mettre en pause"], ["cd:add", "➕ Minuteur : ajouter du temps"], ["cd:sub", "➖ Minuteur : retirer du temps"], ["cd:stop", "⏹️ Minuteur : arrêter"]]],
     ["Roue et tirage au sort", [["wheel", "🎡 Faire tourner une roue"], ["gw:toggle", "🎁 Tirage : ouvrir / fermer les participations"], ["gw:draw", "🏆 Tirage : tirer un gagnant"], ["gw:redraw", "🔁 Tirage : gagnant absent, en tirer un autre"], ["gw:open", "🎁 Tirage : ouvrir (nouveau tirage)"], ["gw:close", "✋ Tirage : fermer les participations"]]],
+    ["Demandes de chansons (OBS)", [["sg:toggle", "🎧 Demandes : ouvrir / fermer"], ["sg:pause", "⏯️ Musique : pause / reprendre"], ["sg:next", "⏭️ Musique : chanson suivante"], ["sg:louder", "🔊 Musique : plus fort"], ["sg:quieter", "🔉 Musique : moins fort"], ["sg:open", "🎧 Demandes : ouvrir"], ["sg:close", "✋ Demandes : fermer"], ["sg:stop", "⏹️ Tout arrêter et vider la file"]]],
     ["Voix", [["tts", "🗣️ Lire un texte à voix haute"]]],
     ["PC", [["hotkey", "⌨️ Raccourci clavier"], ["url", "🌐 Ouvrir un lien"], ["launch", "🚀 Lancer un programme"], ["cmd", "💻 Commande"]]],
   ];
@@ -6770,7 +7020,7 @@
   const fld = (label, html) => `<div class="fld"><span>${esc(label)}</span>${html}</div>`;
   const lampName = (id) => id === "lsc:all" ? "toutes les lampes LSC" : [...(editInfo?.hue?.groups || []), ...(editInfo?.hue?.lights || []), ...(editInfo?.lsc?.lights || [])].find((x) => x.id === id)?.name || "lampe";
   const stText = (s) => /^all:/.test(s) ? s.slice(4).split("\n").map(stText).join(" + ") : s === "streaming" ? "live en cours" : s === "recording" ? "enregistrement en cours" : /^scene:/.test(s) ? `scène « ${s.slice(6)} » affichée` : /^muted:/.test(s) ? `« ${s.slice(6)} » coupé`
-    : /^unmuted:/.test(s) ? `« ${s.slice(8)} » ouvert` : /^hue:/.test(s) ? lampName(s.slice(4)) + " allumée" : /^sound:/.test(s) ? "son en cours" : s === "giveaway:open" ? "tirage ouvert" : s === "credits:on" ? "générique en cours" : s === "socials:on" ? "bandeau des réseaux actif" : /^countdown:/.test(s) ? "minuteur OBS en cours" : /^counter:/.test(s) ? "affiche la valeur du compteur" : /^multistream:/.test(s) ? (s === "multistream:*" ? "une plateforme Multistream en live" : "Multistream : " + s.slice(12) + " en live")
+    : /^unmuted:/.test(s) ? `« ${s.slice(8)} » ouvert` : /^hue:/.test(s) ? lampName(s.slice(4)) + " allumée" : /^sound:/.test(s) ? "son en cours" : s === "giveaway:open" ? "tirage ouvert" : s === "songs:open" ? "demandes de chansons ouvertes" : s === "songs:playing" ? "chanson en cours" : s === "credits:on" ? "générique en cours" : s === "socials:on" ? "bandeau des réseaux actif" : /^countdown:/.test(s) ? "minuteur OBS en cours" : /^counter:/.test(s) ? "affiche la valeur du compteur" : /^multistream:/.test(s) ? (s === "multistream:*" ? "une plateforme Multistream en live" : "Multistream : " + s.slice(12) + " en live")
     : /^vertical:/.test(s) ? { streaming: "live vertical en cours", recording: "enregistrement vertical en cours", backtrack: "backtrack vertical actif" }[s.slice(9)] || s : /^visible:/.test(s) ? "visible : " + s.slice(8).split("\t").filter(Boolean).reverse().join(", scène ") : /^timer:/.test(s) ? "minuteur en cours" : s;
   // « Plusieurs actions » : les lives et l'enregistrement d'abord (allumé = tout tourne, orange = une partie), sinon la scène, sinon le reste
   const multiState = (steps) => {
@@ -6786,7 +7036,7 @@
     const g = [["🔴 Live et enregistrement", ["streaming", "recording", ...(pl.multistream || []).flatMap((o, n) => n ? ["multistream:" + o.name] : ["multistream:*", "multistream:" + o.name]), ...(pl.vertical ? ["vertical:streaming", "vertical:recording"] : [])]],
       ["🎬 Scène affichée", (det.scenes || []).map((x) => "scene:" + x)], ["🎙️ Son coupé ou ouvert", (det.audio || []).flatMap((x) => ["muted:" + x, "unmuted:" + x])],
       ["👁️ Source visible", Object.entries(editInfo.items || {}).flatMap(([sc, l]) => l.map((x) => `visible:${sc}\t${x}`)).slice(0, 150)], ["💡 Lampe allumée", lamps.map((x) => "hue:" + x.id)],
-      ["🎁 Le reste", ["giveaway:open", "socials:on", "credits:on", ...(editInfo.countdowns || []).map((x) => "countdown:" + x.id)]]];
+      ["🎁 Le reste", ["giveaway:open", "songs:open", "songs:playing", "socials:on", "credits:on", ...(editInfo.countdowns || []).map((x) => "countdown:" + x.id)]]];
     const known = new Set(g.flatMap((x) => x[1])), lost = cur.filter((s) => !known.has(s));
     return [...(lost.length ? [["Actuel", lost]] : []), ...g.filter((x) => x[1].length)];
   }
@@ -6804,6 +7054,7 @@
     if (a.type === "counter") return a.id ? "counter:" + a.id : "";
     if (a.type === "countdown") return /^(toggle|start)$/.test(a.do) && a.id ? "countdown:" + a.id : "";
     if (a.type === "giveaway") return /^(toggle|open)$/.test(a.do) ? "giveaway:open" : "";
+    if (a.type === "songs") return /^(toggle|open)$/.test(a.do) ? "songs:open" : a.do === "pause" ? "songs:playing" : "";
     if (a.type === "multistream") return a.name ? "multistream:" + a.name : "";
     if (a.type === "vertical") { const m = /_(streaming|recording|backtrack)$/.exec(a.do); return m && !/^save/.test(a.do) ? "vertical:" + m[1] : ""; }
     if (a.type === "multi") return multiState(a.steps || []);
@@ -6852,7 +7103,7 @@
       ["slider", "🎚️", "Curseur de volume", "Règle le volume d'une source"], ["source", "👁️", "Afficher / masquer", "Une image, une caméra, une alerte…"]]],
     ["Ambiance", [["sound", "🎵", "Jouer un son", "Soundboard : applaudissements, buzzer…"], ["lamp", "💡", "Lampes", "Allumer, couleur, clignoter…"],
       ["twitch", "💜", "Twitch", "Marqueur, pub, message, raid…"], ["lslider", "🔆", "Curseur de lampe", "Luminosité + couleur"],
-      ["alert", "🎞️", "Alerte à l'écran", "Un GIF + un texte dans OBS"], ["replay", "🔁", "Rejouer la dernière alerte", "Si OBS l'a ratée"], ["wheel", "🎡", "Roue", "La faire tourner dans OBS"], ["give", "🎁", "Tirage au sort", "Ouvrir, puis tirer un gagnant"], ["cr", "🎬", "Générique de fin", "Remercier tout le monde"], ["so", "📣", "Bandeau des réseaux", "L'afficher maintenant"], ["cn", "🔢", "Compteur", "Morts, victoires : +1, −1"], ["cd", "⏳", "Compte à rebours, subathon", "Lancer, pause, + de temps"]]],
+      ["alert", "🎞️", "Alerte à l'écran", "Un GIF + un texte dans OBS"], ["replay", "🔁", "Rejouer la dernière alerte", "Si OBS l'a ratée"], ["wheel", "🎡", "Roue", "La faire tourner dans OBS"], ["give", "🎁", "Tirage au sort", "Ouvrir, puis tirer un gagnant"], ["sg", "🎧", "Demandes de chansons", "Ouvrir, pause, suivante"], ["cr", "🎬", "Générique de fin", "Remercier tout le monde"], ["so", "📣", "Bandeau des réseaux", "L'afficher maintenant"], ["cn", "🔢", "Compteur", "Morts, victoires : +1, −1"], ["cd", "⏳", "Compte à rebours, subathon", "Lancer, pause, + de temps"]]],
     ["Pour aller plus loin", [["multi", "🧩", "Plusieurs actions", "Ex. : scène + micro coupé + son"], ["timer", "⏲️", "Faire plus tard", "Ex. : couper le live dans 2 min"],
       ["pc", "🖥️", "Sur le PC", "Lien, programme, raccourci clavier"]]],
   ];
@@ -6933,6 +7184,8 @@
         (n) => { const o = /^(toggle|add|sub|stop)$/.test(n) ? n : "toggle"; go({ label: { toggle: "Minuteur", add: "+5 min", sub: "−1 min", stop: "Arrêter" }[o], icon: { toggle: "⏯️", add: "➕", sub: "➖", stop: "⏹️" }[o], color: "#f76b15", confirm: o === "stop", action: { type: "countdown", do: o, id: editInfo.countdowns[0].id, ...(o === "add" ? { n: 300 } : o === "sub" ? { n: 60 } : {}) } }, `Choisis le <b>minuteur</b>. ${done}`); }]);
       case "give": return drawWizard(["🎁 Que fait ce bouton ?", "Le mot-clé et le lot se règlent dans ⚙️ › 🎁 Tirage au sort.", [["toggle", "🎁 Ouvrir / fermer"], ["draw", "🏆 Tirer un gagnant"], ["redraw", "🔁 Gagnant absent"]],
         (n) => go({ label: { toggle: "Tirage", draw: "Gagnant", redraw: "Absent" }[n] || "Tirage", icon: { draw: "🏆", redraw: "🔁" }[n] || "🎁", color: "#30a46c", action: { type: "giveaway", do: /^(toggle|draw|redraw)$/.test(n) ? n : "toggle" } }, done)]);
+      case "sg": return drawWizard(["🎧 Que fait ce bouton ?", "Tout se règle dans ⚙️ › 🎧 Demandes de chansons.", [["toggle", "🎧 Ouvrir / fermer"], ["pause", "⏯️ Pause / reprendre"], ["next", "⏭️ Chanson suivante"], ["louder", "🔊 Plus fort"], ["quieter", "🔉 Moins fort"]],
+        (n) => { const o = /^(toggle|pause|next|louder|quieter)$/.test(n) ? n : "toggle"; go({ label: { toggle: "Chansons", pause: "Pause", next: "Suivante", louder: "Musique +", quieter: "Musique −" }[o], icon: { toggle: "🎧", pause: "⏯️", next: "⏭️", louder: "🔊", quieter: "🔉" }[o], color: "#8e4ec6", action: { type: "songs", do: o } }, done); }]);
       case "multi": return go({ label: "", icon: "🧩", color: "#3e63dd", action: { type: "multi", steps: [st("scene", { scene: "" })] } }, `Règle l'action <b>1</b>, puis <b>＋ Ajouter une action</b> pour la suivante. Elles s'enchaînent de haut en bas (ajoute « ⏳ Attendre » entre deux si besoin). ${done}`);
       case "timer": return go({ label: "Plus tard", icon: "⏲️", color: "#f76b15", action: newAct("later", st("scene", { scene: "" }), {}) }, `Règle la <b>durée</b>, puis ce qui se passera à la fin. Un badge montre le compte à rebours ; « Annuler un minuteur » l'arrête. ${done}`);
       case "pc": return go({ label: "Lien", icon: "🌐", color: "#0090ff", action: { type: "url", url: "" } }, `Ouvre un <b>lien</b> sur le PC. Dans « Action », tu peux aussi choisir un raccourci clavier${editInfo.local ? " ou lancer un programme" : " (lancer un programme : depuis le PC uniquement)"}. ${done}`);
@@ -7455,7 +7708,7 @@
   }
 
   // --- Une action : valeur du menu, changement de type et champs à remplir (bouton simple ou étape d'un multi) ---
-  const actVal = (a) => ({ stream: "stream:", twitch: "tw:", hue: "hue:", sound: "sound:", multistream: "ms:", vertical: "vt:", goal: "goal:", giveaway: "gw:", countdown: "cd:", counter: "cn:", socials: "so:", credits: "cr:" }[a.type] ? ({ twitch: "tw", multistream: "ms", vertical: "vt", giveaway: "gw", countdown: "cd", counter: "cn", socials: "so", credits: "cr" }[a.type] || a.type) + ":" + a.do : a.type);
+  const actVal = (a) => ({ stream: "stream:", twitch: "tw:", hue: "hue:", sound: "sound:", multistream: "ms:", vertical: "vt:", goal: "goal:", giveaway: "gw:", countdown: "cd:", counter: "cn:", socials: "so:", credits: "cr:", songs: "sg:" }[a.type] ? ({ twitch: "tw", multistream: "ms", vertical: "vt", giveaway: "gw", countdown: "cd", counter: "cn", socials: "so", credits: "cr", songs: "sg" }[a.type] || a.type) + ":" + a.do : a.type);
   function newAct(v, a, d) {
     if (v === "wait") return { type: "wait", ms: 1000 };
     if (v === "cancel") return { type: "cancel", id: "" };
@@ -7476,6 +7729,7 @@
     if (v.startsWith("cn:")) return { type: "counter", do: v.slice(3), id: a.type === "counter" ? a.id : (editInfo.counters?.[0]?.id || ""), ...(v === "cn:reset" ? {} : { n: v === "cn:set" ? 0 : 1 }) };
     if (v.startsWith("cd:")) return { type: "countdown", do: v.slice(3), id: a.type === "countdown" ? a.id : (editInfo.countdowns?.[0]?.id || ""), ...(/add|sub/.test(v) ? { n: a.n || 60 } : {}) };
     if (v.startsWith("gw:")) return { type: "giveaway", do: v.slice(3) };
+    if (v.startsWith("sg:")) return { type: "songs", do: v.slice(3) };
     if (v.startsWith("goal:")) return { type: "goal", do: v.slice(5), id: a.type === "goal" ? a.id : (editInfo.goals?.[0]?.id || ""), n: v === "goal:set" ? 0 : 1 };
     if (v === "tts") return { type: "tts", message: d.event === "minuteur" ? LG.v("C'est l'heure !") : d.kind === "event" ? (/^(bits|points|yt_super)$/.test(d.event) ? LG.v("{pseudo} dit : {message}") : (AL_TXT[d.event] || LG.v("Merci {pseudo} !"))) : "", rate: 0, volume: 100, max: 200 };
     if (v.startsWith("vt:")) return { type: "vertical", do: v.slice(3), scene: a.type === "vertical" ? a.scene || "" : "" };
@@ -7626,6 +7880,7 @@
         (/add|sub/.test(a.do) ? fld("Combien de minutes ? (0,5 = 30 s)", `<input data-k="nmin" inputmode="decimal" maxlength="7" value="${Math.round((a.n || 60) / 0.6) / 100}">`) : "") +
         (a.do === "toggle" ? `<p class="hint">Un appui lance le minuteur, le suivant le met en pause, puis le reprend. Un minuteur « jusqu'à une heure » s'arrête au lieu de se mettre en pause.</p>` : a.do === "stop" ? `<p class="hint">Pour un subathon, le temps gagné est perdu : coche le double appui.</p>` : "");
     }
+    if (av.startsWith("sg:")) return `<p class="hint">${{ toggle: "Un appui ouvre les demandes et l'annonce dans le chat, un autre les ferme. La file continue de jouer.", open: "Ouvre les demandes et l'annonce dans le chat.", close: "Plus personne ne peut demander. La file continue de jouer.", pause: "Un appui met la musique en pause, un autre la reprend.", next: "Passe à la chanson suivante de la file.", stop: "Ferme les demandes, coupe la musique et vide la file : coche le double appui.", louder: "Monte le volume de 10 %.", quieter: "Baisse le volume de 10 %." }[a.do] || ""} Commande, durée et messages : ⚙️ › 🎧 Demandes de chansons.</p>`;
     if (av.startsWith("gw:")) return `<p class="hint">${{ toggle: "Un appui ouvre un nouveau tirage (les anciens participants sont effacés), un autre ferme les participations.", open: "Ouvre un nouveau tirage : les anciens participants sont effacés.", close: "Plus personne ne peut participer.", draw: "Tire un gagnant au hasard. Encore un appui = un gagnant de plus.", redraw: "Écarte le dernier gagnant et en tire un autre." }[a.do] || ""} Mot-clé, lot et messages : ⚙️ › 🎁 Tirage au sort.</p>`;
     if (av.startsWith("goal:")) {
       const gs = editInfo.goals || [];
@@ -7812,7 +8067,7 @@
         if (d.icon === "⭐") d.icon = "🧩";
       } else {
         d.action = newAct(v, a, d);
-        if (d.icon === "⭐") d.icon = v.startsWith("hue:") ? "💡" : v.startsWith("sound:") ? "🎵" : v === "alert" ? "🎞️" : v === "alert_replay" ? "🔁" : v === "wheel" ? "🎡" : v.startsWith("gw:") ? "🎁" : v.startsWith("cd:") ? "⏳" : v.startsWith("cn:") ? "🔢" : v.startsWith("so:") ? "📣" : v.startsWith("cr:") ? "🎬" : v === "later" ? "⏲️" : v === "cancel" ? "✋" : /_source$/.test(v) ? "👁️" : d.icon;
+        if (d.icon === "⭐") d.icon = v.startsWith("hue:") ? "💡" : v.startsWith("sound:") ? "🎵" : v === "alert" ? "🎞️" : v === "alert_replay" ? "🔁" : v === "wheel" ? "🎡" : v.startsWith("gw:") ? "🎁" : v.startsWith("sg:") ? "🎧" : v.startsWith("cd:") ? "⏳" : v.startsWith("cn:") ? "🔢" : v.startsWith("so:") ? "📣" : v.startsWith("cr:") ? "🎬" : v === "later" ? "⏲️" : v === "cancel" ? "✋" : /_source$/.test(v) ? "👁️" : d.icon;
       }
       drawEditor();
     };

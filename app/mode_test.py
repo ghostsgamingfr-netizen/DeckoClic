@@ -28,7 +28,7 @@ BADGES = {"viewer": "", "sub": "subscriber/3", "vip": "vip/1", "mod": "moderator
 FIRE = {"hello": 1, "sub": 1, "resub": 1, "gift": 5, "bits": 100, "raid": 25, "follow": 1, "points": 1, "yt_super": 5, "yt_member": 1, "yt_gift": 5}
 AUTO = ("sub", "resub", "gift", "bits", "raid", "follow", "yt_super", "yt_member")
 PACE = {"calme": 5.0, "normal": 2.5, "rapide": 1.0}
-DEMOS = ("events", "giveaway", "wheel", "countdown", "counter", "goal", "social", "credits", "alerts", "chat", "commands", "loyalty", "lives", "title")
+DEMOS = ("events", "giveaway", "songs", "wheel", "countdown", "counter", "goal", "social", "credits", "alerts", "chat", "commands", "loyalty", "lives", "title")
 LIVE = re.compile(r"^(Start|Stop|Toggle|Pause|Resume)(Stream|Record|RecordPause|Output|VirtualCam)$", re.I)
 KEYS = re.compile(r"(start|stop|pause|unpause)(streaming|recording)", re.I)
 
@@ -108,10 +108,10 @@ class Mode:
     # ---- valeurs à remettre ----
     def _take(self):
         m = self.m
-        with m["timers"].lock, m["giveaway"].lock, m["credits"].lock, m["wheels"].lock:
+        with m["timers"].lock, m["giveaway"].lock, m["credits"].lock, m["wheels"].lock, m["songs"].lock:
             return copy.deepcopy({"goals": {g["id"]: g.get("count", 0) for g in m["goals"].goals}, "counters": m["counters"].values(), "timers": m["timers"].s,
                                   "wheels": {w["id"]: [i["t"] for i in w["items"] if i["out"]] for w in m["wheels"].wheels}, "history": m["wheels"].history,
-                                  "giveaway": m["giveaway"].s, "people": m["credits"].people, "live_at": m["credits"].live_at})
+                                  "giveaway": m["giveaway"].s, "people": m["credits"].people, "live_at": m["credits"].live_at, "songs": m["songs"].s})
 
     def _put(self, d, crash=False):
         m, now = self.m, time.time()
@@ -129,6 +129,8 @@ class Mode:
             g.s, g.drawing, g.hello, g.error = d["giveaway"], False, 0, None
             g.reminded = now
             g.save()
+        if d.get("songs"):
+            m["songs"].restore(d["songs"])
         g = m["goals"]
         with g.lock:
             for x in g.goals:
@@ -416,6 +418,25 @@ class Mode:
             time.sleep(min(0.4, 8 / self.opts["viewers"]))
         time.sleep(1.5)
         self._do(run, lambda: g.act("draw"))
+
+    def _d_songs(self, run, x, _):
+        """Des vidéos connues et libres ou très courtes ; la vérification et la lecture sont les vraies."""
+        g = self.m["songs"]
+        if not g.s["open"]:
+            self._do(run, self.m["songs_open"])
+        c = g.cfg()
+        role = {"sub": "sub", "vip": "vip", "mod": "mod"}.get(c["level"])
+        for i, link in enumerate(("https://youtu.be/jNQXAC9IVRw", "https://youtu.be/YE7VzlLtp-4", "ma chanson préférée", "https://youtu.be/YE7VzlLtp-4")):
+            v = self.viewer(i)
+            if c["reward"]:
+                self.log("event", f"« {c['reward']} » : {link}", v["name"])
+                self._do(run, lambda v=v, link=link: g.reward({"event": "points", "who": v["name"], "reward": c["reward"], "text": link}))
+            else:
+                self.say({**v, "role": role or "viewer"}, f"!{c['cmd']} {link}", run)
+            time.sleep(1.5)
+        for k in ("cmd_song", "cmd_queue"):
+            if c[k]:
+                self.say(self.viewer(4), "!" + c[k], run)
 
     def _d_wheel(self, run, x, _):
         self._do(run, lambda: self.m["wheels"].go(x["id"], self.viewer()["name"]))

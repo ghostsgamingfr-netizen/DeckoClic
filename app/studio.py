@@ -2,7 +2,7 @@
 existants (alertes, chat à l'écran, objectifs), placés à la souris ou au doigt depuis l'interface.
 
 data/studio.json : {"font": référence de police commune, "items": [{id, on, x, y, w, h, scenes[]}]} dans un écran de 1920 × 1080.
-  id = "alerts" | "chat" | "wheel" | "giveaway" | "social" | "credits" | "goal:<id de l'objectif>" | "timer:<id du minuteur>" | "count:<id du compteur>". scenes = scènes d'OBS où l'afficher ([] = toutes).
+  id = "alerts" | "chat" | "wheel" | "giveaway" | "songs" (place du lecteur de chansons : il a sa propre source dans OBS) | "social" | "credits" | "goal:<id de l'objectif>" | "timer:<id du minuteur>" | "count:<id du compteur>". scenes = scènes d'OBS où l'afficher ([] = toutes).
 Les anciennes sources séparées (/alertes, /chat-ecran, /objectif) continuent de marcher.
 """
 import json
@@ -17,8 +17,8 @@ import marque
 SOURCE = marque.source("Affichages")
 W, H = 1920, 1080
 MAX_ITEMS = 30
-ID_RE = re.compile(r"^(alerts|chat|wheel|giveaway|social|credits|(goal|timer|count):[0-9a-f]{8})$")
-SIZES = {"alerts": (1920, 1080), "chat": (500, 700), "goal": (900, 170), "wheel": (700, 800), "giveaway": (900, 220), "timer": (900, 260), "count": (600, 160), "social": (900, 160), "credits": (900, 1080)}
+ID_RE = re.compile(r"^(alerts|chat|wheel|giveaway|songs|social|credits|(goal|timer|count):[0-9a-f]{8})$")
+SIZES = {"alerts": (1920, 1080), "chat": (500, 700), "goal": (900, 170), "wheel": (700, 800), "giveaway": (900, 220), "songs": (510, 380), "timer": (900, 260), "count": (600, 160), "social": (900, 160), "credits": (900, 1080)}
 FIXED = ("goal", "giveaway", "timer", "count", "social")  # gardent leurs proportions
 
 
@@ -34,8 +34,9 @@ def clean_item(it):
         raise ValueError("affichage inconnu")
     kind = it["id"].split(":")[0]
     dw, dh = SIZES[kind]
-    w = _int(it.get("w"), 120, W, dw)
-    h = max(20, round(w * dh / dw)) if kind in FIXED else _int(it.get("h"), 80, H, dh)
+    lw, lh = (360, 300) if kind == "songs" else (120, 80)  # YouTube : lecteur de 200 × 200 au moins
+    w = _int(it.get("w"), lw, W, dw)
+    h = max(20, round(w * dh / dw)) if kind in FIXED else _int(it.get("h"), lh, H, dh)
     scenes = it.get("scenes") if isinstance(it.get("scenes"), list) else []
     return {"id": it["id"], "on": it.get("on", True) is not False, "w": w, "h": h,
             "x": _int(it.get("x"), 0, W - w, 0), "y": _int(it.get("y"), 0, H - h, 0),
