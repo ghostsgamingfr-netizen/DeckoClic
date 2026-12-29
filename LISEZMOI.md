@@ -610,6 +610,16 @@ essai, OBS et bouton. « Tout régler dans l'éditeur complet » donne accès à
   ouverte à tous, aux abonnés, aux VIP, aux modérateurs ou à toi seul.
 - **Options** : retirer la case une fois sortie, durée, son, message dans le chat avec le résultat.
 
+## 🖥️ Retour du live, roue et tirage à côté de tes boutons
+
+Sur ordinateur, ✏️ puis **＋ Fenêtre** : dans la liste, choisis **🖥️ Retour du live**, **🎡 Roue** ou **🎁 Tirage au sort**. Sur téléphone, coche l'onglet dans ⚙️
+(Écran OBS › Retour du live, Événement › Roues, Événement › Tirage au sort). Tout s'adapte à la taille de la fenêtre.
+
+- **Retour du live** : l'image de la scène en cours dans OBS, et tes scènes dessous pour en changer. C'est une suite de photos (1, 2 ou 5 par seconde), sans le son, avec un
+  léger retard. Rien n'est demandé à OBS quand le retour n'est pas à l'écran. Avec OBS seulement.
+- **Roue** : choisis une roue déjà créée, fais-la tourner, le gagnant s'affiche en grand. Touche une case pour la sortir ou la remettre, ajoute-en une sans ouvrir les réglages.
+- **Tirage** : le lot, le mot-clé, ouvrir, fermer, tirer un gagnant, voir et retirer des participants.
+
 ## 🎧 Songrequest (!sr)
 
 ⚙️ › 🎉 Événement › **Songrequest** : pendant un évènement, tes viewers écrivent `!sr` suivi d'un lien YouTube dans ton chat Twitch. La chanson entre dans

@@ -106,7 +106,8 @@ class Wheels:
         return {w["cmd"] for w in self.wheels if w["cmd"] and w["id"] != but}
 
     def edit(self, req, taken=()):
-        """op : add {wheel} | update {id, wheel} | delete {id} | reset {id} (remet les cases sorties) | clear (historique)."""
+        """op : add {wheel} | update {id, wheel} | delete {id} | reset {id} (remet les cases sorties)
+        | case {id, i, t, out} (sortir ou remettre une case) | addcase {id, t} | clear (historique)."""
         op = req.get("op")
         with self.lock:
             if op == "clear":
@@ -132,6 +133,21 @@ class Wheels:
             elif op == "reset":
                 for i in old["items"]:
                     i["out"] = False
+            elif op == "case":  # une seule case : la roue peut avoir changé entre-temps (case sortie, autre appareil)
+                i, items = _int(req.get("i"), 0, MAX_ITEMS, 0), old["items"]
+                if i >= len(items) or items[i]["t"] != req.get("t"):
+                    raise ValueError("cette case a changé, réessaie")
+                if req.get("out") and not any(not x["out"] for n, x in enumerate(items) if n != i):
+                    raise ValueError("garde au moins une case")
+                items[i]["out"] = bool(req.get("out"))
+            elif op == "addcase":
+                t = one_line(req.get("t"), 40)
+                if not t:
+                    raise ValueError("écris le texte de la case")
+                if len(old["items"]) >= MAX_ITEMS:
+                    raise ValueError(f"{MAX_ITEMS} cases maximum")
+                n = len(old["items"])
+                old["items"].append({"t": t, "w": 1, "c": COLORS[n % len(COLORS)], "out": False})
             else:
                 raise ValueError("opération inconnue")
             self._save()
@@ -170,6 +186,11 @@ class Wheels:
     def busy(self):
         s = self.spin
         return bool(s and time.monotonic() - s["t0"] < s["secs"] + s["show"])
+
+    def rolling(self):
+        """La roue tourne encore (le résultat n'est pas tombé)."""
+        s = self.spin
+        return bool(s and time.monotonic() - s["t0"] < s["secs"])
 
     def _start(self, title, items, win, w, done):
         self.n += 1

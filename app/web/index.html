@@ -414,6 +414,27 @@
   .sgr img { width: 56px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; flex: none; background: var(--line); } .sgr .grip { border: 0; background: none; color: var(--muted); font-size: 18px; padding: 8px 4px; cursor: grab; touch-action: none; } .sgr .hbtn { width: 34px; height: 34px; }
   @container (max-width: 330px) { .sgr img { display: none; } }
   .sgadd { display: flex; gap: 8px; margin-top: 12px; } .sgadd input { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 14px; } .sgadd .sb { flex: none; }
+  /* Fenêtres Roue et Tirage */
+  .gw { container-type: size; }
+  .gmp { display: flex; flex-direction: column; gap: 8px; min-height: 100%; box-sizing: border-box; } .gmp > div:empty { display: none; } .gmp h4 { margin: 4px 0 5px; } .gmp .srow { margin: 4px 0 0; } .gmp .fld, .gmp .chk { margin: 0; }
+  .gwr { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px 10px; border-radius: 12px; background: var(--panel2); min-height: 0; }
+  .gwr b { font-size: clamp(20px, min(13cqh, 11cqw), 64px); line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; } .gwr .win { color: var(--accent); animation: gwpop .45s cubic-bezier(.2,1.6,.4,1); } .gwr small { font-size: 13px; }
+  .gwr .wait { animation: gwturn 1.1s linear infinite; } @keyframes gwturn { to { transform: rotate(360deg); } } @keyframes gwpop { from { transform: scale(.5); opacity: 0; } }
+  .gvb { display: flex; flex-wrap: wrap; gap: 6px; } .gvb .sb { flex: 1 1 auto; } .gvf { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; } .gmp.run .gvf { display: none; } .gvp { max-height: 34cqh; overflow: auto; }
+  /* moins de place : d'abord les explications, puis l'ajout et l'historique, les réglages, les listes */
+  .m1 .l1, .m2 form, .m2 [data-w="last"], .m2 .l2, .m3 .l3, .m3 .chk, .m4 [data-w="cases"] > :not(.whc), .m4 .gvf, .m5 [data-w="cases"], .m6 .gwr > small:last-child:not(:first-child) { display: none; }
+  .m2.gmp { gap: 6px; } .m3 .whc button { font-size: 12px; padding: 4px 8px; } .m4 .whgo { padding: 8px; font-size: 15px; } .m5 .gwr { padding: 2px 8px; gap: 0 10px; flex-direction: row; flex-wrap: wrap; } .m5 .gwr b { font-size: 20px; } .m5 .gvb .sb { padding: 7px 8px; font-size: 13px; }
+  .whgo { width: 100%; font-size: 17px; padding: 12px; }
+  .whc { display: flex; flex-wrap: wrap; gap: 6px; } .whc button { font: inherit; font-size: 13px; color: var(--text); background: color-mix(in srgb, var(--k) 26%, var(--panel2)); border: 1px solid var(--k); border-radius: 9px; padding: 7px 10px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+  .whc small { margin-left: 6px; } .whc .out { background: none; border-style: dashed; border-color: var(--line2); opacity: .6; } .whc .out b { text-decoration: line-through; }
+  .panel > .ph > select.grow, .chatbar > select.grow { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 10px; padding: 7px 9px; font: inherit; font-weight: 700; } select.grow:disabled { appearance: none; border-color: transparent; background: none; opacity: 1; }
+  /* Retour du live : l'image prend toute la place, sans jamais pousser les scènes hors de la fenêtre */
+  .obp { display: flex; flex-direction: column; gap: 10px; height: 100%; box-sizing: border-box; }
+  .obv { position: relative; flex: 0 1 auto; min-height: 60px; display: flex; justify-content: center; align-items: center; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 16/9; max-height: 100%; }
+  .obv img { width: 100%; height: 100%; object-fit: contain; display: block; } .obv img.old { opacity: .35; } .obv p { position: absolute; margin: 0; padding: 0 14px; text-align: center; color: #cfd3df; }
+  .obl { position: absolute; left: 10px; top: 10px; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 7px; background: #000a; color: #fff; } .obl.on { background: #e5484d; }
+  .obs { display: flex; flex-wrap: wrap; gap: 6px; flex: none; max-height: 45cqh; overflow: auto; } .obs:empty { display: none; } .obs .sel { background: var(--accent); border-color: transparent; color: #fff; }
+  body.phone.plock .obs button, body.phone.plock .gmp button { pointer-events: none; opacity: .6; }
   .sgh summary { cursor: pointer; margin: 10px 0 6px; }
   .chat-more { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; border: 0; border-radius: 99px; padding: 8px 14px;
     background: var(--twitch); color: #fff; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
@@ -1165,7 +1186,7 @@
     } else {
       const ytTab = L.chatTab && L.ytTab !== false;
       const ttTab = L.chatTab && L.ttTab !== false && !!config.tiktok;  // seulement si un pseudo TikTok est réglé
-      const n = config.pages.length, sgTab = config.songs && L.sgTab !== false, sgAt = n + (L.chatTab ? 1 : 0) + (ytTab ? 1 : 0), count = sgAt + (sgTab ? 1 : 0) + (ttTab ? 1 : 0);  // songrequest : après la 1re utilisation
+      const n = config.pages.length, sgTab = config.songs && L.sgTab !== false, sgAt = n + (L.chatTab ? 1 : 0) + (ytTab ? 1 : 0), whAt = sgAt + (sgTab ? 1 : 0), gvAt = whAt + (L.whTab ? 1 : 0), obAt = gvAt + (L.gvTab ? 1 : 0), count = obAt + (L.obTab ? 1 : 0) + (ttTab ? 1 : 0);  // songrequest : après la 1re utilisation
       phonePage = clamp(phonePage, 0, Math.max(0, count - 1));
       if (L.chatTab && phonePage === n) {
         work.appendChild(phoneChat());
@@ -1173,6 +1194,12 @@
         work.appendChild(phoneYt());
       } else if (sgTab && phonePage === sgAt) {
         work.appendChild(phoneYt(sgParts()));
+      } else if (L.whTab && phonePage === whAt) {
+        work.appendChild(phoneYt(whParts()));
+      } else if (L.gvTab && phonePage === gvAt) {
+        work.appendChild(phoneYt(gvParts()));
+      } else if (L.obTab && phonePage === obAt) {
+        work.appendChild(phoneYt(obParts()));
       } else if (ttTab && phonePage === count - 1) {
         work.appendChild(phoneYt(ttParts()));
       } else {
@@ -1183,12 +1210,15 @@
       if (L.chatTab) names.push("💬 Chat");
       if (ytTab) names.push("▶ YouTube");
       if (sgTab) names.push("🎧 Songrequest");
+      if (L.whTab) names.push("🎡 Roue");
+      if (L.gvTab) names.push("🎁 Tirage");
+      if (L.obTab) names.push("🖥️ Retour");
       if (ttTab) names.push("🎵 TikTok");
       const bar = tabs.appendChild(el("div", "tabsc"));
       names.forEach((name, i) => {
         const t = el("button", i === phonePage ? "sel" : "", name);
         if (i < n) NT(t);
-        if (i < n) t.dataset.tab = i;
+        if (i < n) t.dataset.tab = i; else if (L.whTab && i === whAt) t.dataset.x = "wh"; else if (L.gvTab && i === gvAt) t.dataset.x = "gv"; else if (L.obTab && i === obAt) t.dataset.x = "ob";
         t.onclick = () => { phonePage = i; store.set("sd_page", i); buzz(8); render(); };
         bar.appendChild(t);
         if (editing && i === n - 1) bar.appendChild(newTab((k) => { phonePage = k; store.set("sd_page", k); render(); }));  // juste après les sections, avant le chat
@@ -1356,7 +1386,7 @@
     if (!$("settings").classList.contains("hidden")) buildPanels();
   }
   const panelOpts = (kind) => opt("tabs", "📑 Onglets (toutes les sections)", kind === "tabs") + config.pages.map((pg, i) => opt("page:" + i, "📄 " + pg.name, kind === "page:" + i)).join("")
-    + opt("chat", "💬 Chat Twitch", kind === "chat") + opt("yt", "▶ Chat YouTube", kind === "yt") + opt("tt", "🎵 Chat TikTok", kind === "tt") + opt("sg", "🎧 Songrequest", kind === "sg") + "<hr>" + opt("new", "＋ Nouvelle section…");
+    + opt("chat", "💬 Chat Twitch", kind === "chat") + opt("yt", "▶ Chat YouTube", kind === "yt") + opt("tt", "🎵 Chat TikTok", kind === "tt") + opt("sg", "🎧 Songrequest", kind === "sg") + opt("wh", "🎡 Roue", kind === "wh") + opt("gv", "🎁 Tirage au sort", kind === "gv") + opt("ob", "🖥️ Retour du live", kind === "ob") + "<hr>" + opt("new", "＋ Nouvelle section…");
   // Nouvelle section sans passer par ⚙️ ; put(n) = où la montrer. « Annuler » retire la page ET remet l'affichage d'avant.
   async function newPage(put) {
     const name = askText("Nom de la nouvelle section :");
@@ -1384,7 +1414,7 @@
     bar.innerHTML = `<button class="pgrip" title="Glisse pour déplacer cette fenêtre (dans une autre colonne, au-dessus, en dessous, ou sur le côté pour créer une colonne)" aria-label="Déplacer la fenêtre">⠿</button>
       <select data-f="t" title="Ce qu'affiche la fenêtre">${panelOpts(kind)}</select>
       <select data-f="h" title="Hauteur de la fenêtre">${hOpts(p, [[0, "↕ Selon le contenu"], [1, "↕ Remplir"], [2, "↕ Remplir ×2"], [3, "↕ Remplir ×3"]], "↕ Sur mesure")}</select>
-      ${/^(chat|yt|tt|sg)$/.test(p.t) ? "" : `<select data-f="cols" title="Boutons par ligne">${opt(0, "▦ Taille auto", !(p.cols > 0))}${[2, 3, 4, 5, 6, 7, 8].map((c) => opt(c, `▦ ${c} par ligne`, p.cols === c)).join("")}</select>`}
+      ${/^(chat|yt|tt|sg|wh|gv|ob)$/.test(p.t) ? "" : `<select data-f="cols" title="Boutons par ligne">${opt(0, "▦ Taille auto", !(p.cols > 0))}${[2, 3, 4, 5, 6, 7, 8].map((c) => opt(c, `▦ ${c} par ligne`, p.cols === c)).join("")}</select>`}
       <button class="pdel" title="Retirer cette fenêtre" aria-label="Retirer la fenêtre">✕</button>`;
     bar.addEventListener("change", (e) => {
       const f = e.target.dataset.f, v = e.target.value;
@@ -1633,10 +1663,10 @@
     box.append(head, body);
     box.dataset.ci = ci; box.dataset.pi = pi;
     if (editing && ci != null) box.prepend(panelBar(p, ci, pi));
-    if (p.t === "yt" || p.t === "tt" || p.t === "sg") {
+    if (/^(yt|tt|sg|wh|gv|ob)$/.test(p.t)) {
       box.classList.add("chatp");
       body.className = "pb chatb";
-      const [bar, area] = p.t === "sg" ? sgParts() : p.t === "tt" ? ttParts() : ytParts();
+      const [bar, area] = p.t === "sg" ? sgParts() : p.t === "wh" ? whParts(p) : p.t === "gv" ? gvParts() : p.t === "ob" ? obParts() : p.t === "tt" ? ttParts() : ytParts();
       head.append(...bar);
       body.appendChild(area);
       return box;
@@ -2780,7 +2810,7 @@
   const hasPanel = (t) => (L.columns || []).some((c) => (c.panels || []).some((p) => p.t === t));
   function addChatPanel(t) {
     const col = (L.columns || []).find((c) => (c.panels || []).some((p) => p.t === "chat" || p.t === "yt" || p.t === "tt"));
-    if (col) col.panels.push(P(t, 0, 1)); else (L.columns = L.columns || []).push({ w: 1, panels: [P(t, 0, 1)] });
+    if (col && !/^(wh|gv|ob)$/.test(t)) col.panels.push(P(t, 0, 1)); else (L.columns = L.columns || []).push({ w: 1, panels: [P(t, 0, 1)] });
     layoutChanged();
     toast("Fenêtre ajoutée ✓", true);
   }
@@ -2929,6 +2959,7 @@
     sg: ["songrequest song request sr musique chanson demande youtube lien file playlist jukebox son piste rediffusion vod", ["Tes viewers demandent une chanson avec un lien YouTube.", "Elle passe dans OBS avec ses propres pistes audio.", "Tu gardes la main : pause, suivante, ordre, validation."]],
     whl: ["roue tourner hasard defi gage wheel chance", ["Crée une roue avec tes propres cases et lance-la quand tu veux.", "Un bouton, une commande du chat ou une réaction peuvent la lancer.", "Elle apparaît dans OBS le temps de tourner."]],
     cd: ["minuteur compte rebours subathon chrono temps timer debut pause heure", ["Un compte à rebours dans OBS : début du live, pause, événement.", "En subathon, les subs, bits et dons ajoutent du temps.", "Fermer le programme ne remet pas le temps à zéro."]],
+    ob: ["retour apercu ecran preview image scene en cours camera voir direct monitoring", ["Montre la scène en cours, à côté de tes boutons ou sur ton téléphone.", "Touche une scène sous l'image pour passer dessus.", "Ce sont des photos, sans le son, avec un léger retard."]],
     stu: ["studio placer position ecran source obs affichage scene taille superposer overlay", ["Place tout ce que voient tes viewers, à la souris ou au doigt.", "Une seule source à ajouter dans OBS, une fois pour toutes.", "Chaque affichage peut être réservé à certaines scènes."]],
     ov: ["alerte gif image video animation confetti sub popup texte emote ecran", ["Un GIF, un texte et une animation s'affichent sur ton live.", "Lance-les avec une réaction (sub, raid…) ou un bouton.", "« Rejouer la dernière alerte » si OBS l'a ratée."]],
     goal: ["objectif barre sub follow bits don progression but goal", ["Une barre qui se remplit : subs, follows, bits, ou ce que tu veux.", "Elle avance toute seule pendant le live.", "Corrige la valeur à la main si besoin."]],
@@ -3117,6 +3148,7 @@
       <div data-pane="obs">
         <p class="hint">Ce que tes viewers voient à l'écran. Le studio met tout dans OBS avec une seule source.</p>
         ${sec("stu", "🖼️ Studio des affichages", wait("stuBox"), "stStu")}
+        ${sec("ob", "🖥️ Retour du live", `<div id="obBox"></div>`)}
         ${sec("ov", "🎞️ Alertes à l'écran", wait("ovBox") + tb("alerts"), "stOv")}
         ${sec("cse", "💬 Chat à l'écran", wait("cseBox") + tb("chat"), "stCse")}
         ${sec("goal", "🎯 Objectifs à l'écran", wait("goalBox") + tb("goal"), "stGoal")}
@@ -3283,6 +3315,7 @@
     buildEvents();
     buildAutos();
     buildStudio();
+    buildOb();
     loadFonts().then(() => { buildFonts(); buildLookFont(); });
     buildOverlay();
     buildGoals();
@@ -4561,7 +4594,7 @@
         ${out ? `<button type="button" class="sb" data-wreset="${w.id}" title="Remettre les cases sorties">↺</button>` : ""}<button type="button" class="sb primary" data-wspin="${w.id}" aria-label="Faire tourner">▶</button><button type="button" class="sb" data-wed="${w.id}" aria-label="Modifier">✏️</button></div>`; }).join("")}
       <div class="srow"><button type="button" class="sb${W.length ? "" : " primary"}" id="wAdd">＋ Nouvelle roue</button>${W.length ? gmPlace("wheel", "la roue") : ""}</div>
       ${W.length ? `<div class="ovprev" style="aspect-ratio:8/9;max-width:260px;margin:8px auto"><iframe title="Aperçu de la roue" id="wPrev" style="width:100%;height:100%" src="/roue?k=${k}&p=1"></iframe></div>` : ""}
-      <div id="wLive"></div>`;
+      ${W.length ? gwAsk("wh", "＋ Afficher la fenêtre « 🎡 Roue » avec mes boutons", "Onglet « 🎡 Roue » sur téléphone") : ""}<div id="wLive"></div>`;
     $("wAdd").onclick = () => openGameWizard("wheel");
     wb.querySelectorAll("[data-wspin]").forEach((b) => b.onclick = () => gmSend("/api/wheels", { op: "spin", id: b.dataset.wspin }, "C'est parti !"));
     wb.querySelectorAll("[data-wreset]").forEach((b) => b.onclick = () => gmSend("/api/wheels", { op: "reset", id: b.dataset.wreset }, "Toutes les cases sont remises ✓"));
@@ -4573,7 +4606,7 @@
       ${tw ? gmChan() : ""}
       ${tw && GM.ready && c.on_msgs ? `<p class="hint">⚠️ ${gzReady()}. Le tirage marche quand même, sans message dans le chat.</p>` : ""}
       <div class="srow"><button type="button" class="sb" id="gvWz">✨ Préparer un tirage pas à pas</button></div>
-      <div class="step" id="gvLive"></div>
+      <div class="step" id="gvLive"></div>${gwAsk("gv", "＋ Afficher la fenêtre « 🎁 Tirage » avec mes boutons", "Onglet « 🎁 Tirage » sur téléphone")}
       ${gvChats(c)}
       <details><summary style="cursor:pointer;font-weight:700;padding:6px 0">⚙️ Réglages du tirage</summary>
       <div class="two">${fld("Mot-clé (avec ! devant)", `<input class="txt" data-gv="word" maxlength="26" value="!${esc(c.word)}">`)}${fld("À gagner", `<input class="txt" data-gv="lot" maxlength="80" value="${esc(c.lot)}" placeholder="ex. un jeu Steam">`)}</div>
@@ -4589,6 +4622,7 @@
         ${c.remind ? `<textarea class="txt" rows="2" data-gv="msg_remind" maxlength="400" style="width:100%;box-sizing:border-box">${esc(c.msg_remind)}</textarea>` + msgVars("gvremind") : ""}${fld("Pour le gagnant (vide = aucun)", `<textarea class="txt" rows="2" data-gv="msg_win" maxlength="400">${esc(c.msg_win)}</textarea>` + msgVars("gvwin"))}` : ""}
       <div class="two">${fld("Couleur dans OBS", `<input type="color" data-gv="color" value="${esc(c.color)}">`)}${fld("Police", fontSel('data-gv="font"', c.font, "Police commune (studio)"))}</div></details>
       <div class="srow">${gmPlace("giveaway", "le tirage")}</div>`;
+    [wb, gb].forEach(gwAskBind);
     $("gvWz").onclick = () => openGameWizard("give");
     gvChatsBind(gb, async (src) => {
       const y = document.querySelector(".sheet").scrollTop;
@@ -4656,10 +4690,14 @@
     $("whlBox").querySelectorAll("[data-wspin]").forEach((b) => { b.disabled = GM.spinning; });
   }
   function paintGiveLive() {
-    const box = $("gvLive"), g = GM.giveaway;
-    if (!box) return;
+    const g = GM.giveaway;
+    if (!$("gvLive")) return;
     setStat("stGive", g.open ? "on" : "", g.open ? `Ouvert · ${g.count}` : g.count ? `Fermé · ${g.count}` : "Fermé");
-    const last = g.winners[g.winners.length - 1], ST = { ok: "🏆", wait: "⏳", absent: "💤" };
+    document.querySelectorAll("#giveBox [data-ttst]").forEach((x) => { const t = ttText(GM.tiktok); if (x._h !== t) { x._h = t; x.innerHTML = t; } });
+    giveInto($("gvLive"));
+  }
+  function giveInto(box) {
+    const g = GM.giveaway, last = g.winners[g.winners.length - 1], ST = { ok: "🏆", wait: "⏳", absent: "💤" };
     const h = `<b>${g.open ? "🟢 Participations ouvertes" : g.count ? "✋ Participations fermées" : "⚪ Aucun tirage en cours"}</b>${g.left != null ? ` <small>· ferme dans ${Math.floor(g.left / 60)}:${String(g.left % 60).padStart(2, "0")}</small>` : ""}
       ${g.open && !g.connected ? `<p class="hint">${g.sources.length === 1 && g.sources[0].id === "twitch" ? "⏳ Connexion au chat…" : g.sources.map((s) => `${s.on ? "✅" : "⏳"} ${s.name}${s.on ? "" : s.id === "tiktok" && GM.tiktok.error ? " : " + esc(GM.tiktok.error) : s.id === "tiktok" && !GM.tiktok.user || s.id === "youtube" && !GM.youtube ? " : indique ton @pseudo ci-dessous" : s.id === "tiktok" && GM.tiktok.absent ? " : pas de live trouvé, touche « 🔍 Vérifier » pour réessayer" : " : recherche du live…"}`).join("<br>")}</p>` : ""}
       <p style="margin:6px 0"><span style="font-size:30px;font-weight:800">${g.count}</span> participant${g.count > 1 ? "s" : ""}</p>
@@ -4669,18 +4707,207 @@
         ${!g.open && g.count ? `<button type="button" class="sb" data-gop="resume">Rouvrir</button>` : ""}${g.count ? `<button type="button" class="sb primary" data-gop="draw"${g.drawing ? " disabled" : ""}>🏆 ${last ? "Encore un gagnant" : "Tirer un gagnant"}</button>` : ""}
         ${last && !g.drawing ? `<button type="button" class="sb" data-gop="redraw">🔁 Il est absent</button>` : ""}</div>
       ${g.people.length ? `<details${box.querySelector("details")?.open ? " open" : ""}><summary class="hint" style="cursor:pointer">Voir les participants</summary><div class="ckl">${g.people.map((p) => `<button type="button" class="sb" data-gkick="${esc(p.id)}" title="Retirer">${gvTag(p.src)}${esc(p.name)} ✕</button>`).join("")}</div>${g.count > g.people.length ? `<p class="hint">Les ${g.people.length} derniers sur ${g.count}.</p>` : ""}</details>` : ""}`;
-    document.querySelectorAll("#giveBox [data-ttst]").forEach((x) => { const t = ttText(GM.tiktok); if (x._h !== t) { x._h = t; x.innerHTML = t; } });
     if (box.dataset.h === h) return;
-    box.dataset.h = h; box.innerHTML = h;
+    box.dataset.h = h; box.innerHTML = h; giveBind(box);
+  }
+  function giveBind(box) {  // boutons du tirage : ⚙️ et fenêtre « Tirage »
     box.querySelectorAll("[data-gop]").forEach((b) => b.onclick = async () => {
       const op = b.dataset.gop;
-      if (op === "open" && g.count && !confirm("Commencer un nouveau tirage ? Les participants et gagnants actuels seront effacés.")) return;
+      if (op === "open" && GM.giveaway.count && !confirm("Commencer un nouveau tirage ? Les participants et gagnants actuels seront effacés.")) return;
       b.disabled = true;
       try { GM = { ...await api("/api/giveaway", { method: "POST", body: JSON.stringify({ op }) }), open: GM.open }; } catch (e) { toast(e.message); }
-      delete box.dataset.h; paintGiveLive();
+      delete box.dataset.h; box._h = null; gwGot(GM);
     });
-    box.querySelectorAll("[data-gkick]").forEach((b) => b.onclick = async () => { try { GM = { ...await api("/api/giveaway", { method: "POST", body: JSON.stringify({ op: "kick", id: b.dataset.gkick }) }), open: GM.open }; paintGiveLive(); } catch (e) { toast(e.message); } });
+    box.querySelectorAll("[data-gkick]").forEach((b) => b.onclick = async () => { try { GM = { ...await api("/api/giveaway", { method: "POST", body: JSON.stringify({ op: "kick", id: b.dataset.gkick }) }), open: GM.open }; gwGot(GM); } catch (e) { toast(e.message); } });
   }
+  // ---- Fenêtres « Roue » et « Tirage » : pour les piloter à côté des boutons (ordinateur) ou dans un onglet (téléphone) ----
+  let gwPoll = null;
+  const gwBoxes = (k) => document.querySelectorAll(`.gmp[data-gk="${k}"]`);
+  function gwGot(r) { GM = { ...r, open: GM?.open }; paintGiveLive(); paintWheelLive(); gwBoxes("wh").forEach(paintWh); gwBoxes("gv").forEach(paintGv); }
+  async function gwLoop() {
+    clearTimeout(gwPoll);
+    if (!document.querySelector(".gmp")) return;
+    if (!document.hidden) try { gwGot(await api("/api/games")); } catch {}
+    gwPoll = setTimeout(gwLoop, GM?.rolling ? 500 : 1500);  // le gagnant s'affiche dès que la roue s'arrête
+  }
+  // Tout tient dans la section : le résultat et les boutons restent, le reste s'enlève petit à petit quand la place manque (classes m1 à m6, en CSS)
+  function fitGw(b) {
+    const a = b.parentNode;
+    if (!a?.clientHeight) return;
+    for (let lv = 0; lv < 7; lv++) { for (let i = 1; i < 7; i++) b.classList.toggle("m" + i, i <= lv); if (a.scrollHeight <= a.clientHeight + 1) return; }
+  }
+  const GWO = new ResizeObserver((l) => l.forEach((x) => { const b = x.target.firstElementChild; if (!x.target.isConnected) GWO.unobserve(x.target); else if (b) fitGw(b); }));
+  async function gwSend(path, req, ok) {
+    try { gwGot(await api(path, { method: "POST", body: JSON.stringify(req) })); if (ok) toast(ok, true); editInfo = null; return true; }
+    catch (e) { toast(e.message); return false; }
+  }
+  // p = la fenêtre (ordinateur) : elle retient sa roue ; sur téléphone, le choix est dans L.whSel
+  const whOf = (b) => { const l = GM?.wheels || [], id = b._p ? b._p.wheel : L.whSel; return l.find((w) => w.id === id) || l[0]; };
+  function whParts(p) {
+    const t = el("b", "", "🎡"), s = el("select", "grow"), e = el("button", "hbtn", "✏️"), g = el("button", "hbtn", "⚙️"), area = el("div", "sgw gw"), b = el("div", "sgp gmp");
+    b.dataset.gk = "wh"; b._p = p || null; b._sel = s; b._edit = e; NT(s);
+    s.title = "Quelle roue ?"; s.setAttribute("aria-label", s.title); e.title = "Modifier cette roue"; e.setAttribute("aria-label", e.title); g.title = "Toutes les roues"; g.setAttribute("aria-label", g.title);
+    s.onchange = () => { if (p) p.wheel = s.value; else L.whSel = s.value; saveL(); paintWh(b); };
+    e.onclick = async () => { const w = whOf(b); if (w) { if (!editInfo) await refreshEditInfo().catch(() => {}); openWheel(w, null, true); } };
+    g.onclick = () => openSettings("whlBox");
+    b.innerHTML = `<div class="gwr" data-w="res"></div><div data-w="go"></div><div data-w="last"></div><div data-w="cases"></div>
+      <form class="sgadd hidden"><input type="text" maxlength="40" placeholder="Nouvelle case" aria-label="Texte de la nouvelle case" autocomplete="off"><button class="sb">＋ Ajouter</button></form>`;
+    b.addEventListener("click", async (ev) => {
+      const x = ev.target.closest("[data-wa]"), w = whOf(b);
+      if (!x) return;
+      const a = x.dataset.wa;
+      if (a === "new") return openGameWizard("wheel");
+      if (!w) return;
+      if (a === "spin") { x.disabled = true; if (await gwSend("/api/wheels", { op: "spin", id: w.id })) buzz(20); return; }
+      if (a === "reset") return gwSend("/api/wheels", { op: "reset", id: w.id }, "Toutes les cases sont remises ✓");
+      const i = +x.dataset.i;
+      gwSend("/api/wheels", { op: "case", id: w.id, i, t: w.items[i].t, out: !w.items[i].out });
+    });
+    b.querySelector("form").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const i = b.querySelector("form input"), w = whOf(b);
+      if (w && i.value.trim() && await gwSend("/api/wheels", { op: "addcase", id: w.id, t: i.value }, "Case ajoutée ✓")) i.value = "";
+    };
+    area.appendChild(b); GWO.observe(area);
+    if (GM) paintWh(b);
+    setTimeout(gwLoop, 0);
+    return [[t, s, e, g], area];
+  }
+  function paintWh(b) {
+    const w = whOf(b), l = GM.wheels, put = (k, h) => { const e = b.querySelector(`[data-w="${k}"]`); if (e._h !== h) { e._h = h; e.innerHTML = h; } };
+    const o = l.map((x) => opt(x.id, x.name, x.id === w?.id)).join("");
+    if (b._sel._h !== o) { b._sel._h = o; b._sel.innerHTML = o; }
+    b._sel.disabled = l.length < 2; b._sel.classList.toggle("hidden", !w); b._edit.classList.toggle("hidden", !w);
+    b.querySelector("form").classList.toggle("hidden", !w);
+    const roll = GM.rolling, last = w && GM.history.find((x) => x.wheel === w.name);  // le gagnant seulement : la roue animée reste dans OBS
+    put("res", !w ? `<b>🎡</b><small>Aucune roue pour l'instant.</small><button type="button" class="sb primary" data-wa="new">＋ Nouvelle roue</button>`
+      : roll ? `<b class="wait">🎡</b><small>Ça tourne…</small>` : last ? `<small>Résultat</small><b class="win" translate="no" data-t="${last.t}">${esc(last.result)}</b>${last.who ? `<small>🎡 <span translate="no">${esc(last.who)}</span></small>` : ""}` : `<b>🎡</b><small>Prête à tourner</small>`);
+    if (!w) return ["go", "last", "cases"].forEach((k) => put(k, "")), fitGw(b);
+    put("go", `<button type="button" class="sb primary whgo" data-wa="spin"${GM.spinning ? " disabled" : ""}>${roll ? "🎡 Ça tourne…" : GM.spinning ? "Résultat affiché…" : "▶ Faire tourner"}</button>${GM.studio.includes("wheel") ? "" : `<div class="l3"><p class="hint l1">⚠️ La roue n'est pas dans ton studio : tes viewers ne la voient pas.</p><div class="srow"><button type="button" class="sb" data-gmstu="wheel">🖼️ Afficher la roue dans OBS</button></div></div>`}${GM.error ? `<p class="hint l3">⚠️ Message non envoyé dans le chat : ${esc(GM.error)}</p>` : ""}`);
+    const h = GM.history.filter((x) => x.wheel === w.name).slice(1, 6);
+    put("last", h.length ? `<h4>Avant</h4><p class="hint" style="margin:0">${h.map((x) => `<b translate="no">${esc(x.result)}</b>${x.who ? ` <span translate="no">(${esc(x.who)})</span>` : ""}`).join(" · ")}</p>` : "");
+    const out = w.items.filter((x) => x.out).length, tot = w.items.reduce((n, x) => n + (x.out ? 0 : x.w), 0) || 1;
+    put("cases", `<h4>Cases <small>${w.items.length - out} / ${w.items.length}</small></h4><p class="hint l1" style="margin:0 0 6px">Touche une case pour la sortir de la roue, ou la remettre.</p>
+      <div class="whc">${w.items.map((x, i) => `<button type="button" data-wa="case" data-i="${i}" class="${x.out ? "out" : ""}" aria-pressed="${!x.out}" style="--k:${esc(x.c)}"><b translate="no">${esc(x.t)}</b><small>${x.out ? "sortie" : `${Math.round(x.w * 100 / tot)} %`}</small></button>`).join("")}</div>
+      ${out ? `<div class="srow"><button type="button" class="sb" data-wa="reset">↺ Remettre toutes les cases</button></div>` : ""}`);
+    b.querySelectorAll("[data-gmstu]").forEach((x) => { x.onclick = () => openStudio(x.dataset.gmstu); });
+    fitGw(b);
+  }
+  function gvParts() {
+    const t = el("b", "grow", "🎁 Tirage au sort"), g = el("button", "hbtn", "⚙️"), area = el("div", "sgw"), b = el("div", "sgp gmp");
+    g.title = "Régler le tirage"; g.setAttribute("aria-label", g.title); g.onclick = () => { GV_WANT = true; openSettings("giveBox"); };
+    b.dataset.gk = "gv";
+    b.innerHTML = `<div class="gwr" data-g="res"></div><div data-g="go"></div><div data-g="more"></div><div class="gvf"><label class="fld"><span>À gagner</span><input class="txt" data-gq="lot" maxlength="80" placeholder="ex. un jeu Steam" autocomplete="off"></label><label class="fld"><span>Mot-clé (avec ! devant)</span><input class="txt" data-gq="word" maxlength="26" autocapitalize="off" autocomplete="off" spellcheck="false"></label></div>
+      <label class="chk"><input type="checkbox" data-gq="wheel"> Désigner le gagnant sur la roue dans OBS</label><div data-gs></div>`;
+    b.querySelectorAll("[data-gq]").forEach((e) => { e.onchange = () => { gvSave = gvSave.then(async () => {
+      const k = e.dataset.gq;
+      await gwSend("/api/giveaway", { op: "save", cfg: { ...GM.giveaway.cfg, [k]: e.type === "checkbox" ? e.checked : e.value } }, "Enregistré ✓");
+      e._v = null; paintGv(b);  // refusé : l'ancienne valeur revient
+    }); }; });
+    area.appendChild(b); GWO.observe(area);
+    if (GM) paintGv(b);
+    setTimeout(gwLoop, 0);
+    return [[t, g], area];
+  }
+  function paintGv(b) {
+    const c = GM.giveaway.cfg;
+    b.querySelectorAll("[data-gq]").forEach((e) => {
+      const v = e.dataset.gq === "word" ? "!" + c.word : c[e.dataset.gq];
+      if (e._v === v || document.activeElement === e && e._v != null) return;  // en cours d'écriture : on n'y touche pas
+      e._v = v; if (e.type === "checkbox") e.checked = v; else e.value = v;
+    });
+    const g = GM.giveaway, put = (k, h) => { const e = b.querySelector(`[data-g="${k}"]`); if (e._h === h) return; e._h = h; e.innerHTML = h; giveBind(e); };
+    const last = g.winners[g.winners.length - 1], n = g.count, word = `<span translate="no">!${esc(c.word)}</span>`, lot = c.lot ? ` · 🎁 <span translate="no">${esc(c.lot)}</span>` : "";
+    b.classList.toggle("run", g.open || g.count > 0);  // lancé : le lot et le mot sont écrits sous le résultat, plus besoin des cases à remplir
+    put("res", g.drawing ? `<b class="wait">🎡</b><small>Le tirage est en cours…</small>`
+      : last && last.state !== "absent" ? `<small>${last.state === "wait" ? "⏳ Doit parler dans le chat" : "🏆 Gagnant"}${last.state === "wait" && g.winner?.left != null ? ` · ${g.winner.left} s` : ""}</small><b class="win">${gvTag(last.src)}<span translate="no">${esc(last.name)}</span></b><small>${n} participant${n > 1 ? "s" : ""}${lot}</small>`
+      : `<small>${g.open ? "🟢 Participations ouvertes" : n ? "✋ Participations fermées" : "Aucun tirage en cours"}${g.left != null ? ` · ${Math.floor(g.left / 60)}:${String(g.left % 60).padStart(2, "0")}` : ""}</small><b>${g.open || n ? n : "🎁"}</b><small>${g.open || n ? `participant${n > 1 ? "s" : ""}` : "Mot-clé"} · ${word}${lot}</small>${last ? `<small>💤 <span translate="no">${esc(last.name)}</span> (absent)</small>` : ""}`);
+    put("go", `<div class="gvb">${g.open ? `<button type="button" class="sb" data-gop="close">✋ Fermer</button>` : `<button type="button" class="sb${n ? "" : " primary"}" data-gop="open">🎁 ${n ? "Nouveau tirage" : "Ouvrir"}</button>`}${!g.open && n ? `<button type="button" class="sb l3" data-gop="resume">Rouvrir</button>` : ""}
+      ${n ? `<button type="button" class="sb primary" data-gop="draw"${g.drawing ? " disabled" : ""}>🏆 ${last ? "Encore un gagnant" : "Tirer un gagnant"}</button>` : ""}${last && !g.drawing ? `<button type="button" class="sb" data-gop="redraw">🔁 Il est absent</button>` : ""}</div>`);
+    const off = g.sources.filter((x) => !x.on).map((x) => x.name), won = g.winners.slice(0, -1).filter((w) => w.state !== "absent");
+    put("more", `${g.open && off.length ? `<p class="hint l3">⏳ Connexion au chat : ${off.join(", ")}. Détails dans ⚙️.</p>` : ""}${g.error && !GM.ready ? `<p class="hint l3">⚠️ ${esc(g.error)}</p>` : ""}${won.length ? `<p class="hint l3">🏆 <span translate="no">${won.map((w) => esc(w.name)).join(", ")}</span></p>` : ""}
+      ${g.people.length ? `<div class="l2"><h4>Participants <small>${n}</small></h4><div class="ckl gvp">${g.people.map((x) => `<button type="button" class="sb" data-gkick="${esc(x.id)}" title="Retirer">${gvTag(x.src)}<span translate="no">${esc(x.name)}</span> ✕</button>`).join("")}</div></div>` : ""}`);
+    const s = b.querySelector("[data-gs]"), h = GM.studio.includes("giveaway") ? "" : `<div class="l3"><p class="hint l1">⚠️ Le tirage n'est pas dans ton studio : tes viewers ne le voient pas à l'écran.</p><div class="srow"><button type="button" class="sb" data-gmstu="giveaway">🖼️ Afficher le tirage dans OBS</button></div></div>`;
+    if (s._h !== h) { s._h = h; s.innerHTML = h; s.querySelectorAll("[data-gmstu]").forEach((x) => { x.onclick = () => openStudio(x.dataset.gmstu); }); }
+    fitGw(b);
+  }
+  // Pastille ou réglages → la fenêtre si elle est affichée, sinon l'onglet du téléphone, sinon ⚙️
+  function showGame(t, box) {
+    if (desk && hasPanel(t)) {
+      const p = document.querySelector(`.gmp[data-gk="${t}"]`)?.closest(".panel");
+      if (p) { p.scrollIntoView({ block: "nearest", behavior: "smooth" }); p.animate?.([{ outline: "3px solid var(--accent)" }, { outline: "3px solid transparent" }], 1200); return; }
+    }
+    if (!desk && L[TABK[t]]) { const i = [...document.querySelectorAll("#tabs [data-x]")].find((x) => x.dataset.x === t); if (i) return i.click(); }
+    openSettings(box);
+  }
+  // Dans ⚙️ : ajouter la fenêtre (ordinateur) ou l'onglet (téléphone)
+  const TABK = { wh: "whTab", gv: "gvTab", ob: "obTab" };
+  const gwAsk = (t, win, tab) => desk ? (hasPanel(t) ? "" : `<div class="srow"><button type="button" class="sb" data-gwadd="${t}">${win}</button></div>`) : `<label class="chk"><input type="checkbox" data-gwtab="${t}"${L[TABK[t]] ? " checked" : ""}> <span>${tab}</span></label>`;
+  function gwAskBind(box) {
+    box.querySelectorAll("[data-gwadd]").forEach((b) => { b.onclick = () => { addChatPanel(b.dataset.gwadd); b.parentNode.remove(); }; });
+    box.querySelectorAll("[data-gwtab]").forEach((b) => { b.onchange = () => { L[TABK[b.dataset.gwtab]] = b.checked; saveL(); render(); }; });
+  }
+
+  // ---- Fenêtre « Retour du live » : photo de la scène en cours, demandée à OBS plusieurs fois par seconde ----
+  const obFps = () => [1, 2, 5].includes(+L.obFps) ? +L.obFps : 2, obW = () => [480, 640, 960].includes(+L.obW) ? +L.obW : 640;
+  let obPoll = null, obBusy = false, OB = null;
+  const obSeen = () => !document.hidden && [...document.querySelectorAll(".obp")].some((e) => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; });
+  async function obLoop() {
+    clearTimeout(obPoll);
+    if (obBusy || !document.querySelector(".obp")) return;
+    let wait = 500;  // pas à l'écran : rien n'est demandé
+    if (obSeen()) {
+      const t = performance.now();
+      obBusy = true;
+      try { OB = await api(`/api/preview?w=${obW()}&fps=${obFps()}`); } catch (e) { OB = { error: e.message }; }
+      obBusy = false;
+      document.querySelectorAll(".obp").forEach(paintOb);
+      wait = OB.error ? 3000 : Math.max(20, 1000 / obFps() - (performance.now() - t));
+    }
+    clearTimeout(obPoll); obPoll = setTimeout(obLoop, wait);
+  }
+  function obParts() {
+    const t = el("b", "grow", "🖥️ Retour du live"), g = el("button", "hbtn", "⚙️"), area = el("div", "sgw gw"), b = el("div", "obp");
+    g.title = "Régler le retour"; g.setAttribute("aria-label", g.title); g.onclick = () => openSettings("obBox");
+    b.innerHTML = `<div class="obv"><img alt="Scène en cours" class="hidden"><p class="hint">Connexion à OBS…</p><span class="obl hidden"></span></div><div class="obs"></div>`;
+    b.querySelector(".obs").onclick = async (e) => {
+      const x = e.target.closest("button");
+      if (!x || x.classList.contains("sel")) return;
+      x.disabled = true;
+      try { await api("/api/preview", { method: "POST", body: JSON.stringify({ scene: x._s }) }); buzz(20); setTimeout(pollState, 100); obLoop(); } catch (err) { toast(err.message); }
+      x.disabled = false;
+    };
+    area.appendChild(b);
+    if (OB) paintOb(b);
+    setTimeout(obLoop, 0);
+    return [[t, g], area];
+  }
+  function paintOb(b) {
+    const img = b.querySelector("img"), p = b.querySelector(".obv p"), tag = b.querySelector(".obl"), box = b.querySelector(".obs");
+    if (OB.image) img.src = OB.image;
+    img.classList.toggle("hidden", !img.src); img.classList.toggle("old", !!OB.error);
+    p.classList.toggle("hidden", !OB.error); if (OB.error && p._t !== OB.error) { p._t = OB.error; p.textContent = "⚠️ " + OB.error; }
+    const on = !!state.streaming;
+    tag.classList.toggle("hidden", !!OB.error); tag.classList.toggle("on", on);
+    const w = on ? "EN LIVE" : "Hors live";
+    if (tag._t !== w) { tag._t = w; tag.textContent = w; }
+    const list = L.obSc === false || OB.error ? [] : OB.scenes || [], k = JSON.stringify([list, OB.scene]);
+    if (box._k === k) return;
+    box._k = k; box.innerHTML = "";
+    list.forEach((s) => { const x = NT(el("button", "sb" + (s === OB.scene ? " sel" : ""), s)); x.type = "button"; x._s = s; x.setAttribute("aria-pressed", s === OB.scene); box.appendChild(x); });
+  }
+  function buildOb() {
+    const box = $("obBox");
+    if (!box) return;
+    box.innerHTML = `<p class="hint">Vois ce que voient tes viewers, à côté de tes boutons ou sur ton téléphone. Touche une scène sous l'image pour passer dessus.</p>
+      ${gwAsk("ob", "＋ Afficher la fenêtre « 🖥️ Retour du live » avec mes boutons", "Onglet « 🖥️ Retour » sur téléphone")}
+      <div class="two">${fld("Images par seconde", `<select data-ob="obFps">${[[1, "1 (très léger)"], [2, "2 (conseillé)"], [5, "5 (plus fluide)"]].map(([v, t]) => opt(v, t, obFps() === v)).join("")}</select>`)}${fld("Taille de l'image", `<select data-ob="obW">${[[480, "Petite"], [640, "Normale"], [960, "Grande"]].map(([v, t]) => opt(v, t, obW() === v)).join("")}</select>`)}</div>
+      <label class="chk"><input type="checkbox" data-ob="obSc"${L.obSc !== false ? " checked" : ""}> Afficher mes scènes sous l'image</label>
+      <p class="hint">C'est une suite de photos, sans le son, avec un léger retard. Rien n'est demandé à OBS quand le retour n'est pas à l'écran.</p>`;
+    gwAskBind(box);
+    box.querySelectorAll("[data-ob]").forEach((e) => { e.onchange = () => { L[e.dataset.ob] = e.type === "checkbox" ? e.checked : +e.value; saveL(); if (OB) document.querySelectorAll(".obp").forEach(paintOb); }; });
+  }
+
   // ---- Songrequest (!sr) : une fenêtre sur ordinateur, un onglet sur téléphone et ⚙️ › Événement, tous sur le même état ----
   let SG = null, sgPoll = null, sgDrag = null, sgVolAt = 0, sgSave = Promise.resolve(), sgFull = 0;
   const sgDur = (s) => { s = Math.max(0, Math.round(s || 0)); const p = (n) => String(n).padStart(2, "0"); return s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`; };
@@ -4888,14 +5115,14 @@
   }
 
   $("testPill").onclick = () => openSettings("tsBox");
-  $("givePill").onclick = () => openSettings("giveBox");
+  $("givePill").onclick = () => showGame("gv", "giveBox");
   const WH_COL = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#12a594", "#0090ff", "#3e63dd", "#8e4ec6", "#d6409f"];
   const WH_IDEAS = LG.v([["🎯 Défis", "Roue des défis", ["Une main", "Sans parler 2 min", "Manette à l'envers", "Un viewer choisit", "Accent imposé", "Rien, ouf !"]], ["🎮 Jeux", "On joue à quoi ?", ["Jeu 1", "Jeu 2", "Jeu 3", "Jeu 4"]], ["😈 Gages", "Roue des gages", ["10 pompes", "Chanter", "Imitation", "Verre d'eau", "Danse", "Joker"]]]);
-  function openWheel(w, pre) {  // pre : roue commencée dans l'assistant
+  function openWheel(w, pre, stay) {  // pre : roue commencée dans l'assistant ; stay : ouverte depuis la fenêtre « Roue », on y revient
     closeSettings(); ed = null;
     const box = $("editor").firstElementChild, d = w || pre ? JSON.parse(JSON.stringify(w || pre)) : { name: "", items: ["", "", ""].map((t, i) => ({ t, w: 1, c: WH_COL[i] })), secs: 7, show: 8, remove: false, chat: "🎡 {roue} : {resultat} !", cmd: "", level: "mod", pause: 30, sound: true, font: "" };
     const add = (t) => d.items.push({ t, w: 1, c: WH_COL[d.items.length % WH_COL.length] });
-    const back = () => { closeEditor(); openSettings("whlBox"); };
+    const back = () => { closeEditor(); if (stay) gwLoop(); else openSettings("whlBox"); };
     const read = () => {
       box.querySelectorAll("[data-w]").forEach((e) => { d[e.dataset.w] = e.type === "checkbox" ? e.checked : ["secs", "show", "pause"].includes(e.dataset.w) ? +e.value : e.value; });
     };
@@ -6793,7 +7020,7 @@
             <select data-f="h" aria-label="Hauteur">${hOpts(p, HEIGHTS, "Hauteur : sur mesure")}</select>
             ${p.t === "chat"
               ? `<input class="txt" data-f="ch" spellcheck="false" autocomplete="off" placeholder="chaîne (défaut : ${esc(L.channel || config?.twitch || "aucune")})" value="${esc(p.ch || "")}">`
-              : `<select data-f="cols" aria-label="Colonnes de boutons">${opt(0, "Boutons : taille auto", !(p.cols > 0))}${[2, 3, 4, 5, 6, 7, 8].map((c) => opt(c, c + " boutons par ligne", p.cols === c)).join("")}</select>`}
+              : /^(yt|tt|sg|wh|gv|ob)$/.test(p.t) ? "" : `<select data-f="cols" aria-label="Colonnes de boutons">${opt(0, "Boutons : taille auto", !(p.cols > 0))}${[2, 3, 4, 5, 6, 7, 8].map((c) => opt(c, c + " boutons par ligne", p.cols === c)).join("")}</select>`}
           </div>`;
         row.addEventListener("change", (e) => {
           const f = e.target.dataset.f, v = e.target.value;

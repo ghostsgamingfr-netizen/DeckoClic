@@ -95,6 +95,7 @@ import sequence  # noqa: E402
 import maj  # noqa: E402
 import sante  # noqa: E402
 import sauvegarde  # noqa: E402
+import retour  # noqa: E402
 import sons  # noqa: E402
 import sons_obs  # noqa: E402
 import twitch  # noqa: E402
@@ -193,6 +194,7 @@ class Config:
                     mtime = os.path.getmtime(self.path)
                 self.data, self.mtime = data, mtime
                 OBS.configure(data.get("obs", {}))
+                OBS_VIEW.configure(data.get("obs", {}))
                 SL.configure(data.get("streamlabs", {}))
             return self.data
 
@@ -440,6 +442,8 @@ class StreamlabsClient(WSClient):
 
 
 OBS = OBSClient()
+OBS_VIEW = OBSClient()  # à part, pour les photos du retour : un bouton n'attend jamais une image
+VIEW = retour.Preview(OBS_VIEW)
 SL = StreamlabsClient()
 
 
@@ -3217,6 +3221,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(self._countdowns_info())
             if path == "/api/games":  # roues et tirage au sort
                 return self._json(self._games_info())
+            if path == "/api/preview":  # retour du live : photo de la scène en cours (?w= largeur, &fps= images par seconde)
+                if current_app(cfg) != "obs":
+                    return self._json({"error": "le retour du live marche seulement avec OBS"})
+                q = parse_qs(urlparse(self.path).query)
+                num = lambda k: int(q[k][0]) if q.get(k, [""])[0].isdigit() else 0  # noqa: E731
+                try:
+                    return self._json(VIEW.shot(num("w"), num("fps")))
+                except (StreamError, ValueError) as e:
+                    return self._json({"error": str(e)})
             if path == "/api/songs":  # songrequest ; ?full=1 : avec OBS (⚙️)
                 return self._json(self._songs_info(cfg, urlparse(self.path).query == "full=1"))
             if path == "/api/studio":  # studio des affichages OBS
@@ -3418,7 +3431,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": str(e)}, 400)
 
     def _games_info(self):
-        return {"wheels": WHEELS.list(), "history": WHEELS.history[::-1], "spinning": WHEELS.busy(), "error": WHEELS.error,
+        return {"wheels": WHEELS.list(), "history": WHEELS.history[::-1], "spinning": WHEELS.busy(), "rolling": WHEELS.rolling(), "error": WHEELS.error,
                 "giveaway": GIVE.status(), "youtube": bool(CONFIG.get().get("youtube")), "tiktok": TIKTOK.status(), "channel": live_channel(CONFIG.get()), "myChannel": my_channel(CONFIG.get()), "ready": chat_ready(), "key": ALERTS.key(), "url": obs_view_url(),
                 "studio": [i["id"] for i in STUDIO.get()["items"] if i["on"]]}
 
@@ -3434,7 +3447,7 @@ class Handler(BaseHTTPRequestHandler):
                     WHEELS.go(req.get("id"))
                 else:
                     run = lambda: WHEELS.edit(req, cmds | CDOWN.words() | COUNT.words() | LOYAL.words() | {GIVE.cfg()["word"]} | SONGS.words())  # noqa: E731
-                    new, undo = annuler.item(UNDO, WHEELS, "wheels", req.get("id"), run, "Roue supprimée", "Roue modifiée") if op in ("delete", "update") else (run(), None)
+                    new, undo = annuler.item(UNDO, WHEELS, "wheels", req.get("id"), run, "Roue supprimée", "Case ajoutée" if op == "addcase" else "Roue modifiée") if op in ("delete", "update", "addcase") else (run(), None)
             elif op == "save":
                 c = tirage.clean(req.get("cfg"))
                 if c["word"] in cmds | WHEELS.words() | CDOWN.words() | COUNT.words() | LOYAL.words() | SONGS.words():
@@ -4079,7 +4092,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path not in ("/api/press", "/api/volume", "/api/color", "/api/edit", "/api/ui", "/api/connection", "/api/setup",
                         "/api/shortcut", "/api/langue", "/api/diag/open", "/api/events/test", "/api/try", "/api/automsg/test", "/api/licence", "/api/youtube", "/api/tiktok", "/api/goals", "/api/commands",
-                        "/api/resume", "/api/resume/test", "/api/chatscreen", "/api/mychannel", "/api/studio", "/api/wheels", "/api/giveaway", "/api/songs", "/api/countdowns", "/api/counters", "/api/socials", "/api/credits", "/api/loyalty", "/api/test", "/api/title", "/api/undo", "/api/pack", "/api/page/look", "/api/page/make", "/api/page/check", "/api/page/import") and not path.startswith(("/api/fonts/", "/api/twitch/", "/api/hue/", "/api/lsc/", "/api/update/", "/api/sound/", "/api/backup/", "/api/alerts/")):
+                        "/api/resume", "/api/resume/test", "/api/chatscreen", "/api/mychannel", "/api/studio", "/api/wheels", "/api/giveaway", "/api/songs", "/api/preview", "/api/countdowns", "/api/counters", "/api/socials", "/api/credits", "/api/loyalty", "/api/test", "/api/title", "/api/undo", "/api/pack", "/api/page/look", "/api/page/make", "/api/page/check", "/api/page/import") and not path.startswith(("/api/fonts/", "/api/twitch/", "/api/hue/", "/api/lsc/", "/api/update/", "/api/sound/", "/api/backup/", "/api/alerts/")):
             return self._json({"error": "introuvable"}, 404)
         if not self._authorized(cfg):
             return self._refused()
@@ -4204,6 +4217,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._games(path)
         if path == "/api/songs":
             return self._songs(cfg)
+        if path == "/api/preview":  # {scene} : passe sur une scène d'OBS qui existe (comme un bouton « Changer de scène »)
+            try:
+                if current_app(cfg) != "obs":
+                    raise ValueError("le retour du live marche seulement avec OBS")
+                VIEW.go(self._body(2000).get("scene"))
+                return self._json({"ok": True})
+            except (StreamError, ValueError, AttributeError) as e:
+                return self._json({"ok": False, "error": str(e)}, 400)
         if path == "/api/studio":
             return self._studio(cfg)
         if path.startswith("/api/fonts/"):
