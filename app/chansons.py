@@ -1,5 +1,5 @@
 """
-Demandes de chansons : un évènement que le streamer ouvre et ferme. Les viewers écrivent « !sr <lien YouTube> » dans le chat Twitch,
+Songrequest : un évènement que le streamer ouvre et ferme. Les viewers écrivent « !sr <lien YouTube> » dans le chat Twitch,
 la chanson entre dans une file et joue dans OBS (page web/chansons.html, source à part : elle a ses propres pistes audio).
 
 config.json « chansons » : clean(). État : data/chansons.json (file, lecture en cours), jamais dans les sauvegardes.
@@ -28,16 +28,16 @@ import youtube
 from evenements import BOTS
 
 _int = commandes._int
-SOURCE = marque.source("Demandes de chansons")
+SOURCE = marque.source("Songrequest")
 LINK_RE = re.compile(r"(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:[^\s#]*&)?v=|shorts/|live/|embed/))([\w-]{11})(?![\w-])", re.I)
 ID_RE = re.compile(r"^[\w-]{11}$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 DO = ("toggle", "open", "close", "pause", "next", "stop", "louder", "quieter")
 CMDS = {"cmd": "sr", "cmd_song": "musique", "cmd_queue": "file", "cmd_cancel": "annuler", "cmd_skip": "skip", "cmd_next": "suivant"}
 MSGS = {
-    "msg_open": "🎧 Les demandes de chansons sont ouvertes ! Écris !{commande} suivi d'un lien YouTube ({max} maximum).",
+    "msg_open": "🎧 Le songrequest est ouvert ! Écris !{commande} suivi d'un lien YouTube ({max} maximum).",
     "msg_remind": "🎧 Envie d'une chanson ? Écris !{commande} suivi d'un lien YouTube ({max} maximum). {n} dans la file.",
-    "msg_close": "🎧 Les demandes de chansons sont fermées, merci à tous !",
+    "msg_close": "🎧 Le songrequest est fermé, merci à tous !",
     "msg_ok": "@{pseudo} « {titre} » est ajoutée ({duree}), place {place} dans la file.",
     "msg_wait": "@{pseudo} « {titre} » est bien reçue, elle attend d'être validée.",
     "msg_no": "@{pseudo} demande refusée : {raison}.",
@@ -287,7 +287,7 @@ class Songs:
                 s.update(open=False, paused=False, cur=None, queue=[], wait=[], votes=[])
                 self.jobs.clear()
             else:
-                raise ValueError("action de demande de chanson inconnue")
+                raise ValueError("action de songrequest inconnue")
             self.save()
 
     def edit(self, req, undo=None):
@@ -339,7 +339,7 @@ class Songs:
             elif op == "stop":
                 if self.s["cur"]:
                     before["queue"].insert(0, self.s["cur"])
-                text = "Demandes arrêtées" if before["queue"] or before["wait"] else ""
+                text = "Songrequest arrêté" if before["queue"] or before["wait"] else ""
                 self.act("stop")
             else:
                 raise ValueError("opération inconnue")
@@ -643,6 +643,6 @@ class Songs:
 
 def clean_action(a):
     if a.get("do") not in DO:
-        raise ValueError("action de demande de chanson inconnue")
+        raise ValueError("action de songrequest inconnue")
     return {"type": "songs", "do": a["do"]}
 

@@ -712,7 +712,7 @@ EVENTS = None  # réactions au live (subs, bits, raids)
 ESUB = None  # follows et points de chaîne (EventSub, compte Twitch connecté)
 WHEELS = None  # roues de la chance
 GIVE = None  # tirage au sort dans le chat
-SONGS = None  # demandes de chansons (liens YouTube envoyés par les viewers)
+SONGS = None  # songrequest (liens YouTube envoyés par les viewers)
 VISITS = None  # appareils arrivés jusqu'au programme (diagnostic du téléphone)
 TEST = None  # mode test (faux viewers, rien ne part sur Twitch)
 CREDITS = None  # générique de fin de live
@@ -3041,7 +3041,7 @@ class Handler(BaseHTTPRequestHandler):
             if not ALERTS.check(q.get("k", [""])[0]):
                 return self._json({"error": "adresse périmée"}, 403)
             return self._static("reseaux.html") if path == "/reseaux" else self._json(SOCIAL.view(STUDIO.font(), q.get("p") == ["1"]))
-        if path in ("/chansons", "/chansons/poll", "/chansons/ici", "/chansons/noms"):  # demandes de chansons : même clé que les alertes
+        if path in ("/chansons", "/chansons/poll", "/chansons/ici", "/chansons/noms"):  # songrequest : même clé que les alertes
             q = parse_qs(urlparse(self.path).query)
             if not ALERTS.check(q.get("k", [""])[0]):
                 return self._json({"error": "adresse périmée"}, 403)
@@ -3217,7 +3217,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(self._countdowns_info())
             if path == "/api/games":  # roues et tirage au sort
                 return self._json(self._games_info())
-            if path == "/api/songs":  # demandes de chansons ; ?full=1 : avec OBS (⚙️)
+            if path == "/api/songs":  # songrequest ; ?full=1 : avec OBS (⚙️)
                 return self._json(self._songs_info(cfg, urlparse(self.path).query == "full=1"))
             if path == "/api/studio":  # studio des affichages OBS
                 return self._json(self._studio_info(cfg))
@@ -3356,7 +3356,7 @@ class Handler(BaseHTTPRequestHandler):
                 lst = commandes.clean_all(req.get("list"))
                 busy = {n for c in lst if c["on"] for n in [c["cmd"]] + c["aliases"]} & (WHEELS.words() | CDOWN.words() | COUNT.words() | LOYAL.words() | {GIVE.cfg()["word"]} | SONGS.words())
                 if busy:
-                    raise ValueError(f"!{sorted(busy)[0]} est déjà utilisée par une roue, un subathon, un compteur, la fidélité, les demandes de chansons ou le tirage au sort")
+                    raise ValueError(f"!{sorted(busy)[0]} est déjà utilisée par une roue, un subathon, un compteur, la fidélité, le songrequest ou le tirage au sort")
                 gone = len(lst) < len(COMMANDS.list())
                 undo = edit_undo(lambda d: d.__setitem__("commandes", lst), "Commande supprimée" if gone else "Commande enregistrée")
                 return self._json({"ok": True, "list": lst, "ready": chat_ready(), "undo": undo})

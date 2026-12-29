@@ -398,7 +398,7 @@
   .ytst { color: var(--muted); font-size: 15px; flex: none; cursor: help; }
   .ytst.on { color: #ff3b3b; }
   .msg.ytn { background: rgba(255,59,59,.12); border-left-color: #ff3b3b; }
-  /* Demandes de chansons */
+  /* Songrequest */
   .panel .ph > .grow, .chatbar > .grow { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sgw { position: absolute; inset: 0; overflow: auto; padding: 12px; } .chatv > .sgw { position: static; flex: 1; min-height: 0; padding: 12px 4px; }
   .sgp { container-type: inline-size; font-size: 14px; } .sgp h4 { margin: 14px 0 6px; font-size: 13px; } .sgp h4 small, .sgp small { color: var(--muted); font-weight: 500; }
@@ -782,7 +782,7 @@
     <button type="button" id="viewers" class="pill viewers hidden" aria-label="Viewers en ce moment"><span id="viewersI">👁</span> <span id="viewersT"></span></button>
     <button type="button" id="testPill" class="pill hidden" aria-label="Mode test en cours">🧪 TEST</button>
     <button type="button" id="givePill" class="pill hidden" aria-label="Tirage au sort">🎁 <span id="giveT"></span></button>
-    <button type="button" id="sgPill" class="pill hidden" aria-label="Demandes de chansons">🎧 <span id="sgT"></span></button>
+    <button type="button" id="sgPill" class="pill hidden" aria-label="Songrequest">🎧 <span id="sgT"></span></button>
     <button type="button" id="cdPill" class="pill hidden" aria-label="Minuteur affiché dans OBS">⏱️ <span id="cdT"></span></button>
     <span id="timer" class="pill timer hidden">⏳ <span id="timerT"></span></span>
     <span id="rec" class="pill rec hidden">REC <span id="recT"></span></span>
@@ -1164,7 +1164,7 @@
     } else {
       const ytTab = L.chatTab && L.ytTab !== false;
       const ttTab = L.chatTab && L.ttTab !== false && !!config.tiktok;  // seulement si un pseudo TikTok est réglé
-      const n = config.pages.length, sgTab = config.songs && L.sgTab !== false, sgAt = n + (L.chatTab ? 1 : 0) + (ytTab ? 1 : 0), count = sgAt + (sgTab ? 1 : 0) + (ttTab ? 1 : 0);  // demandes de chansons : après la 1re utilisation
+      const n = config.pages.length, sgTab = config.songs && L.sgTab !== false, sgAt = n + (L.chatTab ? 1 : 0) + (ytTab ? 1 : 0), count = sgAt + (sgTab ? 1 : 0) + (ttTab ? 1 : 0);  // songrequest : après la 1re utilisation
       phonePage = clamp(phonePage, 0, Math.max(0, count - 1));
       if (L.chatTab && phonePage === n) {
         work.appendChild(phoneChat());
@@ -1181,7 +1181,7 @@
       const names = config.pages.map((p) => p.name);
       if (L.chatTab) names.push("💬 Chat");
       if (ytTab) names.push("▶ YouTube");
-      if (sgTab) names.push("🎧 Demandes");
+      if (sgTab) names.push("🎧 Songrequest");
       if (ttTab) names.push("🎵 TikTok");
       const bar = tabs.appendChild(el("div", "tabsc"));
       names.forEach((name, i) => {
@@ -1350,7 +1350,7 @@
     if (!$("settings").classList.contains("hidden")) buildPanels();
   }
   const panelOpts = (kind) => opt("tabs", "📑 Onglets (toutes les sections)", kind === "tabs") + config.pages.map((pg, i) => opt("page:" + i, "📄 " + pg.name, kind === "page:" + i)).join("")
-    + opt("chat", "💬 Chat Twitch", kind === "chat") + opt("yt", "▶ Chat YouTube", kind === "yt") + opt("tt", "🎵 Chat TikTok", kind === "tt") + opt("sg", "🎧 Demandes de chansons", kind === "sg") + "<hr>" + opt("new", "＋ Nouvelle section…");
+    + opt("chat", "💬 Chat Twitch", kind === "chat") + opt("yt", "▶ Chat YouTube", kind === "yt") + opt("tt", "🎵 Chat TikTok", kind === "tt") + opt("sg", "🎧 Songrequest", kind === "sg") + "<hr>" + opt("new", "＋ Nouvelle section…");
   // Nouvelle section sans passer par ⚙️ ; put(n) = où la montrer. « Annuler » retire la page ET remet l'affichage d'avant.
   async function newPage(put) {
     const name = askText("Nom de la nouvelle section :");
@@ -1903,7 +1903,7 @@
     if (gv) $("giveT").textContent = `${gv.open ? "" : "⏸ "}${gv.count}`;
     const sg = state.songs;
     $("sgPill").classList.toggle("hidden", !sg);
-    if (sg) { $("sgT").textContent = `${sg.open || sg.playing ? "" : "⏸ "}${sg.n}${sg.wait ? ` · ${sg.wait} à valider` : ""}`; $("sgPill").title = sg.title || "Demandes de chansons"; }
+    if (sg) { $("sgT").textContent = `${sg.open || sg.playing ? "" : "⏸ "}${sg.n}${sg.wait ? ` · ${sg.wait} à valider` : ""}`; $("sgPill").title = sg.title || "Songrequest"; }
     const cd = (state.countdowns || []).find((x) => x.state !== "done");
     $("cdPill").classList.toggle("hidden", !cd);
     if (cd) $("cdT").textContent = (cd.state === "pause" ? "⏸ " : "") + cdClock(cd.left - (cd.state === "run" ? (Date.now() - (state.at || Date.now())) / 1000 : 0));
@@ -2904,7 +2904,7 @@
 
   // Huit rubriques (PANES), sections repliables. Les sections ouvertes sont mémorisées.
   let setTab = "", setQv = "";
-  const PANES = [["live", "🔴", "Mon live"], ["event", "🎉", "Événement"], ["obs", "🖥️", "Écran OBS"], ["chat", "💬", "Chat"], ["look", "🎨", "Apparence"], ["conf", "🔌", "Connexions"], ["sys", "🛠️", "Système"], ["help", "❓", "Aide"]];
+  const PANES = [["live", "🔴", "Mon live"], ["chat", "💬", "Chat"], ["obs", "🖥️", "Écran OBS"], ["event", "🎉", "Événement"], ["look", "🎨", "Apparence"], ["conf", "🔌", "Connexions"], ["sys", "🛠️", "Système"], ["help", "❓", "Aide"]];  // du plus utilisé en live au moins utilisé ; même ordre pour les blocs data-pane, la visite guidée et les sections
   // Chaque section : mots pour la recherche, aide du bouton « ? » (3 lignes au plus)
   const SECH = {
     lang: ["langue language anglais english francais french traduction viewers", ["Choisis la langue du programme, sur le PC et tous tes appareils.", "Celle des viewers peut être différente : textes d'OBS et messages envoyés dans le chat.", "Tes propres textes (boutons, messages, scènes) ne sont jamais traduits."]],
@@ -2916,7 +2916,7 @@
     al: ["alerte micro coupe lag deconnexion vibrer bip prevenir notification avertir probleme telephone", ["Ton téléphone vibre si ton micro est coupé, si le live lague ou si OBS ne répond plus.", "La page doit rester ouverte sur le téléphone.", "Rien ne s'affiche à l'écran pour tes viewers."]],
     ts: ["test essai faux viewer simulation essayer", ["Essaie tout sans être en live : de faux viewers écrivent, s'abonnent et participent.", "Rien ne part sur Twitch.", "À l'arrêt, tes compteurs et objectifs reviennent comme avant."]],
     give: ["tirage tombola concours loterie giveaway cadeau gagnant participer lot giveway youtube tiktok", ["Les viewers écrivent un mot-clé dans le chat pour participer : Twitch, YouTube ou TikTok.", "Tu tires un gagnant, ou la roue le désigne.", "Chaque personne ne participe qu'une fois."]],
-    sg: ["song request sr musique chanson demande youtube lien file playlist jukebox son piste rediffusion vod", ["Tes viewers demandent une chanson avec un lien YouTube.", "Elle passe dans OBS avec ses propres pistes audio.", "Tu gardes la main : pause, suivante, ordre, validation."]],
+    sg: ["songrequest song request sr musique chanson demande youtube lien file playlist jukebox son piste rediffusion vod", ["Tes viewers demandent une chanson avec un lien YouTube.", "Elle passe dans OBS avec ses propres pistes audio.", "Tu gardes la main : pause, suivante, ordre, validation."]],
     whl: ["roue tourner hasard defi gage wheel chance", ["Crée une roue avec tes propres cases et lance-la quand tu veux.", "Un bouton, une commande du chat ou une réaction peuvent la lancer.", "Elle apparaît dans OBS le temps de tourner."]],
     cd: ["minuteur compte rebours subathon chrono temps timer debut pause heure", ["Un compte à rebours dans OBS : début du live, pause, événement.", "En subathon, les subs, bits et dons ajoutent du temps.", "Fermer le programme ne remet pas le temps à zéro."]],
     stu: ["studio placer position ecran source obs affichage scene taille superposer overlay", ["Place tout ce que voient tes viewers, à la souris ou au doigt.", "Une seule source à ajouter dans OBS, une fois pour toutes.", "Chaque affichage peut être réservé à certaines scènes."]],
@@ -3071,25 +3071,6 @@
         ${sec("ts", "🧪 Mode test", wait("tsBox"), "stTs")}
       </div>
 
-      <div data-pane="event">
-        <p class="hint">Pour les moments qui sortent de l'ordinaire : tirage, demandes de chansons, roue, subathon…</p>
-        ${sec("give", "🎁 Tirage au sort dans le chat", wait("giveBox") + tb("giveaway"), "stGive")}
-        ${sec("sg", "🎧 Demandes de chansons (!sr)", wait("sgBox") + tb("songs"), "stSg")}
-        ${sec("whl", "🎡 Roues", wait("whlBox") + tb("wheel"), "stWhl")}
-        ${sec("cd", "⏳ Comptes à rebours et subathon", wait("cdBox") + tb("countdown"), "stCd")}
-        <div class="srow"><button type="button" class="sb" id="evTs">🧪 Mode test</button><span class="hint">Essaie tout avec de faux viewers, sans être en live.</span></div>
-      </div>
-
-      <div data-pane="obs">
-        <p class="hint">Ce que tes viewers voient à l'écran. Le studio met tout dans OBS avec une seule source.</p>
-        ${sec("stu", "🖼️ Studio des affichages", wait("stuBox"), "stStu")}
-        ${sec("ov", "🎞️ Alertes à l'écran", wait("ovBox") + tb("alerts"), "stOv")}
-        ${sec("goal", "🎯 Objectifs à l'écran", wait("goalBox") + tb("goal"), "stGoal")}
-        ${sec("so", "📣 Bandeau des réseaux", wait("soBox") + tb("social"), "stSo")}
-        ${sec("cse", "💬 Chat à l'écran", wait("cseBox") + tb("chat"), "stCse")}
-        ${sec("cr", "🎬 Générique de fin", wait("crBox") + tb("credits"), "stCr")}
-      </div>
-
       <div data-pane="chat">
         <p class="hint">Le chat sur cet écran, et ce que le programme écrit dedans.</p>
         ${sec("chat", "💬 Affichage du chat", `
@@ -3123,9 +3104,35 @@
         ${sec("loy", "🏅 Fidélité des viewers (!fidelite)", wait("loyBox") + tb("loyalty"), "stLoy")}
       </div>
 
+      <div data-pane="obs">
+        <p class="hint">Ce que tes viewers voient à l'écran. Le studio met tout dans OBS avec une seule source.</p>
+        ${sec("stu", "🖼️ Studio des affichages", wait("stuBox"), "stStu")}
+        ${sec("ov", "🎞️ Alertes à l'écran", wait("ovBox") + tb("alerts"), "stOv")}
+        ${sec("cse", "💬 Chat à l'écran", wait("cseBox") + tb("chat"), "stCse")}
+        ${sec("goal", "🎯 Objectifs à l'écran", wait("goalBox") + tb("goal"), "stGoal")}
+        ${sec("so", "📣 Bandeau des réseaux", wait("soBox") + tb("social"), "stSo")}
+        ${sec("cr", "🎬 Générique de fin", wait("crBox") + tb("credits"), "stCr")}
+      </div>
+
+      <div data-pane="event">
+        <p class="hint">Pour les moments qui sortent de l'ordinaire : songrequest, compte à rebours, roue, tirage…</p>
+        ${sec("sg", "🎧 Songrequest (!sr)", wait("sgBox") + tb("songs"), "stSg")}
+        ${sec("cd", "⏳ Comptes à rebours et subathon", wait("cdBox") + tb("countdown"), "stCd")}
+        ${sec("whl", "🎡 Roues", wait("whlBox") + tb("wheel"), "stWhl")}
+        ${sec("give", "🎁 Tirage au sort dans le chat", wait("giveBox") + tb("giveaway"), "stGive")}
+        <div class="srow"><button type="button" class="sb" id="evTs">🧪 Mode test</button><span class="hint">Essaie tout avec de faux viewers, sans être en live.</span></div>
+      </div>
+
       <div data-pane="look">
+        ${sec("pages", "📑 Sections de boutons", `
+          <div id="pglist"></div>
+          <div class="pgrow"><input class="txt" id="pgNew" maxlength="30" placeholder="Nom de la nouvelle section"><button class="sb" id="pgAdd">+ Ajouter</button></div>
+          <div class="srow"><button class="sb" id="pgImp">📥 Importer la section d'un autre streameur</button></div>
+          <div class="srow"><button class="sb" id="pgPk">🎁 Packs prêts à l'emploi (sections, réactions, affichages)</button></div>
+          <div class="srow"><button class="sb" id="pgTpl">📄 Section toute prête (débutant, scènes, mixage, Twitch, lumières…)</button></div>
+          <p class="hint">📤 crée un fichier avec la section, à envoyer à qui tu veux. Tes programmes, codes et mots de passe ne partent jamais.</p>
+          <p class="hint">Pour ajouter, déplacer ou modifier des boutons et des curseurs : bouton ✏️ en haut de l'écran.</p>`)}
         ${sec("look", "🎨 Apparence", `<div id="lookBox"></div>`)}
-        ${sec("font", "🔤 Mes polices", `<div id="fontBox"></div>`, "stFont")}
         ${sec("disp", "🔍 Affichage et zoom", `
           <div class="srow"><label for="sMode">Disposition (propre à cet appareil)</label>
             <select id="sMode">${opt("auto", "Automatique (selon la largeur)", mode === "auto")}${opt("phone", "Téléphone (onglets)", mode === "phone")}${opt("desk", "Ordinateur (colonnes)", mode === "desk")}</select></div>
@@ -3143,19 +3150,12 @@
           <label class="chk"><input type="checkbox" id="sLock"${lockOn() ? " checked" : ""}> Cadenas 🔓 en bas, contre les appuis accidentels</label>
           <div class="srow"><label for="sLockA">Se verrouille tout seul</label><select id="sLockA">${[[0, "Jamais"], [1, "Après 1 min sans appui"], [5, "Après 5 min sans appui"], [15, "Après 15 min sans appui"]].map(([v, t]) => opt(v, t, +(store.get("sd_lockauto") || 0) === v)).join("")}</select></div>
           <p class="hint">Verrouillé, tu vois tout mais aucun bouton ne réagit. Pour déverrouiller : reste appuyé sur 🔒. Ces réglages sont propres à cet appareil.</p>`)}
-        ${sec("pages", "📑 Sections de boutons", `
-          <div id="pglist"></div>
-          <div class="pgrow"><input class="txt" id="pgNew" maxlength="30" placeholder="Nom de la nouvelle section"><button class="sb" id="pgAdd">+ Ajouter</button></div>
-          <div class="srow"><button class="sb" id="pgImp">📥 Importer la section d'un autre streameur</button></div>
-          <div class="srow"><button class="sb" id="pgPk">🎁 Packs prêts à l'emploi (sections, réactions, affichages)</button></div>
-          <div class="srow"><button class="sb" id="pgTpl">📄 Section toute prête (débutant, scènes, mixage, Twitch, lumières…)</button></div>
-          <p class="hint">📤 crée un fichier avec la section, à envoyer à qui tu veux. Tes programmes, codes et mots de passe ne partent jamais.</p>
-          <p class="hint">Pour ajouter, déplacer ou modifier des boutons et des curseurs : bouton ✏️ en haut de l'écran.</p>`)}
         ${sec("cols", "🧱 Colonnes et panneaux (ordinateur)", `
           <p class="hint">Chaque colonne contient un ou plusieurs panneaux empilés (ex. Stream en haut, Audio en dessous, chat dans une 2e colonne). Les colonnes passent à la ligne si la fenêtre est trop étroite.</p>
           <div class="srow"><span class="hint">Modèles :</span><button class="sb" data-pre="tabsChat">Onglets + chat</button><button class="sb" data-pre="stackChat">Stream / Audio + chat</button><button class="sb" data-pre="allChat">Toutes les sections + chat</button></div>
           <div id="plist"></div>
           <div class="srow"><button class="sb" id="cAdd">+ Ajouter une colonne</button></div>`)}
+        ${sec("font", "🔤 Mes polices", `<div id="fontBox"></div>`, "stFont")}
         <p class="hint">L'affichage est enregistré automatiquement sur le PC : tu le retrouves sur tous tes appareils. Seul le choix « Disposition » reste propre à chacun.</p>
         <button class="sb danger" id="sReset">Réinitialiser l'affichage</button>
       </div>
@@ -3168,9 +3168,9 @@
       </div>
 
       <div data-pane="sys">
-        ${sec("lang", "🌍 Langue (language)", `<div id="langBox"></div>`, "stLang")}
         ${sec("maj", "🔄 Mise à jour du programme", `<div id="majBox"></div>`, "stMaj")}
         ${sec("bk", "💾 Sauvegarder / restaurer", wait("bkBox"))}
+        ${sec("lang", "🌍 Langue (language)", `<div id="langBox"></div>`, "stLang")}
         ${sec("lic", "🔑 Code d'activation", `<div id="licBox"></div>`, "stLic")}
         ${onServerPc() ? `<div class="srow"><button class="sb" id="sLnk">🖥️ Créer le raccourci sur le Bureau</button></div>` : ""}
       </div>
@@ -4006,9 +4006,9 @@
     gvopen: [[["mot", "le mot-clé (écris !{mot})"], ["lot", "ce qu'il y a à gagner"]], ["🎁 Tirage au sort : {lot} ! Écris !{mot} dans le chat pour participer.", "🎁 C'est parti pour {lot} ! Tape !{mot} pour tenter ta chance 🍀"]],
     gvremind: [[["mot", "le mot-clé (écris !{mot})"], ["lot", "ce qu'il y a à gagner"], ["n", "nombre de participants"]], ["🎁 Le tirage est toujours ouvert ({lot}) : écris !{mot} pour participer. Déjà {n} participants !", "⏰ Encore le temps de participer : !{mot}"]],
     gvwin: [[["pseudo", "le gagnant"], ["lot", "ce qu'il a gagné"], ["n", "nombre de participants"], ["mot", "le mot-clé"]], ["🎉 Bravo @{pseudo}, tu gagnes {lot} !", "🏆 @{pseudo} remporte {lot} parmi {n} participants, bravo !"]],
-    sg_open: [[["commande", "la commande (écris !{commande})"], ["max", "la durée maximum"]], ["🎧 Les demandes de chansons sont ouvertes ! Écris !{commande} suivi d'un lien YouTube ({max} maximum).", "🎶 C'est vous les DJ ! !{commande} + un lien YouTube et ta chanson passe en live."]],
+    sg_open: [[["commande", "la commande (écris !{commande})"], ["max", "la durée maximum"]], ["🎧 Le songrequest est ouvert ! Écris !{commande} suivi d'un lien YouTube ({max} maximum).", "🎶 C'est vous les DJ ! !{commande} + un lien YouTube et ta chanson passe en live."]],
     sg_remind: [[["commande", "la commande (écris !{commande})"], ["max", "la durée maximum"], ["n", "nombre de chansons dans la file"]], ["🎧 Envie d'une chanson ? Écris !{commande} suivi d'un lien YouTube ({max} maximum). {n} dans la file.", "🎶 Encore de la place : !{commande} + ton lien YouTube !"]],
-    sg_close: [[["n", "nombre de chansons encore dans la file"]], ["🎧 Les demandes de chansons sont fermées, merci à tous !", "🎧 On ferme les demandes : encore {n} chansons à écouter !"]],
+    sg_close: [[["n", "nombre de chansons encore dans la file"]], ["🎧 Le songrequest est fermé, merci à tous !", "🎧 Le songrequest ferme : encore {n} chansons à écouter !"]],
     sg_ok: [[["pseudo", "qui a demandé"], ["titre", "le titre de la vidéo"], ["duree", "sa durée"], ["place", "sa place dans la file"]], ["@{pseudo} « {titre} » est ajoutée ({duree}), place {place} dans la file.", "🎶 {titre} arrive, merci {pseudo} !"]],
     sg_wait: [[["pseudo", "qui a demandé"], ["titre", "le titre de la vidéo"], ["duree", "sa durée"]], ["@{pseudo} « {titre} » est bien reçue, elle attend d'être validée."]],
     sg_no: [[["pseudo", "qui a demandé"], ["raison", "pourquoi c'est refusé"]], ["@{pseudo} demande refusée : {raison}."]],
@@ -4671,7 +4671,7 @@
     });
     box.querySelectorAll("[data-gkick]").forEach((b) => b.onclick = async () => { try { GM = { ...await api("/api/giveaway", { method: "POST", body: JSON.stringify({ op: "kick", id: b.dataset.gkick }) }), open: GM.open }; paintGiveLive(); } catch (e) { toast(e.message); } });
   }
-  // ---- Demandes de chansons (!sr) : une fenêtre sur ordinateur, un onglet sur téléphone et ⚙️ › Événement, tous sur le même état ----
+  // ---- Songrequest (!sr) : une fenêtre sur ordinateur, un onglet sur téléphone et ⚙️ › Événement, tous sur le même état ----
   let SG = null, sgPoll = null, sgDrag = null, sgVolAt = 0, sgSave = Promise.resolve(), sgFull = 0;
   const sgDur = (s) => { s = Math.max(0, Math.round(s || 0)); const p = (n) => String(n).padStart(2, "0"); return s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`; };
   const sgOpen = () => !!$("sgBox") && !$("settings").classList.contains("hidden") && $("sgBox").closest("details").open;
@@ -4710,10 +4710,10 @@
       const a = t.dataset.sga, id = t.closest("[data-i]")?.dataset.i;
       if (a === "set") return openSettings("sgBox");
       if (a === "clear" && !confirm("Retirer toutes les chansons de la file ?")) return;
-      if (a === "stop" && !confirm("Tout arrêter : fermer les demandes, couper la musique et vider la file ?")) return;
+      if (a === "stop" && !confirm("Tout arrêter : fermer le songrequest, couper la musique et vider la file ?")) return;
       t.disabled = true;
       await sgSend(/^(toggle|pause|next)$/.test(a) ? { op: "do", do: a } : a === "obs" ? { op: "obs", do: "add" } : a === "again" ? { op: "add", link: t.dataset.id } : { op: a, id },
-        a === "obs" ? "Lecteur ajouté dans OBS ✓" : a === "again" ? "Chanson ajoutée ✓" : a === "remove" ? "Chanson retirée" : a === "no" ? "Demande refusée" : a === "clear" ? "File vidée" : a === "stop" ? "Demandes arrêtées" : "");
+        a === "obs" ? "Lecteur ajouté dans OBS ✓" : a === "again" ? "Chanson ajoutée ✓" : a === "remove" ? "Chanson retirée" : a === "no" ? "Demande refusée" : a === "clear" ? "File vidée" : a === "stop" ? "Songrequest arrêté" : "");
       t.disabled = false;
     });
     b.querySelector("form").onsubmit = async (e) => {
@@ -4753,7 +4753,7 @@
   }
   const sgImg = (x) => `<img src="https://i.ytimg.com/vi/${encodeURIComponent(x.id)}/default.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">`;
   const sgTxt = (x) => `<div class="tt"><b translate="no" title="${esc(x.title)}">${esc(x.title)}</b><small><span>${x.secs ? sgDur(x.secs) : "?"}</span> · ${x.who ? `<span translate="no">${esc(x.who)}</span>` : "<span>ajoutée par toi</span>"}</small></div>`;
-  const SG_ERR = { blocked: "OBS a empêché la musique de démarrer : dans OBS, fais un clic droit sur la source « Demandes de chansons », puis « Interagir », et clique sur la vidéo.", api: "Le lecteur d'OBS n'arrive pas à joindre YouTube : vérifie la connexion internet du PC où tourne OBS." };
+  const SG_ERR = { blocked: "OBS a empêché la musique de démarrer : dans OBS, fais un clic droit sur la source « Songrequest », puis « Interagir », et clique sur la vidéo.", api: "Le lecteur d'OBS n'arrive pas à joindre YouTube : vérifie la connexion internet du PC où tourne OBS." };
   function sgWarn() {
     const w = [], s = SG;
     if ((s.cur || s.queue.length || s.open) && !s.player) w.push(`Le lecteur ne répond pas : OBS est fermé, ou le lecteur n'y est pas encore.<div class="srow"><button type="button" class="sb primary" data-sga="obs">🎬 Mettre le lecteur dans OBS</button></div>`);
@@ -4766,11 +4766,11 @@
   function paintSg(b) {
     if (!SG?.cfg || sgDrag) return;
     const s = SG, c = s.cfg, put = (k, h) => { const e = b.querySelector(`[data-sg="${k}"]`); if (e._h !== h) { e._h = h; e.innerHTML = h; } };
-    put("top", `<div class="sgt"><span class="grow">${s.open ? `🟢 <b>Demandes ouvertes</b> <small translate="no">!${esc(c.cmd)}</small>` : `⚪ <b>Demandes fermées</b>`}</span>
+    put("top", `<div class="sgt"><span class="grow">${s.open ? `🟢 <b>Songrequest ouvert</b> <small translate="no">!${esc(c.cmd)}</small>` : `⚪ <b>Songrequest fermé</b>`}</span>
       <button type="button" class="sb${s.open ? "" : " primary"}" data-sga="toggle">${s.open ? "✋ Fermer" : "🎧 Ouvrir"}</button></div>${sgWarn()}`);
     const cur = s.cur;
     put("now", cur ? `<div class="sgn">${sgImg(cur).replace("default.jpg", "mqdefault.jpg")}${sgTxt(cur)}</div><div class="sgb"><i></i></div><div class="sgk"><span data-sgt></span><span>${c.votes && cur.votes ? `⏭ ${cur.votes} / ${c.votes}` : ""}</span><span>${cur.secs ? sgDur(cur.secs) : ""}</span></div>`
-      : `<p class="hint sge">${s.queue.length ? "La file est prête : touche ▶ pour lancer la musique." : s.open ? "En attente de la première demande…" : "Aucune chanson. Ouvre les demandes, ou colle un lien ci-dessous."}</p>`);
+      : `<p class="hint sge">${s.queue.length ? "La file est prête : touche ▶ pour lancer la musique." : s.open ? "En attente de la première demande…" : "Aucune chanson. Ouvre le songrequest, ou colle un lien ci-dessous."}</p>`);
     if (cur) { b.querySelector(".sgb i").style.width = Math.min(100, 100 * cur.t / (cur.secs || 1)) + "%"; b.querySelector("[data-sgt]").textContent = sgDur(cur.t); }
     const pb = b.querySelector('[data-sga="pause"]'), pt = s.paused ? "▶ Lecture" : "⏸ Pause";
     if (pb._t !== pt) { pb._t = pt; pb.textContent = pt; }
@@ -4784,8 +4784,8 @@
       ${s.open || cur || s.queue.length || s.wait.length ? `<div class="srow">${s.queue.length > 1 ? `<button type="button" class="sb" data-sga="clear">🗑️ Vider la file</button>` : ""}<button type="button" class="sb danger" data-sga="stop">⏹ Tout arrêter</button></div>` : ""}`);
   }
   function sgParts() {  // fenêtre de l'ordinateur ou onglet du téléphone
-    const t = el("b", "grow", "🎧 Demandes de chansons"), g = el("button", "hbtn", "⚙️"), area = el("div", "sgw");
-    g.title = "Régler les demandes de chansons"; g.onclick = () => openSettings("sgBox");
+    const t = el("b", "grow", "🎧 Songrequest"), g = el("button", "hbtn", "⚙️"), area = el("div", "sgw");
+    g.title = "Régler le songrequest"; g.onclick = () => openSettings("sgBox");
     area.appendChild(sgBody());
     return [[t, g], area];
   }
@@ -4797,7 +4797,7 @@
   }
   $("sgPill").onclick = showSongs;
 
-  // ⚙️ › 🎉 Événement › Demandes de chansons
+  // ⚙️ › 🎉 Événement › Songrequest
   async function buildSongs() {
     const box = $("sgBox");
     if (!box) return;
@@ -4811,7 +4811,7 @@
   function paintSgSet() {  // ce qui change tout seul : voyant, lecteur dans OBS, pistes
     if (!$("sgSet") || !SG?.key) return;
     const s = SG, c = s.cfg, obs = s.app === "obs", t = c.tracks;
-    setStat("stSg", s.open ? "on" : "", s.open ? `Ouvertes · ${s.queue.length}` : s.cur || s.queue.length ? `Fermées · ${s.queue.length}` : "Fermées");
+    setStat("stSg", s.open ? "on" : "", s.open ? `Ouvert · ${s.queue.length}` : s.cur || s.queue.length ? `Fermé · ${s.queue.length}` : "Fermé");
     let info = "";
     if (obs && s.installed && s.live) {
       if (!t.includes(s.live)) info += `<div class="det err">⚠️ D'après OBS, ton live utilise la <b>piste ${s.live}</b> : avec la piste ${t.join(" et ")} seule, tes viewers n'entendront pas la musique en direct.<div class="srow"><button type="button" class="sb" data-sgt2="${s.live}">Ajouter la piste ${s.live}</button></div></div>`;
@@ -4825,7 +4825,7 @@
         <p class="hint">La rediffusion sans musique marche avec Twitch seulement : YouTube et TikTok gardent le son du live.</p>
         <p class="hint">${c.show ? "Tes viewers voient la vidéo, le titre et le pseudo." : "Tes viewers entendent la musique, rien ne s'affiche à l'écran : le lecteur est posé en dehors de l'image."}</p>
         <div class="srow">${c.show ? `<button type="button" class="sb" id="sgPlace">🖼️ Placer à l'écran</button>` : ""}<button type="button" class="sb" data-sgobs="add">🔧 Réparer</button><button type="button" class="sb danger" data-sgobs="remove">Retirer d'OBS</button></div>`
-        : s.installed === false ? `<p class="hint">Une source à part, « Demandes de chansons (${esc(config.obsTag)}) », est ajoutée à tes scènes : la musique a ainsi ses propres pistes audio.</p><div class="srow"><button type="button" class="sb primary" data-sgobs="add">🎬 Mettre le lecteur dans OBS</button></div>` : ""}</div>`;
+        : s.installed === false ? `<p class="hint">Une source à part, « Songrequest (${esc(config.obsTag)}) », est ajoutée à tes scènes : la musique a ainsi ses propres pistes audio.</p><div class="srow"><button type="button" class="sb primary" data-sgobs="add">🎬 Mettre le lecteur dans OBS</button></div>` : ""}</div>`;
     const box = $("sgObs");
     if (box._h !== h) {
       box._h = h; box.innerHTML = h;
@@ -4834,7 +4834,7 @@
       if ($("sgPlace")) $("sgPlace").onclick = () => openStudio("songs");
       if ($("sgCopy")) $("sgCopy").onclick = async () => { try { await navigator.clipboard.writeText(s.url); toast("Adresse copiée ✓", true); } catch { prompt("Adresse du lecteur :", s.url); } };
     }
-    const w = desk ? (hasPanel("sg") ? "" : `<div class="srow"><button type="button" class="sb" id="sgWin">＋ Afficher la fenêtre « Demandes » avec mes boutons</button></div>`) : `<label class="chk"><input type="checkbox" id="sgTab"${L.sgTab !== false ? " checked" : ""}> Onglet « 🎧 Demandes » sur téléphone</label>`, e = $("sgAddW");
+    const w = desk ? (hasPanel("sg") ? "" : `<div class="srow"><button type="button" class="sb" id="sgWin">＋ Afficher la fenêtre « Songrequest » avec mes boutons</button></div>`) : `<label class="chk"><input type="checkbox" id="sgTab"${L.sgTab !== false ? " checked" : ""}> Onglet « 🎧 Songrequest » sur téléphone</label>`, e = $("sgAddW");
     if (e._h !== w) {
       e._h = w; e.innerHTML = w;
       if ($("sgWin")) $("sgWin").onclick = () => { addChatPanel("sg"); paintSgSet(); };
@@ -4861,7 +4861,7 @@
         <p class="hint">Crée la récompense sur Twitch en cochant « Demander au spectateur de saisir du texte » : il y colle son lien. Il faut une chaîne Affiliée ou Partenaire. Une demande refusée n'est pas remboursée toute seule.</p>
         <p class="hint">Les modérateurs et toi n'avez pas de limite par personne.</p>`, c.reward || c.words || c.ignore)}
       ${more("sgc", "les autres commandes du chat", `<p class="hint">Vide = commande désactivée.</p><div class="two">${fld("Titre en cours", word("cmd_song", 1))}${fld("Prochaines chansons", word("cmd_queue", 1))}</div><div class="two">${fld("Retirer sa demande", word("cmd_cancel", 1))}${fld("Voter pour passer", word("cmd_skip", 1))}</div>
-        ${fld("Chanson suivante (modérateurs)", word("cmd_next", 1))}<p class="hint">Un modérateur peut aussi ouvrir et fermer les demandes : <b translate="no">!${esc(c.cmd)} on</b> et <b translate="no">!${esc(c.cmd)} off</b>.</p>`)}
+        ${fld("Chanson suivante (modérateurs)", word("cmd_next", 1))}<p class="hint">Un modérateur peut aussi ouvrir et fermer le songrequest : <b translate="no">!${esc(c.cmd)} on</b> et <b translate="no">!${esc(c.cmd)} off</b>.</p>`)}
       <label class="chk"><input type="checkbox" data-sgk="show"${c.show ? " checked" : ""}> Montrer aussi la vidéo à mes viewers</label>
       ${c.show ? `<label class="chk"><input type="checkbox" data-sgk="light"${c.light ? " checked" : ""}> Vidéo légère, pour ménager le PC (recommandé)</label>
       <p class="hint">Vidéo en faible qualité et 15 images par seconde dans OBS. Le son ne change pas.</p>` : ""}
@@ -6347,11 +6347,11 @@
       { s: '[data-sec="tt"] .fv', pane: "live", t: "⭐ Tes favoris", x: "Touche l'étoile des menus que tu utilises souvent : ils s'affichent dès l'ouverture des réglages. Un 2e clic sur une catégorie la referme et les ramène." },
       { s: '[data-mt="live"]', pane: "live", t: "🔴 Mon live", x: "Ce qui sert à chaque live : titre et jeu, réactions, sons, compteurs, chiffres de tes lives." },
       { s: '[data-sec="ev"] summary', pane: "live", t: "⚡ Réactions au live", x: "Un sub, un raid, des bits, un Super Chat ou quelqu'un qui arrive dans le chat ? Les lampes clignotent, un son part… tout seul." },
-      { s: '[data-mt="event"]', pane: "event", t: "🎉 Événement", x: "Pour les moments spéciaux : tirage au sort, demandes de chansons, roue, subathon et comptes à rebours." },
-      { s: '[data-mt="obs"]', pane: "obs", t: "🖥️ Écran OBS", x: "Ce que voient tes viewers : alertes, objectifs, bandeau, générique…" },
-      { s: '[data-sec="stu"] summary', pane: "obs", t: "🖼️ Studio", x: "Place tout sur ton écran, à la souris ou au doigt. Une seule source à ajouter dans OBS." },
       { s: '[data-mt="chat"]', pane: "chat", t: "💬 Chat", x: "La taille du chat, ta chaîne YouTube, les commandes (!discord…), les messages automatiques et la fidélité." },
-      { s: '[data-mt="look"]', pane: "look", t: "🎨 Apparence", x: "Thèmes, couleurs, polices, zoom et sections de boutons." },
+      { s: '[data-mt="obs"]', pane: "obs", t: "🖥️ Écran OBS", x: "Ce que voient tes viewers : alertes, chat, objectifs, bandeau, générique…" },
+      { s: '[data-sec="stu"] summary', pane: "obs", t: "🖼️ Studio", x: "Place tout sur ton écran, à la souris ou au doigt. Une seule source à ajouter dans OBS." },
+      { s: '[data-mt="event"]', pane: "event", t: "🎉 Événement", x: "Pour les moments spéciaux : songrequest, comptes à rebours et subathon, roue, tirage au sort." },
+      { s: '[data-mt="look"]', pane: "look", t: "🎨 Apparence", x: "Sections de boutons, thèmes, couleurs, zoom et polices." },
       { s: '[data-mt="conf"]', pane: "conf", t: "🔌 Connexions", x: "Ce qui se connecte : ton logiciel de stream, ton compte Twitch et tes lampes. Un voyant dit si tout va bien." },
       { s: '[data-mt="sys"]', pane: "sys", t: "🛠️ Système", x: "Mises à jour, sauvegardes et code d'activation." },
       { t: "🎉 C'est parti !", x: "Tu sais tout ! Commence par ✏️ puis ＋ Ajouter pour créer ton premier bouton. Pour revoir cette visite : ⚙️ › ❓ Aide.", end: true },
@@ -6976,7 +6976,6 @@
 
   // ---- Fenêtre de modification d'un bouton ---------------------------------------
   const ACTIONS = [
-    ["Combiner", [["multi", "🧩 Plusieurs actions (à la suite ou en même temps)"]]],
     ["Stream", [["stream:toggle_stream", "🔴 Live : démarrer / arrêter"], ["stream:start_stream", "Démarrer le live"], ["stream:stop_stream", "Arrêter le live"],
       ["stream:toggle_record", "⏺️ Enregistrement : démarrer / arrêter"], ["stream:start_record", "Démarrer l'enregistrement"], ["stream:stop_record", "Arrêter l'enregistrement"],
       ["stream:save_replay", "✂️ Sauvegarder le replay (clip)"], ["stream:start_replay", "Démarrer le replay"], ["stream:stop_replay", "Arrêter le replay"],
@@ -6984,31 +6983,30 @@
     ["Scènes et sources", [["stream:scene", "🎬 Changer de scène"], ["stream:toggle_mute", "🎙️ Couper / rétablir une source"],
       ["stream:mute", "Couper une source"], ["stream:unmute", "Rétablir une source"],
       ["stream:toggle_source", "👁️ Afficher / masquer une source"], ["stream:show_source", "Afficher une source"], ["stream:hide_source", "Masquer une source"]]],
+    ["Combiner", [["multi", "🧩 Plusieurs actions (à la suite ou en même temps)"]]],
+    ["Soundboard (bêta)", [["sound:play", "🎵 Jouer un son"], ["sound:stop", "⏹️ Arrêter tous les sons"]]],
+    ["Twitch (compte connecté dans ⚙️)", [["tw:title", "📝 Titre et jeu du live"], ["tw:clip", "🎬 Créer un clip"], ["tw:marker", "📍 Marqueur dans la vidéo"], ["tw:commercial", "📺 Lancer une pub"], ["tw:say", "💬 Envoyer un message"],
+      ["tw:announce", "📢 Annonce dans le chat"], ["tw:raid", "🚀 Raid vers une chaîne"], ["tw:unraid", "↩️ Annuler le raid"], ["tw:poll", "📊 Lancer un sondage"], ["tw:prediction", "🔮 Lancer une prédiction"],
+      ["tw:clear", "🧹 Vider le chat"], ["tw:slow", "🐢 Mode lent : activer / désactiver"], ["tw:emote_only", "😀 Émotes seulement : on / off"], ["tw:sub_only", "⭐ Abonnés seulement : on / off"], ["tw:followers_only", "💜 Followers seulement : on / off"]]],
+    ["Alertes à l'écran (OBS)", [["alert", "🎞️ Afficher une alerte (GIF, texte, animation)"], ["alert_replay", "🔁 Rejouer la dernière alerte"], ["goal:add", "🎯 Objectif : ajouter (ex. +1)"],
+      ["goal:set", "🎯 Objectif : mettre une valeur"], ["goal:reset", "🎯 Objectif : remettre à zéro"]]],
+    ["PC", [["hotkey", "⌨️ Raccourci clavier"], ["url", "🌐 Ouvrir un lien"], ["launch", "🚀 Lancer un programme"], ["cmd", "💻 Commande"]]],
+    ["Lampes (Hue, LSC / Smart Life)", [["hue:toggle", "💡 Allumer / éteindre"], ["hue:on", "Allumer"], ["hue:off", "Éteindre"],
+      ["hue:scene", "🌅 Scène Hue"], ["hue:color", "🎨 Couleur"], ["hue:white", "🤍 Blanc (chaud, neutre, froid)"], ["hue:bri", "🔆 Luminosité précise"],
+      ["hue:seq", "✨ Séquence de couleurs, puis retour à la normale"], ["hue:blink", "🚨 Clignoter (alerte)"], ["hue:loop", "🌈 Arc-en-ciel (Hue) : activer / arrêter"]]],
+    ["Compteurs (morts, victoires…)", [["cn:add", "🔢 Compteur : ajouter ou retirer"], ["cn:set", "🔢 Compteur : mettre une valeur"], ["cn:reset", "↺ Compteur : remettre à zéro"]]],
+    ["Songrequest (OBS)", [["sg:toggle", "🎧 Songrequest : ouvrir / fermer"], ["sg:pause", "⏯️ Musique : pause / reprendre"], ["sg:next", "⏭️ Musique : chanson suivante"], ["sg:louder", "🔊 Musique : plus fort"], ["sg:quieter", "🔉 Musique : moins fort"], ["sg:open", "🎧 Songrequest : ouvrir"], ["sg:close", "✋ Songrequest : fermer"], ["sg:stop", "⏹️ Tout arrêter et vider la file"]]],
+    ["Compte à rebours et subathon (OBS)", [["cd:toggle", "⏯️ Minuteur : lancer / mettre en pause"], ["cd:add", "➕ Minuteur : ajouter du temps"], ["cd:sub", "➖ Minuteur : retirer du temps"], ["cd:stop", "⏹️ Minuteur : arrêter"]]],
+    ["Roue et tirage au sort", [["wheel", "🎡 Faire tourner une roue"], ["gw:toggle", "🎁 Tirage : ouvrir / fermer les participations"], ["gw:draw", "🏆 Tirage : tirer un gagnant"], ["gw:redraw", "🔁 Tirage : gagnant absent, en tirer un autre"], ["gw:open", "🎁 Tirage : ouvrir (nouveau tirage)"], ["gw:close", "✋ Tirage : fermer les participations"]]],
+    ["Minuteurs", [["later", "⏲️ Faire plus tard (minuteur)"], ["cancel", "✋ Annuler un minuteur"]]],
+    ["Voix", [["tts", "🗣️ Lire un texte à voix haute"]]],
+    ["Bandeau des réseaux (OBS)", [["so:show", "📣 Bandeau : afficher maintenant"], ["so:toggle", "⏯️ Bandeau : pause / reprendre"]]],
+    ["Générique de fin (OBS)", [["cr:toggle", "🎬 Générique : lancer / arrêter"], ["cr:start", "▶️ Générique : lancer"], ["cr:stop", "⏹️ Générique : arrêter"]]],
     ["Plugins OBS : Aitum", [["ms:toggle", "📡 Multistream : démarrer / arrêter une plateforme"], ["ms:start", "Multistream : démarrer"], ["ms:stop", "Multistream : arrêter"],
       ["vt:toggle_streaming", "📱 Live vertical : démarrer / arrêter"], ["vt:start_streaming", "Démarrer le live vertical"], ["vt:stop_streaming", "Arrêter le live vertical"],
       ["vt:toggle_recording", "⏺️ Enregistrement vertical : démarrer / arrêter"], ["vt:start_recording", "Démarrer l'enregistrement vertical"], ["vt:stop_recording", "Arrêter l'enregistrement vertical"],
       ["vt:save_backtrack", "✂️ Clip vertical (backtrack)"], ["vt:start_backtrack", "Démarrer le backtrack vertical"], ["vt:stop_backtrack", "Arrêter le backtrack vertical"],
       ["vt:scene", "🎬 Scène verticale"]]],
-    ["Minuteurs", [["later", "⏲️ Faire plus tard (minuteur)"], ["cancel", "✋ Annuler un minuteur"]]],
-    ["Twitch (compte connecté dans ⚙️)", [["tw:title", "📝 Titre et jeu du live"], ["tw:marker", "📍 Marqueur dans la vidéo"], ["tw:commercial", "📺 Lancer une pub"],
-      ["tw:clear", "🧹 Vider le chat"], ["tw:slow", "🐢 Mode lent : activer / désactiver"], ["tw:emote_only", "😀 Émotes seulement : on / off"],
-      ["tw:sub_only", "⭐ Abonnés seulement : on / off"], ["tw:followers_only", "💜 Followers seulement : on / off"],
-      ["tw:raid", "🚀 Raid vers une chaîne"], ["tw:unraid", "↩️ Annuler le raid"], ["tw:say", "💬 Envoyer un message"], ["tw:announce", "📢 Annonce dans le chat"],
-      ["tw:clip", "🎬 Créer un clip"], ["tw:poll", "📊 Lancer un sondage"], ["tw:prediction", "🔮 Lancer une prédiction"]]],
-    ["Lampes (Hue, LSC / Smart Life)", [["hue:toggle", "💡 Allumer / éteindre"], ["hue:on", "Allumer"], ["hue:off", "Éteindre"],
-      ["hue:scene", "🌅 Scène Hue"], ["hue:color", "🎨 Couleur"], ["hue:white", "🤍 Blanc (chaud, neutre, froid)"], ["hue:bri", "🔆 Luminosité précise"],
-      ["hue:seq", "✨ Séquence de couleurs, puis retour à la normale"], ["hue:blink", "🚨 Clignoter (alerte)"], ["hue:loop", "🌈 Arc-en-ciel (Hue) : activer / arrêter"]]],
-    ["Soundboard (bêta)", [["sound:play", "🎵 Jouer un son"], ["sound:stop", "⏹️ Arrêter tous les sons"]]],
-    ["Alertes à l'écran (OBS)", [["alert", "🎞️ Afficher une alerte (GIF, texte, animation)"], ["alert_replay", "🔁 Rejouer la dernière alerte"], ["goal:add", "🎯 Objectif : ajouter (ex. +1)"],
-      ["goal:set", "🎯 Objectif : mettre une valeur"], ["goal:reset", "🎯 Objectif : remettre à zéro"]]],
-    ["Générique de fin (OBS)", [["cr:toggle", "🎬 Générique : lancer / arrêter"], ["cr:start", "▶️ Générique : lancer"], ["cr:stop", "⏹️ Générique : arrêter"]]],
-    ["Bandeau des réseaux (OBS)", [["so:show", "📣 Bandeau : afficher maintenant"], ["so:toggle", "⏯️ Bandeau : pause / reprendre"]]],
-    ["Compteurs (morts, victoires…)", [["cn:add", "🔢 Compteur : ajouter ou retirer"], ["cn:set", "🔢 Compteur : mettre une valeur"], ["cn:reset", "↺ Compteur : remettre à zéro"]]],
-    ["Compte à rebours et subathon (OBS)", [["cd:toggle", "⏯️ Minuteur : lancer / mettre en pause"], ["cd:add", "➕ Minuteur : ajouter du temps"], ["cd:sub", "➖ Minuteur : retirer du temps"], ["cd:stop", "⏹️ Minuteur : arrêter"]]],
-    ["Roue et tirage au sort", [["wheel", "🎡 Faire tourner une roue"], ["gw:toggle", "🎁 Tirage : ouvrir / fermer les participations"], ["gw:draw", "🏆 Tirage : tirer un gagnant"], ["gw:redraw", "🔁 Tirage : gagnant absent, en tirer un autre"], ["gw:open", "🎁 Tirage : ouvrir (nouveau tirage)"], ["gw:close", "✋ Tirage : fermer les participations"]]],
-    ["Demandes de chansons (OBS)", [["sg:toggle", "🎧 Demandes : ouvrir / fermer"], ["sg:pause", "⏯️ Musique : pause / reprendre"], ["sg:next", "⏭️ Musique : chanson suivante"], ["sg:louder", "🔊 Musique : plus fort"], ["sg:quieter", "🔉 Musique : moins fort"], ["sg:open", "🎧 Demandes : ouvrir"], ["sg:close", "✋ Demandes : fermer"], ["sg:stop", "⏹️ Tout arrêter et vider la file"]]],
-    ["Voix", [["tts", "🗣️ Lire un texte à voix haute"]]],
-    ["PC", [["hotkey", "⌨️ Raccourci clavier"], ["url", "🌐 Ouvrir un lien"], ["launch", "🚀 Lancer un programme"], ["cmd", "💻 Commande"]]],
   ];
   const ICONS = ["🔴", "⏺️", "✂️", "🎙️", "🔇", "🔊", "🎮", "💬", "☕", "🏁", "🎬", "🎵", "📷", "🎧", "⭐", "❤️", "🔥", "🎉", "👋", "🚀", "📢", "⏯️", "⏭️", "🌐", "💡", "🌈", "🧩", "🥁", "👏", "😂", "⏲️", "✋", "👁️", "🖼️"];
   const COLORS = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#12a594", "#0090ff", "#3e63dd", "#8e4ec6", "#d6409f", "#3a3f4b"];
@@ -7020,7 +7018,7 @@
   const fld = (label, html) => `<div class="fld"><span>${esc(label)}</span>${html}</div>`;
   const lampName = (id) => id === "lsc:all" ? "toutes les lampes LSC" : [...(editInfo?.hue?.groups || []), ...(editInfo?.hue?.lights || []), ...(editInfo?.lsc?.lights || [])].find((x) => x.id === id)?.name || "lampe";
   const stText = (s) => /^all:/.test(s) ? s.slice(4).split("\n").map(stText).join(" + ") : s === "streaming" ? "live en cours" : s === "recording" ? "enregistrement en cours" : /^scene:/.test(s) ? `scène « ${s.slice(6)} » affichée` : /^muted:/.test(s) ? `« ${s.slice(6)} » coupé`
-    : /^unmuted:/.test(s) ? `« ${s.slice(8)} » ouvert` : /^hue:/.test(s) ? lampName(s.slice(4)) + " allumée" : /^sound:/.test(s) ? "son en cours" : s === "giveaway:open" ? "tirage ouvert" : s === "songs:open" ? "demandes de chansons ouvertes" : s === "songs:playing" ? "chanson en cours" : s === "credits:on" ? "générique en cours" : s === "socials:on" ? "bandeau des réseaux actif" : /^countdown:/.test(s) ? "minuteur OBS en cours" : /^counter:/.test(s) ? "affiche la valeur du compteur" : /^multistream:/.test(s) ? (s === "multistream:*" ? "une plateforme Multistream en live" : "Multistream : " + s.slice(12) + " en live")
+    : /^unmuted:/.test(s) ? `« ${s.slice(8)} » ouvert` : /^hue:/.test(s) ? lampName(s.slice(4)) + " allumée" : /^sound:/.test(s) ? "son en cours" : s === "giveaway:open" ? "tirage ouvert" : s === "songs:open" ? "songrequest ouvert" : s === "songs:playing" ? "chanson en cours" : s === "credits:on" ? "générique en cours" : s === "socials:on" ? "bandeau des réseaux actif" : /^countdown:/.test(s) ? "minuteur OBS en cours" : /^counter:/.test(s) ? "affiche la valeur du compteur" : /^multistream:/.test(s) ? (s === "multistream:*" ? "une plateforme Multistream en live" : "Multistream : " + s.slice(12) + " en live")
     : /^vertical:/.test(s) ? { streaming: "live vertical en cours", recording: "enregistrement vertical en cours", backtrack: "backtrack vertical actif" }[s.slice(9)] || s : /^visible:/.test(s) ? "visible : " + s.slice(8).split("\t").filter(Boolean).reverse().join(", scène ") : /^timer:/.test(s) ? "minuteur en cours" : s;
   // « Plusieurs actions » : les lives et l'enregistrement d'abord (allumé = tout tourne, orange = une partie), sinon la scène, sinon le reste
   const multiState = (steps) => {
@@ -7099,11 +7097,12 @@
   const WZ = () => [
     ["Le live", [["live", "🔴", "Lancer / couper le live", "Démarre ou arrête le stream"], ["rec", "⏺️", "Enregistrement", "Démarre ou arrête l'enregistrement"], ["title", "📝", "Titre et jeu", "Les change sur Twitch d'un appui"],
       ["clip", "✂️", "Clip (replay)", "Garde les dernières secondes"], ...(editInfo.plugins?.multistream ? [["ms", "📡", "Multistream (Aitum)", "Une plateforme ou toutes"]] : [])]],
-    ["Scènes et son", [["scene", "🎬", "Changer de scène", "Passe sur une scène d'OBS"], ["mute", "🎙️", "Couper le micro ou un son", "Coupe / rétablit une source audio"],
+    ["Scènes et son", [["scene", "🎬", "Changer de scène", "Passe sur une scène d'OBS"], ["mute", "🎙️", "Couper le micro ou un son", "Coupe / rétablit une source audio"], ["sound", "🎵", "Jouer un son", "Soundboard : applaudissements, buzzer…"],
       ["slider", "🎚️", "Curseur de volume", "Règle le volume d'une source"], ["source", "👁️", "Afficher / masquer", "Une image, une caméra, une alerte…"]]],
-    ["Ambiance", [["sound", "🎵", "Jouer un son", "Soundboard : applaudissements, buzzer…"], ["lamp", "💡", "Lampes", "Allumer, couleur, clignoter…"],
-      ["twitch", "💜", "Twitch", "Marqueur, pub, message, raid…"], ["lslider", "🔆", "Curseur de lampe", "Luminosité + couleur"],
-      ["alert", "🎞️", "Alerte à l'écran", "Un GIF + un texte dans OBS"], ["replay", "🔁", "Rejouer la dernière alerte", "Si OBS l'a ratée"], ["wheel", "🎡", "Roue", "La faire tourner dans OBS"], ["give", "🎁", "Tirage au sort", "Ouvrir, puis tirer un gagnant"], ["sg", "🎧", "Demandes de chansons", "Ouvrir, pause, suivante"], ["cr", "🎬", "Générique de fin", "Remercier tout le monde"], ["so", "📣", "Bandeau des réseaux", "L'afficher maintenant"], ["cn", "🔢", "Compteur", "Morts, victoires : +1, −1"], ["cd", "⏳", "Compte à rebours, subathon", "Lancer, pause, + de temps"]]],
+    ["Twitch et lumières", [["twitch", "💜", "Twitch", "Marqueur, pub, message, raid…"], ["lamp", "💡", "Lampes", "Allumer, couleur, clignoter…"], ["lslider", "🔆", "Curseur de lampe", "Luminosité + couleur"]]],
+    ["À l'écran et événements", [["alert", "🎞️", "Alerte à l'écran", "Un GIF + un texte dans OBS"], ["replay", "🔁", "Rejouer la dernière alerte", "Si OBS l'a ratée"], ["cn", "🔢", "Compteur", "Morts, victoires : +1, −1"],
+      ["sg", "🎧", "Songrequest", "Ouvrir, pause, suivante"], ["cd", "⏳", "Compte à rebours, subathon", "Lancer, pause, + de temps"], ["wheel", "🎡", "Roue", "La faire tourner dans OBS"],
+      ["give", "🎁", "Tirage au sort", "Ouvrir, puis tirer un gagnant"], ["so", "📣", "Bandeau des réseaux", "L'afficher maintenant"], ["cr", "🎬", "Générique de fin", "Remercier tout le monde"]]],
     ["Pour aller plus loin", [["multi", "🧩", "Plusieurs actions", "Ex. : scène + micro coupé + son"], ["timer", "⏲️", "Faire plus tard", "Ex. : couper le live dans 2 min"],
       ["pc", "🖥️", "Sur le PC", "Lien, programme, raccourci clavier"]]],
   ];
@@ -7184,7 +7183,7 @@
         (n) => { const o = /^(toggle|add|sub|stop)$/.test(n) ? n : "toggle"; go({ label: { toggle: "Minuteur", add: "+5 min", sub: "−1 min", stop: "Arrêter" }[o], icon: { toggle: "⏯️", add: "➕", sub: "➖", stop: "⏹️" }[o], color: "#f76b15", confirm: o === "stop", action: { type: "countdown", do: o, id: editInfo.countdowns[0].id, ...(o === "add" ? { n: 300 } : o === "sub" ? { n: 60 } : {}) } }, `Choisis le <b>minuteur</b>. ${done}`); }]);
       case "give": return drawWizard(["🎁 Que fait ce bouton ?", "Le mot-clé et le lot se règlent dans ⚙️ › 🎁 Tirage au sort.", [["toggle", "🎁 Ouvrir / fermer"], ["draw", "🏆 Tirer un gagnant"], ["redraw", "🔁 Gagnant absent"]],
         (n) => go({ label: { toggle: "Tirage", draw: "Gagnant", redraw: "Absent" }[n] || "Tirage", icon: { draw: "🏆", redraw: "🔁" }[n] || "🎁", color: "#30a46c", action: { type: "giveaway", do: /^(toggle|draw|redraw)$/.test(n) ? n : "toggle" } }, done)]);
-      case "sg": return drawWizard(["🎧 Que fait ce bouton ?", "Tout se règle dans ⚙️ › 🎧 Demandes de chansons.", [["toggle", "🎧 Ouvrir / fermer"], ["pause", "⏯️ Pause / reprendre"], ["next", "⏭️ Chanson suivante"], ["louder", "🔊 Plus fort"], ["quieter", "🔉 Moins fort"]],
+      case "sg": return drawWizard(["🎧 Que fait ce bouton ?", "Tout se règle dans ⚙️ › 🎧 Songrequest.", [["toggle", "🎧 Ouvrir / fermer"], ["pause", "⏯️ Pause / reprendre"], ["next", "⏭️ Chanson suivante"], ["louder", "🔊 Plus fort"], ["quieter", "🔉 Moins fort"]],
         (n) => { const o = /^(toggle|pause|next|louder|quieter)$/.test(n) ? n : "toggle"; go({ label: { toggle: "Chansons", pause: "Pause", next: "Suivante", louder: "Musique +", quieter: "Musique −" }[o], icon: { toggle: "🎧", pause: "⏯️", next: "⏭️", louder: "🔊", quieter: "🔉" }[o], color: "#8e4ec6", action: { type: "songs", do: o } }, done); }]);
       case "multi": return go({ label: "", icon: "🧩", color: "#3e63dd", action: { type: "multi", steps: [st("scene", { scene: "" })] } }, `Règle l'action <b>1</b>, puis <b>＋ Ajouter une action</b> pour la suivante. Elles s'enchaînent de haut en bas (ajoute « ⏳ Attendre » entre deux si besoin). ${done}`);
       case "timer": return go({ label: "Plus tard", icon: "⏲️", color: "#f76b15", action: newAct("later", st("scene", { scene: "" }), {}) }, `Règle la <b>durée</b>, puis ce qui se passera à la fin. Un badge montre le compte à rebours ; « Annuler un minuteur » l'arrête. ${done}`);
@@ -7736,7 +7735,7 @@
     return { type: v };
   }
   function actOptions(av, inSteps, inTimer) {
-    let groups = inSteps ? [["Entre deux actions", [["wait", "⏳ Attendre"]]], ...ACTIONS.slice(1)] : ACTIONS;
+    let groups = inSteps ? [["Entre deux actions", [["wait", "⏳ Attendre"]]], ...ACTIONS.filter((g) => g[0] !== "Combiner")] : ACTIONS;
     if (inTimer) groups = groups.map(([g, items]) => [g, items.filter(([v]) => v !== "later")]);  // pas de minuteur dans un minuteur
     return groups.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(([v, t]) => {
       const lock = (v === "launch" || v === "cmd") && !editInfo.local;
@@ -7880,7 +7879,7 @@
         (/add|sub/.test(a.do) ? fld("Combien de minutes ? (0,5 = 30 s)", `<input data-k="nmin" inputmode="decimal" maxlength="7" value="${Math.round((a.n || 60) / 0.6) / 100}">`) : "") +
         (a.do === "toggle" ? `<p class="hint">Un appui lance le minuteur, le suivant le met en pause, puis le reprend. Un minuteur « jusqu'à une heure » s'arrête au lieu de se mettre en pause.</p>` : a.do === "stop" ? `<p class="hint">Pour un subathon, le temps gagné est perdu : coche le double appui.</p>` : "");
     }
-    if (av.startsWith("sg:")) return `<p class="hint">${{ toggle: "Un appui ouvre les demandes et l'annonce dans le chat, un autre les ferme. La file continue de jouer.", open: "Ouvre les demandes et l'annonce dans le chat.", close: "Plus personne ne peut demander. La file continue de jouer.", pause: "Un appui met la musique en pause, un autre la reprend.", next: "Passe à la chanson suivante de la file.", stop: "Ferme les demandes, coupe la musique et vide la file : coche le double appui.", louder: "Monte le volume de 10 %.", quieter: "Baisse le volume de 10 %." }[a.do] || ""} Commande, durée et messages : ⚙️ › 🎧 Demandes de chansons.</p>`;
+    if (av.startsWith("sg:")) return `<p class="hint">${{ toggle: "Un appui ouvre le songrequest et l'annonce dans le chat, un autre le ferme. La file continue de jouer.", open: "Ouvre le songrequest et l'annonce dans le chat.", close: "Plus personne ne peut demander. La file continue de jouer.", pause: "Un appui met la musique en pause, un autre la reprend.", next: "Passe à la chanson suivante de la file.", stop: "Ferme le songrequest, coupe la musique et vide la file : coche le double appui.", louder: "Monte le volume de 10 %.", quieter: "Baisse le volume de 10 %." }[a.do] || ""} Commande, durée et messages : ⚙️ › 🎧 Songrequest.</p>`;
     if (av.startsWith("gw:")) return `<p class="hint">${{ toggle: "Un appui ouvre un nouveau tirage (les anciens participants sont effacés), un autre ferme les participations.", open: "Ouvre un nouveau tirage : les anciens participants sont effacés.", close: "Plus personne ne peut participer.", draw: "Tire un gagnant au hasard. Encore un appui = un gagnant de plus.", redraw: "Écarte le dernier gagnant et en tire un autre." }[a.do] || ""} Mot-clé, lot et messages : ⚙️ › 🎁 Tirage au sort.</p>`;
     if (av.startsWith("goal:")) {
       const gs = editInfo.goals || [];

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Demandes de chansons</title>
+<html lang="fr"><head><meta charset="utf-8"><title>Songrequest</title>
 <!-- Lecteur des chansons demandées, dans sa propre source OBS (ses pistes audio). Lecteur officiel de YouTube, jamais modifié ni couvert
      dans la page ; ne pas toucher aux pubs. Par défaut la source est hors de l'image d'OBS (son seulement). Voir app/chansons.py. -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -99,7 +99,7 @@
     try {
       await named();
       const r = await fetch(`/chansons/poll?k=${k}` + (DEMO ? "&p=1" : `&c=${ME}&n=${n}&t=${at.toFixed(1)}&d=${dur.toFixed(1)}&s=${st}&e=${encodeURIComponent(bad)}&ip=${IP ? 1 : 0}`), { cache: "no-store" });
-      if (r.status === 403) throw new Error("Adresse périmée : remets le lecteur depuis le programme (⚙️ › Demandes de chansons)");
+      if (r.status === 403) throw new Error("Adresse périmée : remets le lecteur depuis le programme (⚙️ › Songrequest)");
       const d = await r.json();
       if (!r.ok) throw new Error("");
       if (!DEMO) {

@@ -63,10 +63,10 @@ Depuis un autre appareil que le PC du serveur, il faut retaper le mot de passe p
 
 - **🔎 Chercher** : tape un mot (gif, micro, sub, police…), la bonne section s'affiche.
 - **🔴 Mon live** : titre et jeu, réactions, sons, compteurs, chiffres des lives, avertissements, mode test.
-- **🎉 Événement** : tirage au sort, demandes de chansons, roues, comptes à rebours et subathon.
-- **🖥️ Écran OBS** : ce que voient tes viewers (studio, alertes, objectifs, bandeau, chat à l'écran, générique).
 - **💬 Chat** : affichage du chat, commandes, messages automatiques, fidélité.
-- **🎨 Apparence** : thème, polices, zoom, sections de boutons, colonnes.
+- **🖥️ Écran OBS** : ce que voient tes viewers (studio, alertes, chat à l'écran, objectifs, bandeau, générique).
+- **🎉 Événement** : songrequest, comptes à rebours et subathon, roues, tirage au sort.
+- **🎨 Apparence** : sections de boutons, thème, zoom, colonnes, polices.
 - **🔌 Connexions** : logiciel de stream, Twitch, lampes.
 - **🛠️ Système** : mise à jour, sauvegarde, code d'activation. **❓ Aide** : visite guidée, assistant, assistance Discord, signaler un bug.
 - **Assistance Discord** (la bouée), en bas à gauche de l'écran : ouvre le Discord du programme. La croix ferme ce raccourci sur l'appareil ;
@@ -610,16 +610,16 @@ essai, OBS et bouton. « Tout régler dans l'éditeur complet » donne accès à
   ouverte à tous, aux abonnés, aux VIP, aux modérateurs ou à toi seul.
 - **Options** : retirer la case une fois sortie, durée, son, message dans le chat avec le résultat.
 
-## 🎧 Demandes de chansons (!sr)
+## 🎧 Songrequest (!sr)
 
-⚙️ › 🎉 Événement › **Demandes de chansons** : pendant un évènement, tes viewers écrivent `!sr` suivi d'un lien YouTube dans ton chat Twitch. La chanson entre dans
+⚙️ › 🎉 Événement › **Songrequest** : pendant un évènement, tes viewers écrivent `!sr` suivi d'un lien YouTube dans ton chat Twitch. La chanson entre dans
 une file et passe toute seule dans OBS.
 
 1. **Mettre le lecteur dans OBS** : ajoute une source à part, sur la **piste 6** par défaut. Coche les pistes que tu veux, comme pour les sons.
    Par défaut tes viewers entendent seulement la musique ; coche **Montrer aussi la vidéo** pour afficher la vidéo, le titre et le pseudo.
-2. **Ouvrir** : le programme l'annonce dans le chat, puis rappelle la commande toutes les 10 minutes (réglable). **Fermer** arrête les demandes, la file continue.
+2. **Ouvrir** : le programme l'annonce dans le chat, puis rappelle la commande toutes les 10 minutes (réglable). **Fermer** arrête le songrequest, la file continue.
 
-- **Fenêtre « Demandes »** : à ajouter à côté de tes boutons (ou onglet sur le téléphone). Pause, suivante, volume, ordre de la file (glisse ⠿), retirer, coller un lien toi-même.
+- **Fenêtre « Songrequest »** : à ajouter à côté de tes boutons (ou onglet sur le téléphone). Pause, suivante, volume, ordre de la file (glisse ⠿), retirer, coller un lien toi-même.
 - **Règles** : 10 minutes maximum, 2 demandes en même temps par personne, qui peut demander, validation par toi, mots et pseudos refusés, points de chaîne… tout se change.
 - **Autres commandes** : `!musique` (titre en cours), `!file` (prochaines chansons), `!annuler` (retirer sa demande), `!skip` (voter pour passer) ;
   modérateurs : `!suivant`, `!sr on`, `!sr off`. Chacune se renomme ou se désactive.
