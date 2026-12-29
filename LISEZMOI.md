@@ -610,6 +610,14 @@ essai, OBS et bouton. « Tout régler dans l'éditeur complet » donne accès à
   ouverte à tous, aux abonnés, aux VIP, aux modérateurs ou à toi seul.
 - **Options** : retirer la case une fois sortie, durée, son, message dans le chat avec le résultat.
 
+## 🆕 Derniers follows, subs et tops
+
+⚙️ › 🖥️ Écran OBS › **Derniers follows, subs et tops** : un bandeau avec ton dernier follow, ton dernier sub, tes derniers bits, ton **top bits**, subs offerts, raid, membres YouTube et Super Chat.
+
+- Coche les cases, change l'ordre, les titres, les icônes, les couleurs et la police. 4 styles ; côte à côte, l'une sous l'autre, ou une à la fois.
+- Les tops comptent pour ce live, ce mois-ci ou depuis le début. Les pseudos sont gardés d'un live à l'autre, et tu peux les corriger à la main.
+- Les follows demandent ton compte Twitch connecté. Les dons (sites de dons) ne sont pas lus.
+
 ## 🖥️ Retour du live, roue et tirage à côté de tes boutons
 
 Sur ordinateur, ✏️ puis **＋ Fenêtre** : dans la liste, choisis **🖥️ Retour du live**, **🎡 Roue** ou **🎁 Tirage au sort**. Sur téléphone, coche l'onglet dans ⚙️

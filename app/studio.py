@@ -2,7 +2,7 @@
 existants (alertes, chat à l'écran, objectifs), placés à la souris ou au doigt depuis l'interface.
 
 data/studio.json : {"font": référence de police commune, "items": [{id, on, x, y, w, h, scenes[]}]} dans un écran de 1920 × 1080.
-  id = "alerts" | "chat" | "wheel" | "giveaway" | "songs" (place du lecteur de chansons : il a sa propre source dans OBS) | "social" | "credits" | "goal:<id de l'objectif>" | "timer:<id du minuteur>" | "count:<id du compteur>". scenes = scènes d'OBS où l'afficher ([] = toutes).
+  id = "alerts" | "chat" | "wheel" | "giveaway" | "songs" (place du lecteur de chansons : il a sa propre source dans OBS) | "social" | "latest" (derniers évènements) | "credits" | "goal:<id de l'objectif>" | "timer:<id du minuteur>" | "count:<id du compteur>". scenes = scènes d'OBS où l'afficher ([] = toutes).
 Les anciennes sources séparées (/alertes, /chat-ecran, /objectif) continuent de marcher.
 """
 import json
@@ -17,8 +17,8 @@ import marque
 SOURCE = marque.source("Affichages")
 W, H = 1920, 1080
 MAX_ITEMS = 30
-ID_RE = re.compile(r"^(alerts|chat|wheel|giveaway|songs|social|credits|(goal|timer|count):[0-9a-f]{8})$")
-SIZES = {"alerts": (1920, 1080), "chat": (500, 700), "goal": (900, 170), "wheel": (700, 800), "giveaway": (900, 220), "songs": (510, 380), "timer": (900, 260), "count": (600, 160), "social": (900, 160), "credits": (900, 1080)}
+ID_RE = re.compile(r"^(alerts|chat|wheel|giveaway|songs|social|latest|credits|(goal|timer|count):[0-9a-f]{8})$")
+SIZES = {"alerts": (1920, 1080), "chat": (500, 700), "goal": (900, 170), "wheel": (700, 800), "giveaway": (900, 220), "songs": (510, 380), "timer": (900, 260), "count": (600, 160), "social": (900, 160), "latest": (1800, 110), "credits": (900, 1080)}
 FIXED = ("goal", "giveaway", "timer", "count", "social")  # gardent leurs proportions
 
 
@@ -100,7 +100,7 @@ class Studio:
 
     def visible(self, scene):
         """Affichages à montrer maintenant (scene = None : scène inconnue, on ne montre que ceux de toutes les scènes)."""
-        ids = {"goal:" + g["id"] for g in self.goals() if g.get("on", True)} | {"timer:" + t["id"] for t in self.timers()} | {"count:" + c["id"] for c in self.counters()} | {"alerts", "chat", "wheel", "giveaway", "social", "credits"}
+        ids = {"goal:" + g["id"] for g in self.goals() if g.get("on", True)} | {"timer:" + t["id"] for t in self.timers()} | {"count:" + c["id"] for c in self.counters()} | {"alerts", "chat", "wheel", "giveaway", "social", "latest", "credits"}
         items = sorted(self.get()["items"], key=lambda i: -i["w"] * i["h"])  # les petits devant les grands, comme dans le studio
         return [{k: i[k] for k in ("id", "x", "y", "w", "h")} for i in items
                 if i["on"] and i["id"] in ids and (not i["scenes"] or scene in i["scenes"])]

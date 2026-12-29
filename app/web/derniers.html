@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Derniers évènements</title>
+<!-- Derniers évènements pour OBS (fond transparent) : dernier follow, dernier sub, top bits… S'adapte à la taille donnée dans le studio. -->
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; color-scheme: normal; font-family: "Segoe UI", system-ui, sans-serif; }
+  #b { --c: #9146ff; --t: #fff; position: absolute; inset: 0; box-sizing: border-box; padding: 3px; display: flex; gap: 14px; color: var(--t); }
+  #b.col { flex-direction: column; gap: 8px; }
+  .k { flex: 1 1 0; min-width: 0; min-height: 0; container-type: size; position: relative; }
+  .one .k { position: absolute; inset: 3px; opacity: 0; transform: translateY(14%); transition: opacity .5s, transform .5s; } .one .k.on { opacity: 1; transform: none; }
+  fieldset { margin: 0; min-width: 0; width: 100%; height: 100%; box-sizing: border-box; border: 0; padding: 0 5cqh; display: block; position: relative; }
+  legend { box-sizing: border-box; max-width: 86%; margin: 0 auto; padding: 0 12cqh; font-size: min(25cqh, 9cqw); line-height: 1.25; font-weight: 800; letter-spacing: .06em; color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  .up legend { text-transform: uppercase; }
+  .r { height: calc(100% - min(31cqh, 11.3cqw)); display: flex; align-items: center; justify-content: center; gap: 9cqh; min-width: 0; }
+  .i { font-size: min(38cqh, 13cqw); line-height: 1; flex: none; } .i:empty { display: none; }
+  .w { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 1.3; }
+  .w small { font-size: .7em; font-weight: 600; opacity: .8; margin-left: .45em; }
+  .cadre fieldset { background: rgba(10,11,18,.82); border: max(2px, 2.4cqh) solid var(--c); border-radius: 14cqh; } .cadre legend { text-shadow: 0 0 3px #000, 0 0 8px #000, 0 1px 2px #000; } .cadre .r { height: calc(100% - min(19cqh, 7cqw)); }
+  .carte fieldset { background: rgba(12,13,20,.86); border-radius: 18cqh; border-left: max(4px, 6cqh) solid var(--c); } .carte .r { height: calc(100% - min(37cqh, 13.7cqw)); }
+  .simple { text-shadow: 0 0 5px #000, 0 2px 8px #000, 0 0 2px #000; }
+  .neon fieldset { background: rgba(8,8,16,.6); border: 2px solid var(--c); border-radius: 14cqh; box-shadow: 0 0 9px var(--c), inset 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); } .neon legend { text-shadow: 0 0 9px var(--c); color: #fff; } .neon .r { height: calc(100% - min(37cqh, 13.7cqw)); }
+  .carte legend, .neon legend { float: left; width: 100%; max-width: none; padding: 5cqh 4cqh 0; } .carte .r, .neon .r { clear: both; }  /* titre dans la case, pas sur le bord */
+  .neon .k { margin: 6px; }
+  .new .w, .new .i { animation: pop .7s cubic-bezier(.2,1.6,.4,1); } .new fieldset { animation: glow 3s; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } } @keyframes glow { 0%, 60% { filter: brightness(1.5) drop-shadow(0 0 8px var(--c)); } }
+</style></head>
+<body><div id="b" hidden></div>
+<script src="/langue.js?v=1"></script>
+<script src="/polices.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), K = q.get("k") || "", b = document.getElementById("b");
+  let font = null, shape = "", was = {}, turn = 0, at = 0, D = null;
+  const cell = () => { const e = document.createElement("div"); e.className = "k"; e.innerHTML = `<fieldset><legend></legend><div class="r"><span class="i"></span><span class="w"></span></div></fieldset>`; return e; };
+  // un pseudo long rétrécit avant d'être coupé
+  function fit(e) {
+    const w = e.querySelector(".w"), h = Math.min(e.clientHeight * .36, e.clientWidth * .13);
+    for (let z = 1; z > .55; z -= .05) { w.style.fontSize = h * z + "px"; if (w.scrollWidth <= w.clientWidth + 1) break; }
+  }
+  const fitAll = () => b.querySelectorAll(".k").forEach(fit);
+  async function show(d) {
+    if (d.font !== font) { document.body.style.fontFamily = await sdFont(d.font, K); font = d.font; shape = ""; }
+    D = d; b.hidden = !d.on || !d.cells.length;
+    b.className = `${d.layout} ${d.style}${d.upper ? " up" : ""}`; b.style.setProperty("--c", d.color); b.style.setProperty("--t", d.tcolor);
+    const s = d.layout + d.style + d.upper + d.cells.map((c) => c.k), first = s !== shape;
+    if (first) { shape = s; b.replaceChildren(...d.cells.map(cell)); }
+    d.cells.forEach((c, i) => {
+      const e = b.children[i], sig = JSON.stringify(c);
+      if (e._s === sig) return;
+      e._s = sig; e.querySelector("legend").textContent = c.title; e.querySelector(".i").textContent = c.icon;
+      const w = e.querySelector(".w"); w.textContent = c.who; if (c.d) { const m = document.createElement("small"); m.textContent = c.d; w.appendChild(m); }
+      if (c.k in was && was[c.k] !== c.v && c.v) { e.classList.remove("new"); void e.offsetWidth; e.classList.add("new"); if (d.layout === "one") { turn = i; at = Date.now(); } }  // une nouveauté passe tout de suite devant
+      was[c.k] = c.v; if (!b.hidden) fit(e);
+    });
+    if (first) fitAll();
+    if (d.layout === "one") { if (Date.now() - at > d.secs * 1000) { at = Date.now(); if (!first) turn++; } [...b.children].forEach((e, i) => e.classList.toggle("on", i === turn % b.children.length)); }
+  }
+  addEventListener("resize", fitAll);
+  async function poll() {
+    try { const r = await fetch(`/derniers/poll?k=${encodeURIComponent(K)}${q.get("p") === "1" ? "&p=1" : ""}`, { cache: "no-store" }); if (r.ok) await show(await r.json()); } catch {}
+    setTimeout(poll, 800);
+  }
+  poll();
+</script></body></html>

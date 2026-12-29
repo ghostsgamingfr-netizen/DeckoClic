@@ -74,6 +74,7 @@ import voix  # noqa: E402
 import commandes  # noqa: E402
 import compteurs  # noqa: E402
 import reseaux  # noqa: E402
+import derniers  # noqa: E402
 import resume  # noqa: E402
 import chat_ecran  # noqa: E402
 import alertes  # noqa: E402
@@ -716,6 +717,7 @@ EVENTS = None  # réactions au live (subs, bits, raids)
 ESUB = None  # follows et points de chaîne (EventSub, compte Twitch connecté)
 WHEELS = None  # roues de la chance
 GIVE = None  # tirage au sort dans le chat
+LATEST = None  # derniers évènements à l'écran
 SONGS = None  # songrequest (liens YouTube envoyés par les viewers)
 VISITS = None  # appareils arrivés jusqu'au programme (diagnostic du téléphone)
 TEST = None  # mode test (faux viewers, rien ne part sur Twitch)
@@ -835,7 +837,7 @@ def twitch_action(a, cfg):
 
 def esub_wanted(cfg):
     """Ce qu'il faut recevoir de Twitch hors du chat : follows / points de chaîne (réactions, objectifs à l'écran)."""
-    return evenements.wants_eventsub(cfg) | GOALS_NEED() | (CDOWN.need()[0] if CDOWN else set()) | ({"points"} if SONGS and SONGS.points() else set()) | ({"follow"} if CREDITS and CREDITS.wants("follow") or RESUME and RESUME.on() else set())
+    return evenements.wants_eventsub(cfg) | GOALS_NEED() | (CDOWN.need()[0] if CDOWN else set()) | ({"points"} if SONGS and SONGS.points() else set()) | ({"follow"} if CREDITS and CREDITS.wants("follow") or RESUME and RESUME.on() else set()) | (LATEST.need()[0] if LATEST else set())
 
 
 def GOALS_NEED():
@@ -929,7 +931,7 @@ def songs_act(do):
     SONGS.act(do)
 
 
-OVERLAYS = ("affichages.html", "chansons.html", "alertes.html", "chat-ecran.html", "objectif.html", "roue.html", "tirage.html", "minuteur.html", "compteur.html", "reseaux.html", "generique.html", "polices.js")
+OVERLAYS = ("affichages.html", "chansons.html", "alertes.html", "chat-ecran.html", "objectif.html", "roue.html", "tirage.html", "minuteur.html", "compteur.html", "reseaux.html", "derniers.html", "generique.html", "polices.js")
 
 
 def overlay_version():
@@ -3040,6 +3042,11 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 n = d = 0
             return self._json(CREDITS.view(STUDIO.font(), q.get("p") == ["1"], n, d if 0 < d < 1e6 else None))
+        if path in ("/derniers", "/derniers/poll"):  # derniers évènements : même clé que les alertes
+            q = parse_qs(urlparse(self.path).query)
+            if not ALERTS.check(q.get("k", [""])[0]):
+                return self._json({"error": "adresse périmée"}, 403)
+            return self._static("derniers.html") if path == "/derniers" else self._json(LATEST.view(STUDIO.font(), q.get("p") == ["1"]))
         if path in ("/reseaux", "/reseaux/poll"):  # bandeau des réseaux : même clé que les alertes
             q = parse_qs(urlparse(self.path).query)
             if not ALERTS.check(q.get("k", [""])[0]):
@@ -3213,6 +3220,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(self._title_info(cfg))
             if path == "/api/loyalty":  # ?q= : chercher un pseudo
                 return self._json(self._loyalty_info(parse_qs(urlparse(self.path).query).get("q", [""])[0]))
+            if path == "/api/latest":
+                return self._json(self._latest_info())
             if path == "/api/socials":
                 return self._json(self._socials_info())
             if path == "/api/counters":
@@ -3614,6 +3623,28 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 LOYAL.edit(req)
             return self._json({"ok": True, **self._loyalty_info(str(req.get("q") or ""))})
+        except (ValueError, AttributeError, TypeError) as e:
+            return self._json({"ok": False, "error": str(e)}, 400)
+        except OSError as e:
+            return self._json({"ok": False, "error": f"impossible d'enregistrer : {e}"}, 500)
+
+    def _latest_info(self):
+        return {**LATEST.status(), "key": ALERTS.key(), "studio": any(i["id"] == "latest" and i["on"] for i in STUDIO.get()["items"]),
+                "twitch": bool((TWITCH.data or {}).get("login")), "youtube": bool(CONFIG.get().get("youtube")), "channel": live_channel(CONFIG.get())}
+
+    def _latest(self):
+        """op : save {cfg} | set {k, who} | clear | top."""
+        try:
+            req = self._body(20000)
+            if req.get("op") == "save":
+                c = derniers.clean(req.get("cfg"))
+                edit_config(lambda d: d.__setitem__("derniers", c))
+                CONFIG.get()
+                return self._json({"ok": True, **self._latest_info()})
+            old = json.loads(json.dumps(LATEST.s))
+            LATEST.act(req)
+            undo = UNDO.put("Derniers évènements effacés", lambda: (LATEST.restore(old), LATEST.save())) if req.get("op") != "set" else None
+            return self._json({"ok": True, "undo": undo, **self._latest_info()})
         except (ValueError, AttributeError, TypeError) as e:
             return self._json({"ok": False, "error": str(e)}, 400)
         except OSError as e:
@@ -4092,7 +4123,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path not in ("/api/press", "/api/volume", "/api/color", "/api/edit", "/api/ui", "/api/connection", "/api/setup",
                         "/api/shortcut", "/api/langue", "/api/diag/open", "/api/events/test", "/api/try", "/api/automsg/test", "/api/licence", "/api/youtube", "/api/tiktok", "/api/goals", "/api/commands",
-                        "/api/resume", "/api/resume/test", "/api/chatscreen", "/api/mychannel", "/api/studio", "/api/wheels", "/api/giveaway", "/api/songs", "/api/preview", "/api/countdowns", "/api/counters", "/api/socials", "/api/credits", "/api/loyalty", "/api/test", "/api/title", "/api/undo", "/api/pack", "/api/page/look", "/api/page/make", "/api/page/check", "/api/page/import") and not path.startswith(("/api/fonts/", "/api/twitch/", "/api/hue/", "/api/lsc/", "/api/update/", "/api/sound/", "/api/backup/", "/api/alerts/")):
+                        "/api/resume", "/api/resume/test", "/api/chatscreen", "/api/mychannel", "/api/studio", "/api/wheels", "/api/giveaway", "/api/songs", "/api/preview", "/api/countdowns", "/api/counters", "/api/socials", "/api/latest", "/api/credits", "/api/loyalty", "/api/test", "/api/title", "/api/undo", "/api/pack", "/api/page/look", "/api/page/make", "/api/page/check", "/api/page/import") and not path.startswith(("/api/fonts/", "/api/twitch/", "/api/hue/", "/api/lsc/", "/api/update/", "/api/sound/", "/api/backup/", "/api/alerts/")):
             return self._json({"error": "introuvable"}, 404)
         if not self._authorized(cfg):
             return self._refused()
@@ -4201,6 +4232,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._sound(path[len("/api/sound/"):])
         if path == "/api/counters":
             return self._counters()
+        if path == "/api/latest":
+            return self._latest()
         if path == "/api/socials":
             return self._socials()
         if path == "/api/credits":
@@ -4502,7 +4535,7 @@ def open_server(port):
 
 
 def main():
-    global VISITS, CONFIG, TWITCH, HUE, LSC, EVENTS, ESUB, AUTO, COMMANDS, WHEELS, GIVE, SONGS, CDOWN, COUNT, SOCIAL, CREDITS, LOYAL, TEST, RESUME, YOUTUBE, TIKTOK, LICENCE, UPDATER, ONLINE, RESTART
+    global VISITS, CONFIG, TWITCH, HUE, LSC, EVENTS, ESUB, AUTO, COMMANDS, WHEELS, GIVE, SONGS, CDOWN, COUNT, SOCIAL, LATEST, CREDITS, LOYAL, TEST, RESUME, YOUTUBE, TIKTOK, LICENCE, UPDATER, ONLINE, RESTART
     if "--verifier" in sys.argv:  # démarrage à blanc demandé par maj.py : les modules se chargent, c'est tout
         if IS_WIN:
             import raccourci  # noqa: F401
@@ -4537,7 +4570,7 @@ def main():
     TWITCH = new_twitch()
     HUE = hue.Hue(HUE_PATH, lan_ip)
     LSC = tuya.Lamps(TUYA_PATH)
-    YOUTUBE = youtube.YouTube(lambda: CONFIG.get().get("youtube"), lambda: evenements.wants_youtube(CONFIG.get()) or GOALS.need()[2] or CDOWN.need()[2] or RESUME.on() or CREDITS.wants("yt_super", "yt_member", "chat") or GIVE.wanted("youtube"),
+    YOUTUBE = youtube.YouTube(lambda: CONFIG.get().get("youtube"), lambda: evenements.wants_youtube(CONFIG.get()) or GOALS.need()[2] or CDOWN.need()[2] or RESUME.on() or CREDITS.wants("yt_super", "yt_member", "chat") or LATEST.need()[2] or GIVE.wanted("youtube"),
                               lambda ev: EVENTS.handle(ev), lambda m: None if TEST.active() else GIVE.yt(m))
     TIKTOK = tiktok.TikTok(CONFIG.get, lambda: GIVE.wanted("tiktok") and not TEST.active(), lambda m: None if TEST.active() else GIVE.tt(m), live_state)
     EVENTS = evenements.Events(CONFIG.get, lambda: live_channel(CONFIG.get()), lambda a: run_action(a, CONFIG.get()), lambda: SEQ.wait(90))
@@ -4551,6 +4584,7 @@ def main():
         if RESUME.real or not (TEST and TEST.active()):  # pendant un test : dans les faux lives
             RESUME.count(ev)
         CREDITS.count(ev)
+        LATEST.count(ev)
         SONGS.reward(ev)
     EVENTS.on_event = on_event
     WHEELS = roues.Wheels(os.path.join(DATA_DIR, "roues.json"), chat_say, lambda: live_channel(CONFIG.get()))
@@ -4563,6 +4597,7 @@ def main():
     COUNT = compteurs.Counters(os.path.join(DATA_DIR, "compteurs.json"), chat_say, live_since)
     STUDIO.counters = COUNT.list
     SOCIAL = reseaux.Socials(CONFIG.get, live_state, ALERTS.busy, chat_say)
+    LATEST = derniers.Latest(os.path.join(DATA_DIR, "derniers.json"), CONFIG.get, live_since, lambda: TWITCH.last_follow(live_channel(CONFIG.get())))
     CREDITS = generique.Credits(os.path.join(DATA_DIR, "generique.json"), CONFIG.get, live_since, lambda: program_scene(CONFIG.get()),
                                 lambda: live_channel(CONFIG.get()), lambda: [x for x in SOCIAL.cfg()["items"] if x["on"]], COUNT.fill)
     LOYAL = fidelite.Loyalty(os.path.join(DATA_DIR, "fidelite.json"), CONFIG.get, live_since, lambda: live_channel(CONFIG.get()), chat_say)
@@ -4578,11 +4613,11 @@ def main():
     EVENTS.game = game_of
     EVENTS.shout = lambda login: TEST.log("sim", "Twitch : shoutout") if TEST.active() else \
         TWITCH.do({"action": "shoutout", "channel": live_channel(CONFIG.get()), "user": login})
-    EVENTS.extra = lambda: GOALS.need()[1] or COMMANDS.wanted() or RESUME.on() or GIVE.wanted() or SONGS.wanted() or bool(WHEELS.words()) or CDOWN.need()[1] or bool(COUNT.words()) or CREDITS.cfg()["on"] or LOYAL.cfg()["on"]
+    EVENTS.extra = lambda: GOALS.need()[1] or COMMANDS.wanted() or RESUME.on() or GIVE.wanted() or SONGS.wanted() or bool(WHEELS.words()) or CDOWN.need()[1] or bool(COUNT.words()) or CREDITS.cfg()["on"] or LATEST.need()[1] or LOYAL.cfg()["on"]
     ESUB = eventsub.EventSub(TWITCH, lambda: (live_channel(CONFIG.get()), esub_wanted(CONFIG.get())), lambda ev: EVENTS.handle(ev))
     AUTO = messages_auto.AutoMessages(CONFIG.get, lambda: is_live(CONFIG.get()), chat_say, chat_ready)
     TEST = mode_test.Mode(os.path.join(DATA_DIR, "test.json"), live_state, lambda: live_channel(CONFIG.get()),
-                          {"goals": GOALS, "counters": COUNT, "timers": CDOWN, "wheels": WHEELS, "giveaway": GIVE, "songs": SONGS, "songs_open": lambda: songs_act("open"), "credits": CREDITS, "events": EVENTS,
+                          {"goals": GOALS, "counters": COUNT, "timers": CDOWN, "wheels": WHEELS, "giveaway": GIVE, "songs": SONGS, "songs_open": lambda: songs_act("open"), "credits": CREDITS, "latest": LATEST, "events": EVENTS,
                            "commands": COMMANDS, "socials": SOCIAL, "alerts": ALERTS, "auto": AUTO, "loyal": LOYAL, "resume": RESUME,
                            "title": lambda: twitch_action({"do": "title", **(titres.models(CONFIG.get()) or [{"title": "Live de test : {jeu}", "game": "Just Chatting"}])[0]}, CONFIG.get())}, lambda ids: [cancel_timer(i) for i in ids])
     EVENTS.carry = SONGS.carry = TEST.carry
@@ -4619,6 +4654,7 @@ def main():
     CDOWN.start()
     COUNT.start()
     SOCIAL.start()
+    LATEST.start()
     CREDITS.start()
     LOYAL.start()
     EVENTS.start()  # après l'ouverture du port : un 2e lancement ne doit pas réagir aussi

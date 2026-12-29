@@ -379,6 +379,13 @@ class Twitch:
         self.games[login] = (name, time.monotonic())
         return name
 
+    def last_follow(self, channel):
+        """(pseudo, date ISO) du dernier follow de la chaîne, ou None. Il faut le compte du streameur ou d'un modérateur."""
+        if not self.data or not channel:
+            return None
+        d = (self._helix("GET", "/channels/followers", {"broadcaster_id": self.user_id(channel), "first": 1}).get("data") or [None])[0]
+        return (d.get("user_name") or d.get("user_login"), str(d.get("followed_at"))) if d else None
+
     def _target(self, req):
         uid = str(req.get("user_id") or "")
         if uid.isdigit():

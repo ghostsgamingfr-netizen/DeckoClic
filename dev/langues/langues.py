@@ -24,8 +24,9 @@ LIST = os.path.join(HERE, "a-traduire.json")   # dernière liste numérotée (pa
 SAME = os.path.join(HERE, "identiques-" + LANG + ".txt")  # textes volontairement identiques dans les deux langues
 # app/aide/installer-python.html reste en français : la page s'ouvre sans serveur, avant Python (l'installateur, lui, n'en a pas besoin)
 PAGES = ["index.html", "pair.html", "lampes-lsc.html", "windows-bloque.html", "tirage.html", "chansons.html", "minuteur.html", "roue.html", "compteur.html", "generique.html",
-         "reseaux.html", "objectif.html", "alertes.html", "chat-ecran.html", "affichages.html"]
-EXTRA = ["(essai)", "ACTIF", "(ou", "Roue", "Défi", "Gage", "Cadeau", "Question", "Mini-jeu", "Rien"]  # affichés autrement que par le code lu par extraire.cjs
+         "reseaux.html", "derniers.html", "objectif.html", "alertes.html", "chat-ecran.html", "affichages.html"]
+EXTRA = ["(essai)", "ACTIF", "(ou", "Roue", "Défi", "Gage", "Cadeau", "Question", "Mini-jeu", "Rien",
+         "Dernier follow", "Dernier sub", "Derniers bits", "Top bits", "Derniers subs offerts", "Top subs offerts", "Dernier raid", "Dernier membre YouTube", "Dernier Super Chat", "{0} mois", "Anonyme"]  # affichés autrement que par le code lu par extraire.cjs
 SKIP_PY = {"outils", "polices"}
 FR = re.compile(r"[à-ÿÀ-ß«»’…]|\b(le|la|les|un|une|des|du|de|et|ou|est|pas|pour|sur|dans|avec|ton|ta|tes|ce|cette|au|aux|en|qui|que|se|ne)\b", re.I)
 

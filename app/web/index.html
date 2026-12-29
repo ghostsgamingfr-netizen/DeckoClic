@@ -428,6 +428,9 @@
   .whc { display: flex; flex-wrap: wrap; gap: 6px; } .whc button { font: inherit; font-size: 13px; color: var(--text); background: color-mix(in srgb, var(--k) 26%, var(--panel2)); border: 1px solid var(--k); border-radius: 9px; padding: 7px 10px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
   .whc small { margin-left: 6px; } .whc .out { background: none; border-style: dashed; border-color: var(--line2); opacity: .6; } .whc .out b { text-decoration: line-through; }
   .panel > .ph > select.grow, .chatbar > select.grow { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 10px; padding: 7px 9px; font: inherit; font-weight: 700; } select.grow:disabled { appearance: none; border-color: transparent; background: none; opacity: 1; }
+  /* Derniers évènements */
+  .der { border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; margin-bottom: 6px; } .der.on { background: var(--panel2); } .det1 { display: flex; gap: 6px; align-items: center; } .det1 .chk { flex: 1; min-width: 0; margin: 0; } .det1 .sb { padding: 5px 9px; } .det2 { margin-top: 6px; } .det2 .txt { width: 100%; box-sizing: border-box; }
+  .der2 { display: flex; gap: 8px; margin-bottom: 6px; } .der2 .txt:first-child { width: 60px; flex: none; text-align: center; } .der2 .txt:last-child { flex: 1; min-width: 0; }
   /* Retour du live : l'image prend toute la place, sans jamais pousser les scènes hors de la fenêtre */
   .obp { display: flex; flex-direction: column; gap: 10px; height: 100%; box-sizing: border-box; }
   .obv { position: relative; flex: 0 1 auto; min-height: 60px; display: flex; justify-content: center; align-items: center; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 16/9; max-height: 100%; }
@@ -2963,6 +2966,7 @@
     stu: ["studio placer position ecran source obs affichage scene taille superposer overlay", ["Place tout ce que voient tes viewers, à la souris ou au doigt.", "Une seule source à ajouter dans OBS, une fois pour toutes.", "Chaque affichage peut être réservé à certaines scènes."]],
     ov: ["alerte gif image video animation confetti sub popup texte emote ecran", ["Un GIF, un texte et une animation s'affichent sur ton live.", "Lance-les avec une réaction (sub, raid…) ou un bouton.", "« Rejouer la dernière alerte » si OBS l'a ratée."]],
     goal: ["objectif barre sub follow bits don progression but goal", ["Une barre qui se remplit : subs, follows, bits, ou ce que tu veux.", "Elle avance toute seule pendant le live.", "Corrige la valeur à la main si besoin."]],
+    der: ["dernier follow sub abonne bits raid top donateur cadeau gift evenement recent latest label bandeau meilleur classement", ["Montre à l'écran ton dernier follow, ton dernier sub, ton top bits…", "Tu choisis les cases, l'ordre, le style et les couleurs.", "Les tops comptent pour ce live, ce mois-ci ou depuis le début."]],
     so: ["reseau social instagram tiktok youtube bandeau pub lien pseudo twitter", ["Tes réseaux passent à l'écran de temps en temps.", "Tu règles le rythme, la durée et le style.", "Le bandeau attend la fin des alertes pour passer."]],
     cse: ["chat ecran obs message bulle afficher tchat", ["Ton chat s'affiche sur le live, sur fond transparent.", "Twitch, YouTube, TikTok : un seul ou plusieurs.", "Tu peux cacher les commandes et les bots."]],
     cr: ["generique fin merci remerciement credit defiler outro", ["À la fin du live, un texte défile et remercie ceux qui t'ont soutenu.", "Il peut partir tout seul quand ta scène de fin s'affiche.", "Les pseudos sont effacés au live suivant."]],
@@ -3151,6 +3155,7 @@
         ${sec("ob", "🖥️ Retour du live", `<div id="obBox"></div>`)}
         ${sec("ov", "🎞️ Alertes à l'écran", wait("ovBox") + tb("alerts"), "stOv")}
         ${sec("cse", "💬 Chat à l'écran", wait("cseBox") + tb("chat"), "stCse")}
+        ${sec("der", "🆕 Derniers follows, subs et tops", wait("derBox"), "stDer")}
         ${sec("goal", "🎯 Objectifs à l'écran", wait("goalBox") + tb("goal"), "stGoal")}
         ${sec("so", "📣 Bandeau des réseaux", wait("soBox") + tb("social"), "stSo")}
         ${sec("cr", "🎬 Générique de fin", wait("crBox") + tb("credits"), "stCr")}
@@ -3323,6 +3328,7 @@
     buildCountdowns();
     buildCounters();
     buildSocials();
+    buildLatest();
     buildCredits();
     buildLoyalty();
     buildTitle();
@@ -4180,6 +4186,78 @@
   }
 
   // ---- Bandeau des réseaux sociaux ----
+  // ---- Derniers évènements à l'écran : dernier follow, dernier sub, top bits… (⚙️ › Écran OBS) ----
+  let DE = null, dePoll = 0, deSave = Promise.resolve();
+  const DE_SIZE = { row: [1100, 110], col: [420, 460], one: [520, 110] };
+  async function deSend(req, ok) {
+    try { DE = await api("/api/latest", { method: "POST", body: JSON.stringify(req) }); if (ok) toast(ok, true); return true; }
+    catch (e) { toast(e.message); return false; }
+  }
+  const deSet = (x, ok) => deSave = deSave.then(() => deSend({ op: "save", cfg: { ...DE.cfg, ...x } }, ok || "Enregistré ✓"));  // un enregistrement après l'autre
+  async function buildLatest() {
+    if (!$("derBox")) return;
+    try { DE = await api("/api/latest"); } catch (e) { $("derBox").innerHTML = `<p class="hint">⚠️ ${esc(e.message)}</p>`; return; }
+    paintLatest();
+    clearTimeout(dePoll);
+    const loop = async () => {
+      if ($("settings").classList.contains("hidden") || !$("derBox")) return;
+      if ($("derBox").closest("details").open) try { const cfg = DE.cfg; DE = { ...await api("/api/latest"), cfg }; paintLatestNow(); } catch {}
+      dePoll = setTimeout(loop, 2500);
+    };
+    dePoll = setTimeout(loop, 2500);
+  }
+  function paintLatestNow() {  // pseudos actuels : sans toucher à celui qu'on est en train d'écrire
+    document.querySelectorAll("#derBox [data-dn]").forEach((e) => { const v = DE.now[e.dataset.dn]?.who || ""; if (document.activeElement !== e && e._v !== v) { e._v = v; e.value = v; } });
+    document.querySelectorAll("#derBox [data-dt]").forEach((e) => { const v = DE.now[e.dataset.dt], t = v ? `${v.who} · ${v.d}` : "personne pour l'instant"; if (e._t !== t) { e._t = t; e.textContent = t; } });
+  }
+  function paintLatest() {
+    const box = $("derBox"), c = DE.cfg, on = c.items.filter((x) => x.on), [w, h] = DE_SIZE[c.layout];
+    if (!box) return;
+    setStat("stDer", c.on ? "on" : "", c.on ? `${on.length} case${on.length > 1 ? "s" : ""}` : "Désactivé");
+    const top = document.querySelector(".sheet")?.scrollTop;
+    const need = (k) => k === "follow" && !DE.twitch ? "Il faut ton compte Twitch connecté." : /^yt_/.test(k) && !DE.youtube ? "Indique ta chaîne YouTube dans ⚙️ › 💬 Chat." : "";
+    box.innerHTML = `<p class="hint">Un bandeau qui montre ton dernier follow, ton dernier sub, tes meilleurs donneurs de bits… Il se met à jour tout seul pendant le live.</p>
+      <label class="chk"><input type="checkbox" data-de="on"${c.on ? " checked" : ""}> Activer les derniers évènements</label>
+      ${!c.on ? "" : `<div class="ovprev" style="aspect-ratio:${w}/${h};margin:8px 0;overflow:hidden${c.layout === "col" ? ";max-width:240px" : ""}"><iframe title="Aperçu des derniers évènements" id="dePrev" style="width:${w}px;height:${h}px;border:0;transform-origin:0 0;color-scheme:normal" src="/derniers?k=${encodeURIComponent(DE.key)}&p=1"></iframe></div>
+      <p class="hint">Dans l'aperçu, une case encore vide montre un exemple.</p>
+      <div class="srow"><button type="button" class="sb${DE.studio ? "" : " primary"}" id="deObs">🖼️ ${DE.studio ? "Placer" : "Afficher"} dans OBS</button></div>
+      ${DE.studio ? "" : `<p class="hint">⚠️ Le bandeau n'est pas encore dans OBS : clique sur « Afficher dans OBS ».</p>`}
+      ${tb("latest")}
+      <div class="fld"><span>Cases à afficher, dans l'ordre</span>${c.items.map((x, i) => `<div class="der${x.on ? " on" : ""}"><div class="det1"><label class="chk"><input type="checkbox" data-dk="${x.k}"${x.on ? " checked" : ""}> ${esc(x.icon)} <span>${esc(DE.names[x.k])}</span></label>
+          <button type="button" class="sb" data-dm="${i}" data-to="-1" aria-label="Monter"${i ? "" : " disabled"}>↑</button><button type="button" class="sb" data-dm="${i}" data-to="1" aria-label="Descendre"${i < c.items.length - 1 ? "" : " disabled"}>↓</button></div>
+          ${!x.on ? "" : `<div class="det2">${x.k.startsWith("top_") ? `<span class="hint" data-dt="${x.k}" translate="no"></span>` : `<input class="txt" data-dn="${x.k}" maxlength="40" placeholder="pseudo affiché" aria-label="Pseudo affiché" autocomplete="off" spellcheck="false">`}</div>
+          ${need(x.k) ? `<p class="hint">⚠️ ${need(x.k)}</p>` : ""}`}</div>`).join("")}</div>
+      <p class="hint">Le pseudo affiché se corrige à la main : pratique au tout début, avant ton premier sub.</p>
+      <div class="two">${fld("Disposition", `<select data-de="layout">${[["row", "Côte à côte"], ["col", "L'une sous l'autre"], ["one", "Une à la fois"]].map(([v, t]) => opt(v, t, c.layout === v)).join("")}</select>`)}${fld("Style", `<select data-de="style">${[["cadre", "Cadre"], ["carte", "Carte"], ["simple", "Texte seul"], ["neon", "Néon"]].map(([v, t]) => opt(v, t, c.style === v)).join("")}</select>`)}</div>
+      ${c.layout === "one" ? fld("Durée de chaque case (secondes)", `<input class="txt" type="number" min="2" max="120" data-de="secs" value="${c.secs}">`) : ""}
+      ${on.some((x) => x.k.startsWith("top_")) ? fld("Les tops comptent", `<select data-de="period">${[["live", "Ce live"], ["month", "Ce mois-ci"], ["all", "Depuis le début"]].map(([v, t]) => opt(v, t, c.period === v)).join("")}</select>`) : ""}
+      <div class="two">${fld("Couleur", `<input type="color" data-de="color" value="${esc(c.color)}">`)}${fld("Couleur du texte", `<input type="color" data-de="tcolor" value="${esc(c.tcolor)}">`)}</div>
+      ${more("der", "titres, icônes, police, cases vides", `${on.map((x) => `<div class="der2"><input class="txt" data-di="${x.k}" maxlength="8" value="${esc(x.icon)}" aria-label="Icône"><input class="txt" data-dl="${x.k}" maxlength="40" value="${esc(x.label)}" placeholder="${esc(DE.names[x.k])}" aria-label="Titre"></div>`).join("")}
+        ${fld("Police", fontSel('data-de="font"', c.font, "Police commune (studio)"))}
+        <label class="chk"><input type="checkbox" data-de="upper"${c.upper ? " checked" : ""}> Titres en majuscules</label>
+        <label class="chk"><input type="checkbox" data-de="detail"${c.detail ? " checked" : ""}> Afficher les nombres (500 bits, × 5, 12 mois)</label>
+        <label class="chk"><input type="checkbox" data-de="hide"${c.hide ? " checked" : ""}> Cacher une case tant qu'elle est vide</label>
+        ${c.hide ? "" : fld("Texte d'une case vide", `<input class="txt" data-de="empty" maxlength="40" value="${esc(c.empty)}">`)}
+        <div class="srow"><button type="button" class="sb" id="deTop">↺ Remettre les tops à zéro</button><button type="button" class="sb danger" id="deClr">Tout effacer</button></div>`, c.font || c.hide || on.some((x) => x.label))}`}`;
+    if (top != null) document.querySelector(".sheet").scrollTop = top;
+    const fr = $("dePrev"), redraw = async (x) => { await deSet(x); paintLatest(); };
+    if (fr) { const fit = () => { if (fr.isConnected && fr.parentElement.clientWidth) fr.style.transform = `scale(${fr.parentElement.clientWidth / w})`; }; fit(); new ResizeObserver(fit).observe(fr.parentElement); }
+    if ($("deObs")) $("deObs").onclick = () => openStudio("latest");
+    box.querySelectorAll("[data-de]").forEach((e) => { e.onchange = () => {
+      const k = e.dataset.de, v = e.type === "checkbox" ? e.checked : k === "secs" ? +e.value : e.value;
+      if (/^(on|layout|period|hide)$/.test(k)) redraw({ [k]: v }); else deSet({ [k]: v });
+    }; });
+    const item = (k, x) => ({ items: DE.cfg.items.map((i) => i.k === k ? { ...i, ...x } : i) });
+    box.querySelectorAll("[data-dk]").forEach((e) => { e.onchange = () => redraw(item(e.dataset.dk, { on: e.checked })); });
+    box.querySelectorAll("[data-di]").forEach((e) => { e.onchange = () => redraw(item(e.dataset.di, { icon: e.value })); });
+    box.querySelectorAll("[data-dl]").forEach((e) => { e.onchange = () => deSet(item(e.dataset.dl, { label: e.value })); });
+    box.querySelectorAll("[data-dm]").forEach((e) => { e.onclick = () => { const l = [...DE.cfg.items], i = +e.dataset.dm, j = i + +e.dataset.to; [l[i], l[j]] = [l[j], l[i]]; redraw({ items: l }); }; });
+    box.querySelectorAll("[data-dn]").forEach((e) => { e.onchange = async () => { const cfg = DE.cfg; if (await deSend({ op: "set", k: e.dataset.dn, who: e.value }, "Enregistré ✓")) { DE.cfg = cfg; e._v = null; e.blur(); paintLatestNow(); } }; });
+    if ($("deTop")) $("deTop").onclick = async () => { if (await deSend({ op: "top" }, "Tops remis à zéro")) paintLatest(); };
+    if ($("deClr")) $("deClr").onclick = async () => { if (confirm("Effacer tous les pseudos et les tops ?") && await deSend({ op: "clear" }, "Derniers évènements effacés")) paintLatest(); };
+    paintLatestNow();
+  }
+
   let SO = null, soPoll = 0;
   const SO_NETS = [["💜", "Twitch", "#9146ff", "twitch.tv/…"], ["▶️", "YouTube", "#e5202b", "@ta-chaine"], ["🎵", "TikTok", "#25c8c4", "@ton-pseudo"], ["📷", "Instagram", "#d6317e", "@ton-pseudo"], ["💬", "Discord", "#5865f2", "discord.gg/…"], ["✖️", "X", "#3a3f4a", "@ton-pseudo"], ["👍", "Facebook", "#1877f2", "ta page"], ["👻", "Snapchat", "#ffe600", "ton pseudo"], ["💝", "Don", "#e5484d", "lien de don"], ["🌐", "Site", "#30a46c", "ton-site.fr"], ["✍️", "Texte libre", "#0090ff", "ex. Live du lundi au vendredi"]];
   async function soSend(req, ok) {
@@ -5527,12 +5605,12 @@
     bindStu(box, paintStudioBox);
   }
 
-  const STU_KIND = { alerts: ["🎞️", "Alertes", "ovBox"], chat: ["💬", "Chat à l'écran", "cseBox"], goal: ["🎯", "Objectif", "goalBox"], wheel: ["🎡", "Roue", "whlBox"], giveaway: ["🎁", "Tirage au sort", "giveBox"], songs: ["🎧", "Lecteur de chansons", "sgBox"], timer: ["⏳", "Minuteur", "cdBox"], count: ["🔢", "Compteur", "cnBox"], social: ["📣", "Bandeau des réseaux", "soBox"], credits: ["🎬", "Générique de fin", "crBox"] };
+  const STU_KIND = { alerts: ["🎞️", "Alertes", "ovBox"], chat: ["💬", "Chat à l'écran", "cseBox"], goal: ["🎯", "Objectif", "goalBox"], wheel: ["🎡", "Roue", "whlBox"], giveaway: ["🎁", "Tirage au sort", "giveBox"], songs: ["🎧", "Lecteur de chansons", "sgBox"], timer: ["⏳", "Minuteur", "cdBox"], count: ["🔢", "Compteur", "cnBox"], social: ["📣", "Bandeau des réseaux", "soBox"], latest: ["🆕", "Derniers évènements", "derBox"], credits: ["🎬", "Générique de fin", "crBox"] };
   const STU_FIX = { goal: [900, 170], giveaway: [900, 220], timer: [900, 260], count: [600, 160], social: [900, 160] };  // agrandis en gardant leurs proportions
   const stuFix = (id) => STU_FIX[id.split(":")[0]];
-  const STU_DEF = { alerts: { x: 0, y: 0, w: 1920, h: 1080 }, chat: { x: 30, y: 350, w: 500, h: 700 }, goal: { x: 1290, y: 30, w: 600, h: 113 }, wheel: { x: 610, y: 250, w: 700, h: 800 }, giveaway: { x: 610, y: 30, w: 700, h: 171 }, songs: { x: 1380, y: 620, w: 510, h: 380 }, timer: { x: 660, y: 30, w: 600, h: 173 }, count: { x: 30, y: 30, w: 360, h: 96 }, social: { x: 30, y: 940, w: 620, h: 110 }, credits: { x: 510, y: 0, w: 900, h: 1080 } };
+  const STU_DEF = { alerts: { x: 0, y: 0, w: 1920, h: 1080 }, chat: { x: 30, y: 350, w: 500, h: 700 }, goal: { x: 1290, y: 30, w: 600, h: 113 }, wheel: { x: 610, y: 250, w: 700, h: 800 }, giveaway: { x: 610, y: 30, w: 700, h: 171 }, songs: { x: 1380, y: 620, w: 510, h: 380 }, timer: { x: 660, y: 30, w: 600, h: 173 }, count: { x: 30, y: 30, w: 360, h: 96 }, social: { x: 30, y: 940, w: 620, h: 110 }, latest: { x: 60, y: 955, w: 1800, h: 110 }, credits: { x: 510, y: 0, w: 900, h: 1080 } };
   const stuItem = (id) => STU.cfg.items.find((i) => i.id === id);
-  const stuAll = () => ["alerts", "chat", "wheel", "giveaway", ...(STU.songs ? ["songs"] : []), "social", "credits", ...STU.goals.filter((g) => g.on).map((g) => "goal:" + g.id), ...(STU.timers || []).map((t) => "timer:" + t.id), ...(STU.counters || []).map((c) => "count:" + c.id)];
+  const stuAll = () => ["alerts", "chat", "wheel", "giveaway", ...(STU.songs ? ["songs"] : []), "social", "latest", "credits", ...STU.goals.filter((g) => g.on).map((g) => "goal:" + g.id), ...(STU.timers || []).map((t) => "timer:" + t.id), ...(STU.counters || []).map((c) => "count:" + c.id)];
   const stuName = (id) => { const k = id.split(":")[0]; return `${STU_KIND[k][0]} ${k === "goal" ? (STU.goals.find((g) => "goal:" + g.id === id) || {}).title || "Objectif" : k === "timer" ? (STU.timers.find((t) => "timer:" + t.id === id) || {}).name || "Minuteur" : k === "count" ? (STU.counters.find((c) => "count:" + c.id === id) || {}).name || "Compteur" : STU_KIND[k][1]}`; };
   async function openStudio(add) {  // add = affichage à cocher en arrivant
     try { await Promise.all([loadStudio(), loadFonts()]); } catch (e) { return toast(e.message); }
@@ -5588,7 +5666,7 @@
       if (!e) {
         const [kind, ref] = i.id.split(":"), k = encodeURIComponent(stuKey());
         e = el("div", "stu-it"); e.dataset.id = i.id; e.tabIndex = 0;
-        e.innerHTML = `<iframe tabindex="-1" title="${esc(stuName(i.id))}" src="${kind === "alerts" ? `/alertes?k=${k}&p=1` : kind === "chat" ? `/chat-ecran?k=${k}&p=1` : kind === "wheel" || kind === "giveaway" ? `/${kind === "wheel" ? "roue" : "tirage"}?k=${k}&p=1` : kind === "songs" ? `/chansons?k=${k}&p=1` : kind === "credits" ? `/generique?k=${k}&p=1` : kind === "social" ? `/reseaux?k=${k}&p=1` : kind === "count" ? `/compteur?k=${k}&id=${ref}` : kind === "timer" ? `/minuteur?k=${k}&id=${ref}&p=1` : `/objectif?k=${k}&id=${ref}`}"></iframe><div class="nm">${esc(stuName(i.id))}</div><div class="rz"></div>`;
+        e.innerHTML = `<iframe tabindex="-1" title="${esc(stuName(i.id))}" src="${kind === "alerts" ? `/alertes?k=${k}&p=1` : kind === "chat" ? `/chat-ecran?k=${k}&p=1` : kind === "wheel" || kind === "giveaway" ? `/${kind === "wheel" ? "roue" : "tirage"}?k=${k}&p=1` : kind === "songs" ? `/chansons?k=${k}&p=1` : kind === "credits" ? `/generique?k=${k}&p=1` : kind === "social" ? `/reseaux?k=${k}&p=1` : kind === "latest" ? `/derniers?k=${k}&p=1` : kind === "count" ? `/compteur?k=${k}&id=${ref}` : kind === "timer" ? `/minuteur?k=${k}&id=${ref}&p=1` : `/objectif?k=${k}&id=${ref}`}"></iframe><div class="nm">${esc(stuName(i.id))}</div><div class="rz"></div>`;
         root.appendChild(e); stuDrag(e);
       }
       stuPut(e, i);

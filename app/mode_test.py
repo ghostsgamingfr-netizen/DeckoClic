@@ -28,7 +28,7 @@ BADGES = {"viewer": "", "sub": "subscriber/3", "vip": "vip/1", "mod": "moderator
 FIRE = {"hello": 1, "sub": 1, "resub": 1, "gift": 5, "bits": 100, "raid": 25, "follow": 1, "points": 1, "yt_super": 5, "yt_member": 1, "yt_gift": 5}
 AUTO = ("sub", "resub", "gift", "bits", "raid", "follow", "yt_super", "yt_member")
 PACE = {"calme": 5.0, "normal": 2.5, "rapide": 1.0}
-DEMOS = ("events", "giveaway", "songs", "wheel", "countdown", "counter", "goal", "social", "credits", "alerts", "chat", "commands", "loyalty", "lives", "title")
+DEMOS = ("events", "giveaway", "songs", "wheel", "countdown", "counter", "goal", "social", "latest", "credits", "alerts", "chat", "commands", "loyalty", "lives", "title")
 LIVE = re.compile(r"^(Start|Stop|Toggle|Pause|Resume)(Stream|Record|RecordPause|Output|VirtualCam)$", re.I)
 KEYS = re.compile(r"(start|stop|pause|unpause)(streaming|recording)", re.I)
 
@@ -111,7 +111,7 @@ class Mode:
         with m["timers"].lock, m["giveaway"].lock, m["credits"].lock, m["wheels"].lock, m["songs"].lock:
             return copy.deepcopy({"goals": {g["id"]: g.get("count", 0) for g in m["goals"].goals}, "counters": m["counters"].values(), "timers": m["timers"].s,
                                   "wheels": {w["id"]: [i["t"] for i in w["items"] if i["out"]] for w in m["wheels"].wheels}, "history": m["wheels"].history,
-                                  "giveaway": m["giveaway"].s, "people": m["credits"].people, "live_at": m["credits"].live_at, "songs": m["songs"].s})
+                                  "giveaway": m["giveaway"].s, "people": m["credits"].people, "live_at": m["credits"].live_at, "songs": m["songs"].s, "latest": m["latest"].s})
 
     def _put(self, d, crash=False):
         m, now = self.m, time.time()
@@ -131,6 +131,9 @@ class Mode:
             g.save()
         if d.get("songs"):
             m["songs"].restore(d["songs"])
+        if d.get("latest"):
+            m["latest"].restore(d["latest"])
+            m["latest"].save()
         g = m["goals"]
         with g.lock:
             for x in g.goals:
@@ -368,6 +371,8 @@ class Mode:
             raise ValueError("active d'abord la fidélité")
         if kind == "lives" and not m["resume"].on():
             raise ValueError("coche d'abord « Garder les chiffres de chaque live »")
+        if kind == "latest" and not m["latest"].cfg()["on"]:
+            raise ValueError("active d'abord les derniers évènements")
         if kind == "social" and not any(i["on"] for i in m["socials"].cfg()["items"]):
             raise ValueError("ajoute d'abord un réseau")
         self.start()
@@ -470,6 +475,11 @@ class Mode:
 
     def _d_social(self, run, x, _):
         self._do(run, lambda: self.m["socials"].act("show"))
+
+    def _d_latest(self, run, x, _):
+        for k, n in (("follow", 1), ("sub", 1), ("bits", 500), ("gift", 5), ("raid", 42), ("bits", 100), ("resub", 12), ("follow", 1)):
+            self.fire(k, n, run=run)
+            time.sleep(1.2)
 
     def _d_alerts(self, run, x, _):
         self._do(run, lambda: self.m["alerts"].push({"type": "alert", "gif": "", "fx": "confettis", "text": "Merci {pseudo} ! 🎉", "ms": 6000, "pos": "center", "anim": "zoom", "size": 40, "tcolor": "#ffffff",
