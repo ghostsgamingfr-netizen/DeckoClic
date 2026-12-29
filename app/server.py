@@ -2003,6 +2003,9 @@ def apply_event(cfg, req, local):
             raise ValueError(f"{evenements.MAX_RULES} réactions maximum (tu en as déjà {len(lst)})")
         lst.extend([build_event(None, e, local) for e in data])
         return
+    if op == "eventOffline":  # réagir aussi hors live
+        cfg["evenements_hors_live"] = bool(req.get("on"))
+        return
     i = req.get("index")
     if not isinstance(i, int) or not 0 <= i < len(lst) or not isinstance(lst[i], dict):
         raise ValueError("réaction introuvable, recharge la page")
@@ -2057,6 +2060,14 @@ def live_state():
         return (SL.call("StreamingService", "getModel") or {}).get("streamingStatus") not in ("offline", None)
     except StreamError:
         return None
+
+
+def reactions_live():
+    """En live, pour les réactions ? (mode test et réglage « aussi hors live » : EVENTS.force)
+    OBS fermé ou injoignable : on demande à Twitch. Personne ne sait = pas de réaction."""
+    cfg = CONFIG.get()
+    live = live_state()
+    return bool(TWITCH.on_air(live_channel(cfg)) if live is None else live)
 
 
 def live_since():
@@ -2768,6 +2779,7 @@ def edit_info(cfg, local):
     lst = cfg.get("evenements")
     return {"local": local,
             "events": [event_view(r if isinstance(r, dict) else {}, local) for r in (lst if isinstance(lst, list) else [])],
+            "eventsOffline": cfg.get("evenements_hors_live") is True,
             "autos": [messages_auto.view(r) for r in AUTO.rules()] if AUTO else [],
             "pages": [[edit_view(b, local) for b in p.get("buttons", [])] for p in cfg.get("pages", [])]}
 
@@ -3211,7 +3223,7 @@ class Handler(BaseHTTPRequestHandler):
                     since = 0
                 return self._json(TIKTOK.messages(since))
             if path == "/api/events":  # réactions au live : connexion au chat et derniers événements
-                return self._json({**EVENTS.status(), "eventsub": ESUB.status() if ESUB else None})
+                return self._json({**EVENTS.status(), "live": EVENTS.on_air(), "eventsub": ESUB.status() if ESUB else None})
             if path == "/api/test":
                 return self._json(self._test_info())
             if path == "/api/credits":
@@ -4610,7 +4622,8 @@ def main():
             except Exception as e:  # noqa: BLE001  (une erreur ne bloque pas les autres)
                 print(f"[chat] erreur : {e}")
     EVENTS.on_chat = on_chat
-    EVENTS.game = game_of
+    EVENTS.game, EVENTS.live = game_of, reactions_live
+    EVENTS.force = lambda: bool(TEST and TEST.on) or CONFIG.get().get("evenements_hors_live") is True
     EVENTS.shout = lambda login: TEST.log("sim", "Twitch : shoutout") if TEST.active() else \
         TWITCH.do({"action": "shoutout", "channel": live_channel(CONFIG.get()), "user": login})
     EVENTS.extra = lambda: GOALS.need()[1] or COMMANDS.wanted() or RESUME.on() or GIVE.wanted() or SONGS.wanted() or bool(WHEELS.words()) or CDOWN.need()[1] or bool(COUNT.words()) or CREDITS.cfg()["on"] or LATEST.need()[1] or LOYAL.cfg()["on"]

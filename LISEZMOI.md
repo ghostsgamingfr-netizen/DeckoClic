@@ -523,6 +523,9 @@ Un sub, des subs offerts, des bits, un raid, un **follow**, des **points de cha�
 4. ✏️ sur une réaction pour la modifier, **▶ Essayer** la lance tout de suite, sans attendre un vrai sub.
    (« Éditeur complet » dans l'assistant = créer une seule réaction à la main.)
 
+**Hors live, rien ne se déclenche** : un sub ou un raid reçu quand tu n'es pas en live ne lance ni lampe, ni son, ni message. **▶ Essayer** et **🧪 Tester** marchent quand même.
+Le programme regarde ton logiciel de stream ; s'il ne répond pas, il demande à Twitch (compte connecté). Pour réagir tout le temps : coche **Réagir aussi quand je ne suis pas en live**.
+
 **💬 Écrire dans le chat (Twitch seulement)** : la réaction peut envoyer un message avec ton compte Twitch connecté
 (⚙️ › Compte Twitch), seul ou avec une action. Remplacé tout seul : `{pseudo}`, `{n}` (nombre de bits, de subs offerts, de
 personnes du raid) et `{mois}` (mois d'abonnement). Ex. « Merci {pseudo} pour tes {mois} mois d'abonnement ! 💜 ».

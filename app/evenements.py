@@ -209,6 +209,9 @@ class Events:
         self.on_chat = None  # appelé pour chaque ligne du chat (commandes !discord…)
         self.shout = None  # shout(login) : shoutout Twitch (réaction à un raid)
         self.carry = lambda fn: fn  # mode test : une réaction d'essai le reste, même terminée après l'arrêt
+        self.force = lambda: False  # mode test, ou « réagir aussi hors live »
+        self.live = lambda: True  # en live ? Hors live, aucune réaction (demande de l'utilisateur, 29/12/2026)
+        self.air = (0.0, None)  # dernière réponse, gardée 5 s
         self.game = None  # game(login) → catégorie Twitch de la personne, pour {jeu}
 
     def start(self):
@@ -303,6 +306,16 @@ class Events:
             sock.close()
 
     # ---- Réactions ----
+    def on_air(self, ev=None):
+        """Les réactions ont-elles le droit de partir ? Le chat YouTube n'existe que pendant un live."""
+        if self.force() or ev and ev.get("event") in YOUTUBE:
+            return True
+        t, v = self.air
+        if v is None or time.monotonic() - t > 5:
+            v = bool(self.live())
+            self.air = (time.monotonic(), v)
+        return v
+
     def new_live(self):
         """Début d'un live : tout le monde redevient « nouveau » dans le chat."""
         with self.lock:
@@ -334,9 +347,14 @@ class Events:
         if ev["event"] in HELLO:
             if not ev.get("id") and not ev.get("who") or not any(r["event"] == ev["event"] for r in active(self.config())):
                 return
+            if not self.on_air(ev):
+                return  # pas noté comme « déjà vu » : il sera accueilli pendant le live
             if not self._arrived(ev):
                 return
         hit = matching(self.config(), ev)
+        if hit and not self.on_air(ev):
+            self.last = (self.last + [{"text": text(ev), "t": int(time.time()), "n": 0, "off": True}])[-5:]
+            return
         if ev["event"] in HELLO:
             now, ready = time.monotonic(), []
             with self.lock:

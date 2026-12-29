@@ -3450,13 +3450,13 @@
     if ($("evSt").closest("details").open) try {
       const st = await api("/api/events"), on = editInfo.events.some((e) => e.on);
       if (!$("evSt")) return;
-      $("evSt").innerHTML = (!st.channel ? `⚠️ Aucune chaîne : écris ton pseudo Twitch dans ⚙️ › 💬 Chat.`
+      $("evSt").innerHTML = (on && st.live === false ? `⏸️ <b>Hors live</b> : rien ne se déclenche. Pour essayer : ▶ Essayer, ou 🧪 Tester.<br>` : "") + (!st.channel ? `⚠️ Aucune chaîne : écris ton pseudo Twitch dans ⚙️ › 💬 Chat.`
         : !on ? `Chaîne : <b>${esc(st.channel)}</b>` : st.connected ? `<i class="dot on"></i> À l'écoute de <b>${esc(st.channel)}</b>`
         : st.error ? `<i class="dot off"></i> ${esc(st.error)}, nouvel essai bientôt` : `<i class="dot warn"></i> Connexion au chat de <b>${esc(st.channel)}</b>…`) +
         (editInfo.events.some((e) => e.on && e.event.startsWith("yt_")) ? "<br>" + ytText(await api("/api/youtube")) : "") +
         (st.eventsub && st.eventsub.kinds.length + Object.keys(st.eventsub.problems || {}).length ? "<br>" + (st.eventsub.connected ? `<i class="dot on"></i> Twitch : ${st.eventsub.kinds.map((k) => k === "follow" ? "follows" : "points de chaîne").join(" et ")} reçus en direct` : st.eventsub.error ? `<i class="dot off"></i> ${esc(st.eventsub.error)}` : `<i class="dot warn"></i> Connexion à Twitch (follows, points)…`) +
           Object.values(st.eventsub.problems || {}).map((x) => `<br>⚠️ ${esc(x)}`).join("") : "") +
-        (st.last.length ? `<br>` + st.last.map((x) => `${x.bad ? "⚠️ " : ""}${new Date(x.t * 1000).toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" })} · ${esc(x.text)}${x.bad || x.n ? "" : " (pas de réaction)"}`).join("<br>") : "");
+        (st.last.length ? `<br>` + st.last.map((x) => `${x.bad ? "⚠️ " : ""}${new Date(x.t * 1000).toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" })} · ${esc(x.text)}${x.off ? ` <span>(hors live : rien lancé)</span>` : x.bad || x.n ? "" : ` <span>(pas de réaction)</span>`}`).join("<br>") : "");
     } catch {}
     evPoll = setTimeout(pollEvents, 3000);
   }
@@ -3468,7 +3468,9 @@
       ${list.map((e, i) => `<div class="step ev"><label class="chk"><input type="checkbox" data-evon="${i}"${e.on ? " checked" : ""}> <span><b>${esc(e.label || EV[e.event]?.[1] || "?")}</b><br><small>${esc(EV[e.event]?.[0] || "?")}${EV_UNIT[e.event] && e.min > 1 ? ` · à partir de ${e.min}` : ""}${e.pseudos ? " · " + esc(e.pseudos) : ""}${e.nouveaux ? " · nouveaux seulement" : ""}${/sub/.test(e.event) && e.subs && e.subs.length < 3 ? " · " + e.subs.map((k) => SUBKIND.find((x) => x[0] === k)?.[1].slice(2)).join(", ") : ""}${e.chat ? " · 💬 " + esc(e.chat.slice(0, 40)) + (e.chat.length > 40 ? "…" : "") : ""}${/hello$/.test(e.event) ? ` · pause ${e.pause ?? 60} s` : ""}</small></span></label>
         <button type="button" class="sb" data-evtry="${i}">▶ Essayer</button><button type="button" class="sb" data-eved="${i}" aria-label="Modifier">✏️</button></div>`).join("")}
       <div class="srow"><button type="button" class="sb primary" id="evAdd">＋ Ajouter une réaction</button></div>
+      ${list.length ? `<label class="chk"><input type="checkbox" id="evOff"${editInfo.eventsOffline ? " checked" : ""}> Réagir aussi quand je ne suis pas en live</label>` : ""}
       <p class="hint" id="evSt"></p>`;
+    if ($("evOff")) $("evOff").onchange = (e) => editOp({ op: "eventOffline", on: e.target.checked }, "Enregistré ✓");
     box.querySelectorAll("[data-evon]").forEach((e) => { e.onchange = () => editOp({ op: "eventToggle", index: +e.dataset.evon, on: e.checked }); });
     box.querySelectorAll("[data-eved]").forEach((e) => { e.onclick = () => openEvent(+e.dataset.eved); });
     box.querySelectorAll("[data-evtry]").forEach((e) => { e.onclick = async () => {

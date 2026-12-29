@@ -12,6 +12,7 @@ Dernier follow, dernier sub et top bits à l'écran
 Bandeau de tes réseaux et générique de fin
 Fidélité des viewers, titre et jeu du live, évolution de tes lives
 Mode test : de faux viewers pour tout essayer hors live
+Réactions : elles ne partent plus quand tu n'es pas en live (réglable)
 Réglages rangés, recherche, packs, guides pas à pas et bouton Annuler
 Aide « Mon téléphone ne se connecte pas »
 Nouvel installateur Windows, qui reprend tes réglages

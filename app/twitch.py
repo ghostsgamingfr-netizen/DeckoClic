@@ -153,6 +153,19 @@ class Twitch:
         finally:
             self.live["busy"] = False
 
+    def on_air(self, channel):
+        """La chaîne est-elle en live d'après Twitch ? None = compte pas connecté ou Twitch muet. Réponse gardée 45 s."""
+        if not self.data or not channel:
+            return None
+        ch, t, v = getattr(self, "air", ("", 0, None))
+        if ch != channel or time.time() - t > 45:
+            try:
+                v = bool(self._helix("GET", "/streams", {"user_login": _login(channel)}).get("data"))
+            except (TwitchError, ValueError, TypeError, AttributeError):
+                v = None
+            self.air = (channel, time.time(), v)
+        return v
+
     # ---- Stockage du jeton (data/twitch.json) ----
     def _load(self):
         try:
