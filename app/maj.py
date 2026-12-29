@@ -40,7 +40,7 @@ VERSION_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
 NUMBER_RE = re.compile(r"^\d{1,3}(\.\d{1,3}){1,2}$")
 PART_RE = re.compile(r"^[^\\/:*?\"<>|\x00-\x1f]+(?<![. ])$")
 KEEP = 3                          # nombre de sauvegardes gardées
-REPO = "ghostsgamingfr-netizen/Tap_live"                                  # dépôt GitHub des mises à jour, « compte/depot » ("" = pas de mise à jour en ligne)
+REPO = "ghostsgamingfr-netizen/DeckoClic"                                  # dépôt GitHub des mises à jour, « compte/depot » ("" = pas de mise à jour en ligne)
 GH_API = os.environ.get("STREAMDECK_GITHUB_API", "https://api.github.com")  # remplaçables pour les tests
 GH_WEB = os.environ.get("STREAMDECK_GITHUB_WEB", "https://github.com")
 TAG_RE = re.compile(r"^v(\d{4})\.(\d{2})\.(\d{2})-(\d{2})(\d{2})$")
