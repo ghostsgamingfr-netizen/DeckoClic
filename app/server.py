@@ -1164,7 +1164,7 @@ def run_action(action, cfg):
     elif t == "alert":  # alerte à l'écran : la page d'OBS la récupère et l'affiche
         ALERTS.push({**action, "text": COUNT.fill(action.get("text") or "")})
     elif t == "todo":
-        raise ValueError("ce bouton vient d'une page partagée et il est encore à régler : choisis ce qu'il fait avec ✏️")
+        raise ValueError("ce bouton vient d'une section partagée et il est encore à régler : choisis ce qu'il fait avec ✏️")
     elif t == "alert_replay":  # rejoue la dernière alerte (OBS l'a ratée, source rechargée…)
         ALERTS.replay()
     elif t == "wheel":
@@ -1564,8 +1564,8 @@ def edit_undo(mutator, text, secs=120):
 
 
 UNDO_TEXT = {"add": "Bouton ajouté", "update": "Bouton modifié", "delete": "Bouton supprimé", "resize": "Largeur changée", "copy": "Bouton copié",
-             "move": "Bouton déplacé", "addPage": "Page ajoutée", "addMany": "Boutons ajoutés", "soundPage": "Page ajoutée", "renamePage": "Page renommée",
-             "deletePage": "Page supprimée", "eventAdd": "Réaction ajoutée", "eventAddMany": "Réactions ajoutées", "eventUpdate": "Réaction modifiée",
+             "move": "Bouton déplacé", "addPage": "Section ajoutée", "addMany": "Boutons ajoutés", "soundPage": "Section ajoutée", "renamePage": "Section renommée",
+             "deletePage": "Section supprimée", "eventAdd": "Réaction ajoutée", "eventAddMany": "Réactions ajoutées", "eventUpdate": "Réaction modifiée",
              "eventDelete": "Réaction supprimée", "autoAdd": "Message ajouté", "autoUpdate": "Message modifié", "autoDelete": "Message supprimé"}
 
 
@@ -2081,14 +2081,14 @@ def apply_edit(cfg, req, local):
         to = req.get("to")
         dst.insert(len(dst) if to is None else max(0, min(len(dst), int(to))), b)
     elif op == "addPage":
-        pages.append({"name": _required(req.get("name"), "le nom de la page", 30), "buttons": []})
+        pages.append({"name": _required(req.get("name"), "le nom de la section", 30), "buttons": []})
     elif op == "addMany":  # page toute prête (newPage) ou boutons des nouvelles scènes (page) : mêmes règles qu'un ajout
         data = req.get("buttons")
         if not isinstance(data, list) or not 1 <= len(data) <= 40:
             raise ValueError("entre 1 et 40 boutons")
         btns = [build_button(None, b, local) for b in data]
         if req.get("newPage") is not None:
-            pages.append({"name": _required(req.get("newPage"), "le nom de la page", 30), "buttons": btns})
+            pages.append({"name": _required(req.get("newPage"), "le nom de la section", 30), "buttons": btns})
         else:
             buttons(req.get("page")).extend(btns)
     elif op == "soundPage":  # page avec un bouton par son ajouté
@@ -2101,10 +2101,10 @@ def apply_edit(cfg, req, local):
         btns.append({"label": langue.t("Stop"), "icon": "⏹️", "color": "#e5484d", "action": {"type": "sound", "do": "stop"}})
         pages.append({"name": langue.t("Sons"), "buttons": btns})
     elif op == "renamePage":
-        page(req.get("page"))["name"] = _required(req.get("name"), "le nom de la page", 30)
+        page(req.get("page"))["name"] = _required(req.get("name"), "le nom de la section", 30)
     elif op == "deletePage":
         if len(pages) < 2:
-            raise ValueError("il faut garder au moins une page")
+            raise ValueError("il faut garder au moins une section")
         pages.pop(pages.index(page(req.get("page"))))
     else:
         raise ValueError(f"opération inconnue : {op}")
@@ -2168,7 +2168,7 @@ def install_pack(req, local):
     return UNDO.put("Pack installé", undo, 600)
 
 
-# ---- Partager une page de boutons (partage.py) ----
+# ---- Partager une section de boutons (partage.py) ----
 SHARED = {}  # page reçue et vérifiée, en attente de confirmation : {numéro: (page, fichiers)}
 
 
@@ -2195,7 +2195,7 @@ def share_page(cfg, n):
     """(page, ses boutons, empreinte : le fichier ne part que si la page est restée celle montrée à l'écran)."""
     pages = cfg.get("pages") or []
     if not isinstance(n, int) or not 0 <= n < len(pages):
-        raise ValueError("page introuvable, recharge la page")
+        raise ValueError("section introuvable, recharge la page")
     return pages[n], pages[n].get("buttons") or [], hashlib.sha256(json.dumps(pages[n], sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -2220,7 +2220,7 @@ def share_make(cfg, req):
     """Le fichier à envoyer, avec les seuls boutons et liens cochés."""
     page, raw, mark = share_page(cfg, req.get("page"))
     if req.get("mark") != mark:
-        raise ValueError("la page a changé entre-temps : rouvre la fenêtre de partage")
+        raise ValueError("la section a changé entre-temps : rouvre la fenêtre de partage")
     chosen = [raw[i] for i in sorted({i for i in req.get("buttons") or [] if isinstance(i, int) and 0 <= i < len(raw)})]
     if not 1 <= len(chosen) <= partage.MAX_BUTTONS:
         raise ValueError(f"choisis entre 1 et {partage.MAX_BUTTONS} boutons")
@@ -2236,8 +2236,8 @@ def share_make(cfg, req):
                 except ValueError:  # fichier disparu : le bouton sera à régler
                     pass
     if len(files) > partage.MAX_FILES or sum(len(x[1]) for x in files) > partage.MAX_ZIP - partage.MAX_JSON:
-        raise ValueError("trop de sons et d'images (80 Mo maximum) : décoche des boutons, ou partage la page sans les fichiers")
-    return partage.pack(_text(req.get("name"), 30) or _text(page.get("name"), 30) or "Page", _text(req.get("author"), 40), _text(req.get("note"), 300), btns, out, files)
+        raise ValueError("trop de sons et d'images (80 Mo maximum) : décoche des boutons, ou partage la section sans les fichiers")
+    return partage.pack(_text(req.get("name"), 30) or _text(page.get("name"), 30) or "Section", _text(req.get("author"), 40), _text(req.get("note"), 300), btns, out, files)
 
 
 def share_file(files, added=None):
@@ -2292,7 +2292,7 @@ def install_page(req):
     """Ajoute la page reçue : toujours une NOUVELLE page, tout ou rien, annulable. Aucun programme ni commande possible (local=False)."""
     page, files = SHARED.get(str(req.get("id"))) or (None, None)
     if not page:
-        raise ValueError("choisis d'abord le fichier de la page")
+        raise ValueError("choisis d'abord le fichier de la section")
     chosen = [page["buttons"][i] for i in sorted({i for i in req.get("buttons") or [] if isinstance(i, int) and 0 <= i < len(page["buttons"])})]
     if not chosen:
         raise ValueError("choisis au moins un bouton")
@@ -2371,7 +2371,7 @@ def install_page(req):
             data.setdefault("pages", []).append({"name": name, "buttons": btns})
             if timers:
                 data["minuteurs"] = (data.get("minuteurs") or []) + timers
-        back = edit_undo(write, "Page importée", 600)
+        back = edit_undo(write, "Section importée", 600)
     except Exception:
         undo_made()
         raise
@@ -2381,7 +2381,7 @@ def install_page(req):
         if back:
             UNDO.go(back["id"])  # refuse si les pages ont changé depuis
         undo_made()
-    return {"undo": UNDO.put("Page importée", undo, 600), "notes": notes, "name": name,
+    return {"undo": UNDO.put("Section importée", undo, 600), "notes": notes, "name": name,
             "todo": [i for i, b in enumerate(btns) if (b.get("action") or {}).get("type") == "todo"]}
 
 
@@ -2441,7 +2441,7 @@ def apply_setup(cfg, req):
     mic, desk, ending = (_text(req.get(k), 100) for k in ("mic", "desk", "ending"))
     pages = cfg.get("pages") or []
     if not pages:
-        raise ValueError("aucune page de boutons")
+        raise ValueError("aucune section de boutons")
     ren = {k: v for k, v in (("Mic/Aux", mic), ("Audio du bureau", desk)) if v}
     _rename_sources(pages, ren)
     # Boutons de scène : on remplace ceux de la config de départ par les vraies scènes
@@ -3614,7 +3614,7 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({"error": "introuvable"}, 404)
 
     def _share(self, cfg, op):
-        """Partager une page : look {page}, make {page, buttons, links…} → le fichier, check (corps = le fichier reçu), import {id, buttons, maps…}."""
+        """Partager une section : look {page}, make {page, buttons, links…} → le fichier, check (corps = le fichier reçu), import {id, buttons, maps…}."""
         try:
             if op == "look":
                 return self._json({"ok": True, **share_look(cfg, self._body(1000).get("page"))})

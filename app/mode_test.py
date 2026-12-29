@@ -466,7 +466,7 @@ class Mode:
             self.say(self.viewer(i), langue.tv(SAYS[i]), run)
         c = self.m["loyal"].cfg()
         if not c["cmd"]:
-            return self.log("sim", "Présences comptées. Aucune commande du chat : regarde la liste dans la section Fidélité")
+            return self.log("sim", "Présences comptées. Aucune commande du chat : regarde la liste dans la partie Fidélité")
         self.m["loyal"].cool = {}
         time.sleep(1)
         self.say(self.viewer(1), "!" + c["cmd"], run)

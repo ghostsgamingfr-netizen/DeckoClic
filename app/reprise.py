@@ -336,7 +336,7 @@ def at_start(me, data, asked, ui, launch=None):
             return ""
         old = found[0]["root"]
         when = time.strftime("%d/%m/%Y", time.localtime(found[0]["at"]))
-        if not ui.ask(f"J'ai trouvé ton installation actuelle :\n{old}\n(utilisée le {when})\n\nReprendre tes réglages : pages, boutons, code d'activation, comptes, alertes, sons… ?\n\n"
+        if not ui.ask(f"J'ai trouvé ton installation actuelle :\n{old}\n(utilisée le {when})\n\nReprendre tes réglages : sections, boutons, code d'activation, comptes, alertes, sons… ?\n\n"
                       "Oui : tout est copié, et l'ancien dossier n'est pas effacé.\nNon : tu repars de zéro."):
             return ""
     exe, src = "", os.path.join(old, "data")

@@ -66,7 +66,7 @@ Depuis un autre appareil que le PC du serveur, il faut retaper le mot de passe p
 - **🎉 Événement** : tirage au sort, roues, comptes à rebours et subathon.
 - **🖥️ Écran OBS** : ce que voient tes viewers (studio, alertes, objectifs, bandeau, chat à l'écran, générique).
 - **💬 Chat** : affichage du chat, commandes, messages automatiques, fidélité.
-- **🎨 Apparence** : thème, polices, zoom, pages de boutons, colonnes.
+- **🎨 Apparence** : thème, polices, zoom, sections de boutons, colonnes.
 - **🔌 Connexions** : logiciel de stream, Twitch, lampes.
 - **🛠️ Système** : mise à jour, sauvegarde, code d'activation. **❓ Aide** : visite guidée, assistant, assistance Discord, signaler un bug.
 - **Assistance Discord** (la bouée), en bas à gauche de l'écran : ouvre le Discord du programme. La croix ferme ce raccourci sur l'appareil ;
@@ -80,7 +80,7 @@ Touche une section pour l'ouvrir.
 ### 💾 Sauvegarder / restaurer ses réglages
 
 Sur le PC : **⚙️ → 🛠️ Système → Sauvegarder / restaurer**. Le bouton **Sauvegarder** crée un fichier `mes-reglages-….zip`
-(boutons, pages, apparence, sons) dans `data/sauvegardes/` et ouvre le dossier. **Restaurer un fichier** le remet en place,
+(boutons, sections, apparence, sons) dans `data/sauvegardes/` et ouvre le dossier. **Restaurer un fichier** le remet en place,
 sur ce PC ou sur un autre ; tes réglages actuels sont d'abord sauvegardés.
 
 - **Inclure mes connexions** ajoute le mot de passe OBS et les connexions Twitch et Hue : garde ce fichier pour toi.
@@ -93,7 +93,7 @@ Tu utilises le zip et `Lancer.bat` ? Tu peux passer à la version installée (Py
 d'accueil ou **⚙️ → Mise à jour du programme**, clique sur **Voir comment ça se passe**, puis **Télécharger et installer**. Tu peux aussi
 lancer l'installateur à la main : au premier démarrage, il retrouve ton ancien dossier et te demande s'il faut reprendre tes réglages.
 
-- Tout est repris : pages, boutons, code d'activation, comptes, alertes, sons, lampes. Le téléphone et OBS gardent la même adresse.
+- Tout est repris : sections, boutons, code d'activation, comptes, alertes, sons, lampes. Le téléphone et OBS gardent la même adresse.
 - **Ton ancien dossier n'est jamais effacé.** Si quelque chose se passe mal, rien n'est changé et il marche toujours.
 - Fais-le en dehors d'un live : c'est refusé pendant un live ou un enregistrement.
 - Windows peut redemander l'autorisation du **pare-feu** : coche **Réseaux privés** et accepte, sinon le téléphone ne pourra plus se connecter.
@@ -198,10 +198,10 @@ Les touches F13 à F24 n'existent pas sur ton clavier, donc elles n'entrent jama
 
 Bouton **✏️** en haut à droite → mode édition :
 - **Déplacer** : glisse un bouton ou un curseur de volume (sur téléphone : appui long, puis glisse).
-- **Modifier** : touche un bouton → nom, icône, couleur, action, double appui, page.
-- **Changer de page** : lâche le bouton sur l'onglet d'une autre page.
-- **Dupliquer** : bouton 📄 dans la fenêtre du bouton (choisis la page avant pour le copier ailleurs).
-- **Ajouter** : tuile « ＋ Ajouter » à la fin de chaque page. Un **assistant** demande d'abord ce que le bouton doit faire
+- **Modifier** : touche un bouton → nom, icône, couleur, action, double appui, section.
+- **Changer de section** : lâche le bouton sur l'onglet d'une autre section.
+- **Dupliquer** : bouton 📄 dans la fenêtre du bouton (choisis la section avant pour le copier ailleurs).
+- **Ajouter** : tuile « ＋ Ajouter » à la fin de chaque section. Un **assistant** demande d'abord ce que le bouton doit faire
   (lancer le live, changer de scène, couper le micro, jouer un son, lampes, Multistream, plusieurs actions…), propose les
   scènes et sources d'OBS à toucher, puis ouvre l'éditeur déjà rempli avec un conseil : il ne reste qu'à vérifier et
   enregistrer. « Éditeur complet » (ou la case « Je connais ») pour passer directement à l'éditeur.
@@ -213,19 +213,21 @@ Bouton **✏️** en haut à droite → mode édition :
   la même part de la ligne sur tous tes écrans.
 - **Fenêtres (ordinateur)** : en mode ✏️, chaque fenêtre a une barre : **⠿** pour la glisser dans une autre colonne,
   au-dessus ou en dessous d'une autre (lâchée sur le côté d'une colonne = nouvelle colonne), le choix de ce qu'elle
-  affiche (onglets, une page, chat Twitch / YouTube), sa hauteur, les boutons par ligne et ✕ pour la retirer.
+  affiche (onglets, une section, chat Twitch / YouTube), sa hauteur, les boutons par ligne et ✕ pour la retirer.
   Tire le **bord entre deux colonnes** pour régler leur largeur (double-clic : même largeur), et le **bas d'une fenêtre**
   pour régler sa hauteur (double-clic : hauteur automatique). Boutons et curseurs **rétrécissent tout seuls**
   pour rester tous visibles, sans barre de défilement (réglable : ⚙️ › Affichage et zoom) ; « ＋ Fenêtre » et « ＋ Colonne » pour en ajouter.
 - **Icônes** : tape un mot (micro, feu, pause, pizza, cœur…) dans la recherche au-dessus des icônes.
-- **📄 Page toute prête** (barre du mode édition, ou ⚙️ › Pages) : crée une page entière remplie avec ce qui est trouvé
+- **📄 Section toute prête** (barre du mode édition, ou ⚙️ › Sections) : crée une section entière remplie avec ce qui est trouvé
   dans OBS et tes appareils : Débutant (live, enregistrement, clip, micro, son du PC, scènes), Mes scènes, Table de
   mixage, Modération Twitch, Ambiance lumières, Soundboard, Multistream. Tout reste modifiable ensuite.
 - **Nouvelle scène dans OBS** : le programme le remarque et propose de créer son bouton (« Créer », « Plus tard » ou
   « Ne plus proposer »). Rien n'est ajouté sans ton clic.
 - **Quand un bouton échoue**, le message explique quoi faire et propose la réparation : « Modifier ce bouton »,
   « Connexion OBS », compte Twitch, lampes… selon l'erreur.
-- **Pages** : ajouter / renommer / supprimer dans ⚙️ → 🎨 Apparence.
+- **＋ Nouvelle section** : le **＋** à la fin des onglets, ou tout en bas du menu d'une fenêtre (« ＋ Nouvelle section… »). Donne-lui un nom,
+  elle s'ouvre tout de suite, prête à remplir. **↩️ Annuler** la retire et remet l'affichage d'avant.
+- **Sections** : ajouter / renommer / supprimer dans ⚙️ → 🎨 Apparence.
 
 Actions disponibles dans l'éditeur : live, enregistrement, replay, scène, couper/rétablir une source, **afficher/masquer une source**,
 raccourci clavier, lien web, **son**, **minuteur**, **plusieurs actions** (à la suite ou en même temps). **Lancer un programme** et **commande** : uniquement depuis le navigateur du PC du serveur (sécurité).
@@ -236,32 +238,32 @@ bouton à plusieurs actions ou d'un minuteur.
 
 ### 🎁 Packs prêts à l'emploi
 
-⚙️ › 🎨 Apparence › Pages de boutons › **🎁 Packs prêts à l'emploi** (ou depuis une page vide). Trois packs : **Je débute**, **Jeu** et
-**Discussion**. Chacun ajoute une page de boutons, des réactions au live et des affichages, préparés avec tes scènes et tes sources. Tu vois
+⚙️ › 🎨 Apparence › Sections de boutons › **🎁 Packs prêts à l'emploi** (ou depuis une section vide). Trois packs : **Je débute**, **Jeu** et
+**Discussion**. Chacun ajoute une section de boutons, des réactions au live et des affichages, préparés avec tes scènes et tes sources. Tu vois
 tout avant, tu décoches ce que tu ne veux pas, et rien de ce que tu as déjà n'est modifié. **↩️ Tout annuler** à la fin si ça ne te plaît pas.
 
-### 🤝 Partager une page avec un autre streameur
+### 🤝 Partager une section avec un autre streameur
 
-**📤 Envoyer.** ⚙️ › 🎨 Apparence › Pages de boutons › **📤** à côté de la page (ou ✏️ puis **🤝 Partager une page**). Tu coches les boutons à donner,
-et tu obtiens un petit fichier « .livepage » à envoyer (mail, messagerie, clé USB). Les compteurs, objectifs, roues et comptes à rebours utilisés par
-la page partent avec, remis à zéro ; les sons et les images aussi, si tu laisses la case cochée (partage seulement ce que tu as le droit de donner).
+**📤 Envoyer.** ⚙️ › 🎨 Apparence › Sections de boutons › **📤** à côté de la section (ou ✏️ puis **🤝 Partager une section**). Tu coches les boutons à donner,
+et tu obtiens un petit fichier « .livesection » à envoyer (mail, messagerie, clé USB). Les compteurs, objectifs, roues et comptes à rebours utilisés par
+la section partent avec, remis à zéro ; les sons et les images aussi, si tu laisses la case cochée (partage seulement ce que tu as le droit de donner).
 
 Ne partent **jamais** : tes programmes et commandes, tes mots de passe et codes, les adresses de ton réseau. Un lien qui contient peut-être une clé
 personnelle (adresse d'un overlay…) est décoché au départ. Les noms de tes scènes et de tes sources partent, pour que l'autre les relie aux siens.
 
-**📥 Recevoir.** Au même endroit : **📥 Importer la page d'un autre streameur**, et tu choisis le fichier.
+**📥 Recevoir.** Au même endroit : **📥 Importer la section d'un autre streameur**, et tu choisis le fichier.
 1. Tu vois ce que fait chaque bouton, et tu décoches ce que tu ne veux pas.
 2. Tu relies ses scènes, ses sources et ses lampes aux tiennes (ce qui se ressemble est déjà prérempli).
-3. La page s'ajoute à côté des tiennes, sans rien modifier d'autre. **↩️ Tout annuler** si elle ne te plaît pas.
+3. La section s'ajoute à côté des tiennes, sans rien modifier d'autre. **↩️ Tout annuler** si elle ne te plaît pas.
 
 Les boutons avec une petite clé 🔧 sont **à régler** : ils lançaient un programme, ou utilisaient quelque chose que tu n'as pas. Touche ✏️ puis le bouton.
 
-🛡️ Une page importée ne peut lancer aucun programme ni aucune commande. Les raccourcis clavier avec la touche Windows, ou qui permettraient d'écrire
-à ta place, sont refusés aussi : tu les remets toi-même si tu en as besoin. Importe quand même seulement les pages de personnes en qui tu as confiance.
+🛡️ Une section importée ne peut lancer aucun programme ni aucune commande. Les raccourcis clavier avec la touche Windows, ou qui permettraient d'écrire
+à ta place, sont refusés aussi : tu les remets toi-même si tu en as besoin. Importe quand même seulement les sections de personnes en qui tu as confiance.
 
 ### ↩️ Annuler
 
-Après une suppression ou une modification (bouton, page, réaction, message automatique, commande, compteur, objectif, roue, minuteur, fenêtre),
+Après une suppression ou une modification (bouton, section, réaction, message automatique, commande, compteur, objectif, roue, minuteur, fenêtre),
 un bouton **↩️ Annuler** s'affiche pendant 7 secondes. Il refuse si autre chose a changé entre-temps. Les fichiers (GIF, sons, polices), l'historique
 des lives et la fidélité ne sont pas concernés : là, une suppression est définitive.
 
@@ -299,7 +301,7 @@ Cette partie est encore en test : essaie-la avant ton live, surtout la sortie «
 
 Action **Jouer un son** : ajoute un fichier MP3 ou WAV (20 Mo maximum), même depuis le téléphone, et règle son volume.
 Aucun son n'est fourni : mets les tiens, que tu as le droit de passer en live. Pour avoir un bouton par son : ⚙️ → 🔴 Mon
-live → Sons (soundboard) → **Créer une page « Sons »**. Le bouton reste allumé pendant la lecture ; **Arrêter tous les sons** coupe tout. Pour écouter ou
+live → Sons (soundboard) → **Créer une section « Sons »**. Le bouton reste allumé pendant la lecture ; **Arrêter tous les sons** coupe tout. Pour écouter ou
 supprimer des sons : ⚙️ → 🔴 Mon live → Sons (soundboard).
 
 Tu viens d'une version qui avait des sons fournis ? Ceux que tes boutons et tes réactions utilisent sont gardés dans
@@ -342,9 +344,9 @@ Bouton **⚙️** (en haut à droite) → **🎨 Apparence** :
 - **Zoom** de toute la page (50 à 250 %), réglé à part pour le mode téléphone et le mode ordinateur.
   Clavier : `+` / `-`, `0` pour revenir à 100 %.
 - **Plein écran** (masque les barres du navigateur) : bouton ⛶ ou touche `F`.
-- **Colonnes et panneaux** : largeur de chaque colonne ; pour chaque panneau, le contenu (onglets, une page, chat Twitch),
+- **Colonnes et panneaux** : largeur de chaque colonne ; pour chaque panneau, le contenu (onglets, une section, chat Twitch),
   la hauteur (selon le contenu ou « remplir ») et le nombre de boutons par ligne. ↑ ↓ pour empiler, ⇐ ⇒ pour changer
-  de colonne. Modèles prêts : « Onglets + chat », « Stream / Audio + chat », « Toutes les pages + chat ».
+  de colonne. Modèles prêts : « Onglets + chat », « Stream / Audio + chat », « Toutes les sections + chat ».
 - **Apparence** (marche aussi sur téléphone) :
   - **Thèmes prêts** : Sombre, Noir total (écrans OLED), Clair, Twitch, Néon, Océan, Forêt, Braise.
   - **Couleurs** : fond, panneaux, texte, accent et couleur des boutons sans couleur (le thème devient « Perso »).
@@ -361,7 +363,7 @@ tu retrouves ta disposition. Seul le choix « Disposition » reste propre à cha
 
 ### 📱 Glisser et verrouiller (téléphone)
 
-- **Glisse à gauche ou à droite** pour changer de page.
+- **Glisse à gauche ou à droite** pour changer de section.
 - **🔓 en bas à droite** : un appui verrouille. Tu vois toujours tout, mais aucun bouton ne réagit (pratique dans la poche ou posé sur le bureau).
   Pour déverrouiller, **reste appuyé** sur 🔒. Il peut aussi se verrouiller tout seul après 1, 5 ou 15 minutes sans appui.
 - Tout se règle ou se coupe dans ⚙️ › 🎨 Apparence › **Affichage et zoom**, pour chaque appareil.
@@ -847,7 +849,7 @@ découvrir tout seul les commandes des plugins : chaque plugin est ajouté à la
 ## 🎓 Visite guidée
 
 Au premier lancement, après l'assistant de configuration, une visite guidée montre chaque partie de l'écran (boutons,
-pages, chat, voyant OBS, ✏️, 📱, plein écran) puis les menus des réglages (recherche et rubriques).
+sections, chat, voyant OBS, ✏️, 📱, plein écran) puis les menus des réglages (recherche et rubriques).
 Elle se relance depuis ⚙️ › **❓ Aide** (aussi proposée dans la fenêtre d'accueil d'un nouvel appareil).
 Flèches ← → du clavier pour avancer, Échap pour quitter.
 

@@ -1,5 +1,5 @@
 """
-Partager une page de boutons : un fichier « .livepage » (zip avec page.json, sons/ et images/) à envoyer à un autre streameur.
+Partager une section de boutons : un fichier « .livesection » (zip avec page.json, sons/ et images/) à envoyer à un autre streameur.
 
 Rien de personnel ne part : programmes, commandes et requêtes brutes sont remplacés par un bouton « à régler », les lampes, compteurs,
 roues… par des repères (« @l0 », « @c0 »), et les liens qui ressemblent à une adresse privée ne partent que si la personne les coche.
@@ -19,7 +19,7 @@ import acces
 import alertes
 import sons
 
-FORMAT, EXT = 1, ".livepage"
+FORMAT, EXT = 1, ".livesection"
 MAX_ZIP, MAX_JSON, MAX_FILES, MAX_BUTTONS = 80 * 1024 * 1024, 2 * 1024 * 1024, 80, 100
 STORES = {"counter": "c", "goal": "g", "wheel": "w", "countdown": "t"}  # éléments joints à la page : repère « @c0 »
 LISTS = {"counter": "counters", "goal": "goals", "wheel": "wheels", "countdown": "countdowns"}
@@ -334,19 +334,19 @@ def read(data):
                         if alertes.looks_like(body, n):
                             files["images"][n] = body
     except Exception as e:  # noqa: BLE001 : fichier abîmé, faux zip, JSON piégé…
-        raise ValueError("ce fichier n'est pas une page partagée, ou il est abîmé") from e
+        raise ValueError("ce fichier n'est pas une section partagée, ou il est abîmé") from e
     if page == "backup":
-        raise ValueError("c'est une sauvegarde complète, pas une page : utilise ⚙️ › Sauvegarde")
+        raise ValueError("c'est une sauvegarde complète, pas une section : utilise ⚙️ › Sauvegarde")
     if total > MAX_ZIP:
         raise ValueError("fichier trop gros (80 Mo maximum)")
     if not isinstance(page, dict) or page.get("kind") != "page" or not isinstance(page.get("buttons"), list):
-        raise ValueError("ce fichier n'est pas une page partagée, ou il est abîmé")
+        raise ValueError("ce fichier n'est pas une section partagée, ou il est abîmé")
     if not isinstance(page.get("format"), int) or page["format"] > FORMAT:
-        raise ValueError("cette page vient d'une version plus récente du programme : mets-le à jour d'abord")
+        raise ValueError("cette section vient d'une version plus récente du programme : mets-le à jour d'abord")
     btns = [b for b in page["buttons"] if isinstance(b, dict)]
     if not 1 <= len(btns) <= MAX_BUTTONS:
-        raise ValueError(f"cette page doit avoir entre 1 et {MAX_BUTTONS} boutons")
-    out = {"name": _line(page.get("name"), 30) or "Page", "author": _line(page.get("author"), 40), "note": _line(page.get("note"), 300), "buttons": btns,
+        raise ValueError(f"cette section doit avoir entre 1 et {MAX_BUTTONS} boutons")
+    out = {"name": _line(page.get("name"), 30) or "Section", "author": _line(page.get("author"), 40), "note": _line(page.get("note"), 300), "buttons": btns,
            "lamps": [{"all": bool(isinstance(x, dict) and x.get("all"))} for x in (page.get("lamps") if isinstance(page.get("lamps"), list) else [])[:50]]}
     for k in LISTS.values():
         out[k] = [x if isinstance(x, dict) else {} for x in (page.get(k) if isinstance(page.get(k), list) else [])[:20]]

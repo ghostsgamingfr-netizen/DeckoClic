@@ -200,6 +200,8 @@
   .ptabs button { border: 1px solid var(--line); background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 99px;
     font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .ptabs button:hover { color: var(--text); }
+  .ptabs .tabnew, nav .tabnew { border-style: dashed; border-color: var(--line2); color: var(--text); flex: none; }
+  nav .tabnew { min-width: 48px; }
   .ptabs button.sel { color: var(--text); background: var(--sel); border-color: var(--line2); }
   .pb { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
   .pb.chatb { padding: 0; position: relative; min-height: 250px; }
@@ -652,7 +654,7 @@
   body.editing.desk .col { position: relative; }
   .pbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; flex-wrap: wrap; flex: none;
     background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); }
-  .pbar select { font: inherit; font-size: 12px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); max-width: 190px; }
+  .pbar select { font: inherit; font-size: 12px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); max-width: 206px; }
   .pbar button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 3px 9px; cursor: pointer; font: inherit; font-size: 14px; }
   .pbar .pgrip { cursor: grab; touch-action: none; font-size: 17px; padding: 1px 8px; } .pbar .pdel { margin-left: auto; }
   body.editing.desk .panel { outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: -1px; }
@@ -773,7 +775,7 @@
     <button class="hbtn" id="editBtn" title="Modifier les boutons" aria-label="Modifier les boutons">✏️</button>
     <button class="hbtn" id="setBtn" title="Réglages : configuration et personnalisation" aria-label="Réglages">⚙️</button>
   </header>
-  <div id="editBar" class="hidden"><span>✏️ <b>Mode édition</b> : glisse un bouton pour le déplacer (appui long sur téléphone), lâche-le sur un onglet pour le changer de page, touche-le pour le modifier, ou « ＋ » pour en ajouter.<b> Largeur</b> : tire la poignée ⟷ d'un curseur ou d'un bouton (deux curseurs d'une demi-ligne = côte à côte).<span class="deskonly"> Fenêtres : ⠿ pour les déplacer (sur le côté d'une colonne = nouvelle colonne), tire le bord entre deux colonnes pour leur largeur, le bas d'une fenêtre pour sa hauteur.</span></span><button class="sb" id="editTpl">📄 Page toute prête</button><button class="sb" id="editShare">🤝 Partager une page</button><button class="sb primary" id="editDone">Terminé</button></div>
+  <div id="editBar" class="hidden"><span>✏️ <b>Mode édition</b> : glisse un bouton pour le déplacer (appui long sur téléphone), lâche-le sur un onglet pour le changer de section, touche-le pour le modifier, ou « ＋ » pour en ajouter.<b> Largeur</b> : tire la poignée ⟷ d'un curseur ou d'un bouton (deux curseurs d'une demi-ligne = côte à côte).<span class="deskonly"> Fenêtres : ⠿ pour les déplacer (sur le côté d'une colonne = nouvelle colonne), tire le bord entre deux colonnes pour leur largeur, le bas d'une fenêtre pour sa hauteur.</span></span><button class="sb" id="editTpl">📄 Section toute prête</button><button class="sb" id="editShare">🤝 Partager une section</button><button class="sb primary" id="editDone">Terminé</button></div>
   <div id="alert" class="hidden" role="alert"><span id="alertT"></span><button id="alertX">OK</button></div>
   <main id="work"></main>
   <div id="dc" class="hidden"><a id="dcGo" target="_blank" rel="noopener noreferrer" title="Besoin d'aide ? Ouvre le Discord"></a><button type="button" id="dcX" aria-label="Fermer le raccourci Assistance Discord" title="Fermer">✕</button></div>
@@ -1116,7 +1118,7 @@
         (col.panels || []).forEach((p, pi) => { c.appendChild(makePanel(p, ci, pi)); const g = editing && rowGrip(col, ci, pi, c); if (g) c.appendChild(g); });
         if (editing) {  // mode édition : ajouter une fenêtre, régler la largeur en tirant le bord
           const add = el("button", "padd", "＋ Fenêtre");
-          add.title = "Ajoute une fenêtre (page de boutons, onglets ou chat) dans cette colonne";
+          add.title = "Ajoute une fenêtre (section de boutons, onglets ou chat) dans cette colonne";
           add.onclick = () => { col.panels = col.panels || []; col.panels.push(P("page", 0)); layoutChanged(); };
           c.appendChild(add);
           if (ci < L.columns.length - 1) {
@@ -1162,9 +1164,10 @@
         if (i < n) t.dataset.tab = i;
         t.onclick = () => { phonePage = i; store.set("sd_page", i); buzz(8); render(); };
         bar.appendChild(t);
+        if (editing && i === n - 1) bar.appendChild(newTab((k) => { phonePage = k; store.set("sd_page", k); render(); }));  // juste après les sections, avant le chat
       });
       if (lockOn()) tabs.appendChild(lockButton());
-      tabs.classList.toggle("hidden", count < 2 && !lockOn());
+      tabs.classList.toggle("hidden", count < 2 && !lockOn() && !editing);
       const cur = tabs.querySelector(".sel");  // l'onglet choisi reste visible quand on glisse
       if (cur && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = cur.offsetLeft - bar.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2;
     }
@@ -1225,7 +1228,7 @@
       if (b.color) e.style.setProperty("--c", b.color);
       e.dataset.p = p; e.dataset.i = i;
       e.append(el("span", "ic", b.icon || "⬛"), NT(el("span", "lb", b.label || "")));
-      if (b.todo) { const t = el("span", "todo", "🔧"); t.title = "Bouton d'une page partagée, encore à régler"; e.appendChild(t); }
+      if (b.todo) { const t = el("span", "todo", "🔧"); t.title = "Bouton d'une section partagée, encore à régler"; e.appendChild(t); }
       e.addEventListener("click", () => { if (!editing) press(p, i, e, b); });
       grid.appendChild(grip(e));
     });
@@ -1237,8 +1240,8 @@
       enableDrag(grid, p);
     } else if (!buttons.length) {
       const v = el("div", "vide"), none = !config.pages.some((pg) => pg.buttons.length);
-      v.innerHTML = `<span class="e">👋</span><b>${none ? "Bienvenue ! Ta télécommande est vide" : "Cette page est vide"}</b><p>Ajoute un bouton pas à pas, ou remplis la page d'un coup avec un modèle. Tu pourras tout modifier ensuite.</p>
-        <button type="button" class="sb primary" data-v="add">＋ Ajouter ${none ? "ton premier" : "un"} bouton</button><button type="button" class="sb" data-v="tpl">📄 Remplir avec un modèle</button><button type="button" class="sb" data-v="imp">📥 Importer une page partagée</button>${none ? `<button type="button" class="sb" data-v="pack">🎁 Packs prêts à l'emploi</button>` : ""}`;
+      v.innerHTML = `<span class="e">👋</span><b>${none ? "Bienvenue ! Ta télécommande est vide" : "Cette section est vide"}</b><p>Ajoute un bouton pas à pas, ou remplis la section d'un coup avec un modèle. Tu pourras tout modifier ensuite.</p>
+        <button type="button" class="sb primary" data-v="add">＋ Ajouter ${none ? "ton premier" : "un"} bouton</button><button type="button" class="sb" data-v="tpl">📄 Remplir avec un modèle</button><button type="button" class="sb" data-v="imp">📥 Importer une section partagée</button>${none ? `<button type="button" class="sb" data-v="pack">🎁 Packs prêts à l'emploi</button>` : ""}`;
       v.onclick = async (e) => {
         const k = e.target.dataset?.v;
         if (!k) return;
@@ -1320,16 +1323,40 @@
     saveL(); render();
     if (!$("settings").classList.contains("hidden")) buildPanels();
   }
+  const panelOpts = (kind) => opt("tabs", "📑 Onglets (toutes les sections)", kind === "tabs") + config.pages.map((pg, i) => opt("page:" + i, "📄 " + pg.name, kind === "page:" + i)).join("")
+    + opt("chat", "💬 Chat Twitch", kind === "chat") + opt("yt", "▶ Chat YouTube", kind === "yt") + opt("tt", "🎵 Chat TikTok", kind === "tt") + "<hr>" + opt("new", "＋ Nouvelle section…");
+  // Nouvelle section sans passer par ⚙️ ; put(n) = où la montrer. « Annuler » retire la page ET remet l'affichage d'avant.
+  async function newPage(put) {
+    const name = askText("Nom de la nouvelle section :");
+    if (!name) { if (name === "") toast("Donne un nom à la section"); return; }
+    const was = JSON.stringify(L), phone = phonePage;
+    if (!await editOp({ op: "addPage", name })) return;
+    const u = undoTok;
+    undoTok = null;
+    put(config.pages.length - 1);
+    toast("Section ajoutée", true, u && (async () => {
+      if (!await undoGo(u.id)) return;
+      L = JSON.parse(was); phonePage = phone; store.set("sd_page", phone); saveL(); render();
+      if (!$("settings").classList.contains("hidden")) buildPanels();
+    }));
+  }
+  const newTab = (put) => {
+    const b = el("button", "tabnew", "＋");
+    b.type = "button"; b.title = "Nouvelle section"; b.setAttribute("aria-label", "Nouvelle section");
+    b.onclick = () => newPage(put);
+    return b;
+  };
   function panelBar(p, ci, pi) {
-    const pages = config.pages, kind = p.t === "page" ? "page:" + (p.page | 0) : p.t;
+    const kind = p.t === "page" ? "page:" + (p.page | 0) : p.t;
     const bar = el("div", "pbar");
     bar.innerHTML = `<button class="pgrip" title="Glisse pour déplacer cette fenêtre (dans une autre colonne, au-dessus, en dessous, ou sur le côté pour créer une colonne)" aria-label="Déplacer la fenêtre">⠿</button>
-      <select data-f="t" title="Ce qu'affiche la fenêtre">${opt("tabs", "📑 Onglets (toutes les pages)", kind === "tabs")}${pages.map((pg, i) => opt("page:" + i, "📄 " + pg.name, kind === "page:" + i)).join("")}${opt("chat", "💬 Chat Twitch", kind === "chat")}${opt("yt", "▶ Chat YouTube", kind === "yt")}${opt("tt", "🎵 Chat TikTok", kind === "tt")}</select>
+      <select data-f="t" title="Ce qu'affiche la fenêtre">${panelOpts(kind)}</select>
       <select data-f="h" title="Hauteur de la fenêtre">${hOpts(p, [[0, "↕ Selon le contenu"], [1, "↕ Remplir"], [2, "↕ Remplir ×2"], [3, "↕ Remplir ×3"]], "↕ Sur mesure")}</select>
       ${p.t === "chat" || p.t === "yt" || p.t === "tt" ? "" : `<select data-f="cols" title="Boutons par ligne">${opt(0, "▦ Taille auto", !(p.cols > 0))}${[2, 3, 4, 5, 6, 7, 8].map((c) => opt(c, `▦ ${c} par ligne`, p.cols === c)).join("")}</select>`}
       <button class="pdel" title="Retirer cette fenêtre" aria-label="Retirer la fenêtre">✕</button>`;
     bar.addEventListener("change", (e) => {
       const f = e.target.dataset.f, v = e.target.value;
+      if (f === "t" && v === "new") { e.target.value = kind; return newPage((n) => { p.t = "page"; p.page = n; layoutChanged(); }); }
       if (f === "t") { if (v.startsWith("page:")) { p.t = "page"; p.page = +v.slice(5); } else p.t = v; }
       else if (f === "h") setPanH(p, v);
       else if (f === "cols") p.cols = +v;
@@ -1586,7 +1613,7 @@
     }
     const n = config.pages.length;
     p.page = clamp(p.page | 0, 0, Math.max(0, n - 1));
-    if (p.t === "tabs" && n > 1) {
+    if (p.t === "tabs" && (n > 1 || editing)) {
       const tabs = el("div", "ptabs");
       config.pages.forEach((pg, i) => {
         const t = NT(el("button", i === p.page ? "sel" : "", pg.name));
@@ -1594,9 +1621,10 @@
         t.onclick = () => { p.page = i; saveL(); render(); };
         tabs.appendChild(t);
       });
+      if (editing) tabs.appendChild(newTab((k) => { p.page = k; saveL(); render(); }));
       head.appendChild(tabs);
     } else {
-      head.appendChild(el("span", "pt", config.pages[p.page]?.name || "Page"));
+      head.appendChild(el("span", "pt", config.pages[p.page]?.name || "Section"));
     }
     body.appendChild(pageGrid(p.page, p.cols | 0));
     FRO.observe(body);
@@ -2871,7 +2899,7 @@
     look: ["theme couleur fond noir clair sombre style bouton arrondi image titre icone", ["Change les couleurs, le fond et la forme des boutons.", "Pars d'un thème tout prêt, puis ajuste.", "Visible seulement par toi, pas par tes viewers."]],
     font: ["police ecriture lettre typo ttf otf font", ["Importe tes polices d'écriture.", "Elles servent partout : boutons, alertes, objectifs, chat à l'écran."]],
     disp: ["zoom taille visible defilement scroll reduire boutons grand petit plein ecran telephone ordinateur disposition glisser swipe verrou verrouiller cadenas appui accidentel options avance simple", ["Agrandis ou réduis l'affichage, passe en plein écran.", "La disposition téléphone / ordinateur se choisit pour chaque appareil."]],
-    pages: ["page onglet bouton ajouter renommer supprimer modele grille colonne pack pret debutant partager partage exporter export importer import envoyer fichier streameur ami", ["Range tes boutons sur plusieurs pages.", "« Page toute prête » en crée une déjà remplie.", "📤 partage une page avec d'autres streameurs, 📥 ajoute la leur.", "Les boutons eux-mêmes se modifient avec ✏️."]],
+    pages: ["section page onglet bouton ajouter renommer supprimer modele grille colonne pack pret debutant partager partage exporter export importer import envoyer fichier streameur ami", ["Range tes boutons sur plusieurs sections.", "« Section toute prête » en crée une déjà remplie.", "📤 partage une section avec d'autres streameurs, 📥 ajoute la leur.", "Les boutons eux-mêmes se modifient avec ✏️."]],
     cols: ["colonne panneau fenetre ordinateur disposition largeur", ["Sur ordinateur, choisis ce qui s'affiche côte à côte.", "Tu peux aussi le faire à la souris avec ✏️."]],
     conn: ["obs streamlabs adresse ip port mot de passe websocket connecter logiciel serveur", ["Relie le programme à ton logiciel de stream, même s'il est sur un autre PC.", "Le port et le mot de passe sont dans OBS : Outils › Paramètres du serveur WebSocket."]],
     tw: ["twitch compte connecter chaine moderation pseudo autoriser client id login", ["Connecte ton compte pour écrire dans le chat, modérer et changer le titre.", "« Ma chaîne » dit quelle chaîne le programme suit, même si tu regardes un autre chat.", "Ton mot de passe ne passe jamais par ici."]],
@@ -3077,21 +3105,21 @@
           <p class="hint">Clavier : <b>+</b> / <b>−</b> pour zoomer, <b>0</b> pour revenir à 100 %, <b>F</b> pour le plein écran.</p>
           <label class="chk"><input type="checkbox" id="sAdv"${store.get("sd_adv") === "1" ? " checked" : ""}> Toujours déplier « Plus d'options » dans les fenêtres de réglage</label>
           <h3>📱 Sur téléphone</h3>
-          <label class="chk"><input type="checkbox" id="sSwipe"${store.get("sd_swipe") === "0" ? "" : " checked"}> Glisser à gauche ou à droite pour changer de page</label>
+          <label class="chk"><input type="checkbox" id="sSwipe"${store.get("sd_swipe") === "0" ? "" : " checked"}> Glisser à gauche ou à droite pour changer de section</label>
           <label class="chk"><input type="checkbox" id="sLock"${lockOn() ? " checked" : ""}> Cadenas 🔓 en bas, contre les appuis accidentels</label>
           <div class="srow"><label for="sLockA">Se verrouille tout seul</label><select id="sLockA">${[[0, "Jamais"], [1, "Après 1 min sans appui"], [5, "Après 5 min sans appui"], [15, "Après 15 min sans appui"]].map(([v, t]) => opt(v, t, +(store.get("sd_lockauto") || 0) === v)).join("")}</select></div>
           <p class="hint">Verrouillé, tu vois tout mais aucun bouton ne réagit. Pour déverrouiller : reste appuyé sur 🔒. Ces réglages sont propres à cet appareil.</p>`)}
-        ${sec("pages", "📑 Pages de boutons", `
+        ${sec("pages", "📑 Sections de boutons", `
           <div id="pglist"></div>
-          <div class="pgrow"><input class="txt" id="pgNew" maxlength="30" placeholder="Nom de la nouvelle page"><button class="sb" id="pgAdd">+ Ajouter</button></div>
-          <div class="srow"><button class="sb" id="pgImp">📥 Importer la page d'un autre streameur</button></div>
-          <div class="srow"><button class="sb" id="pgPk">🎁 Packs prêts à l'emploi (pages, réactions, affichages)</button></div>
-          <div class="srow"><button class="sb" id="pgTpl">📄 Page toute prête (débutant, scènes, mixage, Twitch, lumières…)</button></div>
-          <p class="hint">📤 crée un fichier avec la page, à envoyer à qui tu veux. Tes programmes, codes et mots de passe ne partent jamais.</p>
+          <div class="pgrow"><input class="txt" id="pgNew" maxlength="30" placeholder="Nom de la nouvelle section"><button class="sb" id="pgAdd">+ Ajouter</button></div>
+          <div class="srow"><button class="sb" id="pgImp">📥 Importer la section d'un autre streameur</button></div>
+          <div class="srow"><button class="sb" id="pgPk">🎁 Packs prêts à l'emploi (sections, réactions, affichages)</button></div>
+          <div class="srow"><button class="sb" id="pgTpl">📄 Section toute prête (débutant, scènes, mixage, Twitch, lumières…)</button></div>
+          <p class="hint">📤 crée un fichier avec la section, à envoyer à qui tu veux. Tes programmes, codes et mots de passe ne partent jamais.</p>
           <p class="hint">Pour ajouter, déplacer ou modifier des boutons et des curseurs : bouton ✏️ en haut de l'écran.</p>`)}
         ${sec("cols", "🧱 Colonnes et panneaux (ordinateur)", `
           <p class="hint">Chaque colonne contient un ou plusieurs panneaux empilés (ex. Stream en haut, Audio en dessous, chat dans une 2e colonne). Les colonnes passent à la ligne si la fenêtre est trop étroite.</p>
-          <div class="srow"><span class="hint">Modèles :</span><button class="sb" data-pre="tabsChat">Onglets + chat</button><button class="sb" data-pre="stackChat">Stream / Audio + chat</button><button class="sb" data-pre="allChat">Toutes les pages + chat</button></div>
+          <div class="srow"><span class="hint">Modèles :</span><button class="sb" data-pre="tabsChat">Onglets + chat</button><button class="sb" data-pre="stackChat">Stream / Audio + chat</button><button class="sb" data-pre="allChat">Toutes les sections + chat</button></div>
           <div id="plist"></div>
           <div class="srow"><button class="sb" id="cAdd">+ Ajouter une colonne</button></div>`)}
         <p class="hint">L'affichage est enregistré automatiquement sur le PC : tu le retrouves sur tous tes appareils. Seul le choix « Disposition » reste propre à chacun.</p>
@@ -3114,7 +3142,7 @@
       </div>
 
       <div data-pane="help">
-        <p class="hint">Dans chaque section, le bouton <b>?</b> explique à quoi elle sert.</p>
+        <p class="hint">Dans chaque partie, le bouton <b>?</b> explique à quoi elle sert.</p>
         <div class="srow" style="flex-wrap:wrap;justify-content:flex-start"><button class="sb" id="sTour">🎓 Visite guidée</button><button class="sb" id="sWizard">🧭 Assistant de configuration (avec tuto OBS)</button></div>
         ${sec("diag", "🩺 Mon téléphone ne se connecte pas", `<p class="hint">Je vérifie le réseau, l'adresse du PC et le pare-feu, puis je te dis quoi faire.</p><div class="srow"><button class="sb primary" id="sDiag">Trouver pourquoi</button></div>`)}
         ${sec("bloque", "🛡️ Windows ou l'antivirus bloque", `<p class="hint">Écran bleu, fichier supprimé, téléchargement refusé : quoi faire, en images.</p><div class="srow"><a class="sb primary" href="/windows-bloque.html" target="_blank" rel="noopener" style="text-decoration:none">🖼️ Ouvrir le guide</a></div>`)}
@@ -3184,8 +3212,8 @@
     $("cAdd").onclick = () => { L.columns.push({ w: 1, panels: [P("page", 0)] }); apply(); buildPanels(); };
     const addPage = () => {
       const v = $("pgNew").value.trim();
-      if (!v) return toast("Donne un nom à la page");
-      editOp({ op: "addPage", name: v }, "Page ajoutée");
+      if (!v) return toast("Donne un nom à la section");
+      editOp({ op: "addPage", name: v }, "Section ajoutée");
       $("pgNew").value = "";
     };
     $("pgAdd").onclick = addPage;
@@ -4222,7 +4250,7 @@
       <div class="srow"><button type="button" class="sb" id="tsFire">⚡ Déclencher</button></div>
       ${fld("Écrire comme un viewer", `<input class="txt" id="tsTxt" maxlength="300" placeholder="Un message, ou une commande : !discord, !mort +1…">`)}
       <div class="srow"><select id="tsRole" aria-label="Rôle">${[["viewer", "Viewer"], ["sub", "Abonné"], ["vip", "VIP"], ["mod", "Modérateur"], ["streamer", "Toi (streameur)"]].map(([k, n]) => opt(k, n)).join("")}</select><button type="button" class="sb" id="tsSay">💬 Envoyer</button></div>
-      <p class="hint">Chaque fonction a aussi son bouton <b>🧪 Tester</b>, juste en dessous dans sa section.</p>
+      <p class="hint">Chaque fonction a aussi son bouton <b>🧪 Tester</b>, juste en dessous dans sa partie.</p>
       <div id="tsLog" style="max-height:260px;overflow:auto"></div>`;
     const save = () => {
       const n = tsOpts(), num = (e, d) => Math.max(+e.min, Math.min(+e.max, Math.round(+e.value) || d));
@@ -4813,9 +4841,9 @@
       <div class="step"><b>1. Essayer</b><p class="hint">${cn ? "Le compteur monte tout seul, puis reprend sa valeur à la fin du test. Rien ne part sur Twitch." : "Avec de faux viewers : rien ne part sur Twitch."}${tm ? ` Le minuteur saute juste avant ${d.warn ? "l'alarme" : "la fin"}.` : ""}${tm && d.scene ? " ⚠️ La scène d'OBS change vraiment à la fin." : ""}</p><div class="srow"><button type="button" class="sb" id="gzTry">🧪 Tester</button></div></div>
       <div class="step"><b>2. Montrer dans OBS</b><p class="hint">Dans le studio, choisis la place à l'écran. Si la source n'est pas encore dans OBS, touche « Ajouter dans OBS ».</p>
         <div class="srow">${ids.map((i) => `<button type="button" class="sb" data-gzo="${i}">${GM.studio.includes(i) ? "✅ Déplacer" : "🖼️ Placer"} ${name[i]}</button>`).join("")}</div></div>
-      <div class="step"><b>3. Créer ${one ? "un bouton" : "les boutons"}</b>${GZ.made ? `<p class="hint">✅ Créé${one ? "" : "s"} sur la page « ${esc(config.pages[GZ.page]?.name || "")} ».</p>` : `<p class="hint">${cn ? "La valeur s'affiche en haut à droite du bouton." : tm ? (one ? "Un appui lance le minuteur, un autre le met en pause." : "« Subathon » lance ou met en pause, « +5 min » ajoute du temps.") : wh ? "Un appui fait tourner la roue." : "« Tirage » ouvre et ferme les participations, « Gagnant » tire au sort."}</p>
+      <div class="step"><b>3. Créer ${one ? "un bouton" : "les boutons"}</b>${GZ.made ? `<p class="hint">✅ Créé${one ? "" : "s"} sur la section « ${esc(config.pages[GZ.page]?.name || "")} ».</p>` : `<p class="hint">${cn ? "La valeur s'affiche en haut à droite du bouton." : tm ? (one ? "Un appui lance le minuteur, un autre le met en pause." : "« Subathon » lance ou met en pause, « +5 min » ajoute du temps.") : wh ? "Un appui fait tourner la roue." : "« Tirage » ouvre et ferme les participations, « Gagnant » tire au sort."}</p>
         ${cn ? `<label class="chk"><input type="checkbox" data-gz="bPlus"${d.bPlus ? " checked" : ""}> ${esc(d.name)} +1</label><label class="chk"><input type="checkbox" data-gz="bMinus"${d.bMinus ? " checked" : ""}> ${esc(d.name)} −1 (en cas d'erreur)</label><label class="chk"><input type="checkbox" data-gz="bZero"${d.bZero ? " checked" : ""}> Remettre à 0 (double appui)</label>` : ""}
-        <div class="srow"><select id="gzPage" class="txt" style="flex:1;min-width:120px" aria-label="Page">${config.pages.map((p, i) => opt(i, p.name, i === GZ.page)).join("")}</select><button type="button" class="sb" id="gzBtn">＋ Créer</button></div>`}</div>`;
+        <div class="srow"><select id="gzPage" class="txt" style="flex:1;min-width:120px" aria-label="Section">${config.pages.map((p, i) => opt(i, p.name, i === GZ.page)).join("")}</select><button type="button" class="sb" id="gzBtn">＋ Créer</button></div>`}</div>`;
   }
   const TW_NEED = (ev) => !TW.logged && /^(follow|points)$/.test(ev);
   function gzRead() {
@@ -4985,7 +5013,7 @@
     box.querySelectorAll("[data-stu]").forEach((b) => b.onclick = async () => {
       const op = b.dataset.stu;
       if (op === "remove" && !confirm(`Retirer la source « Affichages (${config.obsTag}) » de toutes les scènes d'OBS ? Tes réglages sont gardés.`)) return;
-      if (op === "clean" && !confirm(`Supprimer d'OBS : ${STU.old.join(", ")} ?\n\nLeur position dans OBS sera perdue. Tu pourras les remettre depuis leur section dans ⚙️.`)) return;
+      if (op === "clean" && !confirm(`Supprimer d'OBS : ${STU.old.join(", ")} ?\n\nLeur position dans OBS sera perdue. Tu pourras les remettre depuis leur partie dans ⚙️.`)) return;
       b.disabled = true;
       await stuOp(op, op === "clean" ? { names: STU.old } : {});
       redraw();
@@ -5373,7 +5401,7 @@
     }
     const KIND = { "mes-reglages": "💾 Sauvegarde", "reglages": "🔄 Avant une mise à jour", "avant-restauration": "↩️ Avant une restauration" };
     const kind = (n) => KIND[Object.keys(KIND).find((k) => n.startsWith(k + "-"))] || n;
-    box.innerHTML = `<p class="hint">Garde une copie de tes boutons, pages, apparence et sons, pour changer de PC ou revenir en arrière.</p>
+    box.innerHTML = `<p class="hint">Garde une copie de tes boutons, sections, apparence et sons, pour changer de PC ou revenir en arrière.</p>
       <label class="chk"><input type="checkbox" id="bkSec"> Inclure mes connexions (mot de passe OBS, Twitch, lampes)</label>
       <p class="hint">Coche seulement pour toi (changement de PC) : ce fichier contiendra tes mots de passe. Sans la case, tu peux le partager, mais il montre tes boutons, y compris les programmes et commandes.</p>
       <div class="srow"><button class="sb primary" id="bkGo">💾 Sauvegarder</button><button class="sb" id="bkPick">📂 Restaurer un fichier</button><input type="file" id="bkFile" accept=".zip" hidden></div>
@@ -5389,7 +5417,7 @@
       } catch (e) { bad(e); }
     };
     const ask = (x) => {
-      msg(`<div class="det${x.programs.length ? " err" : ""}"><b>Remplacer tes réglages actuels par cette sauvegarde ?</b><br>${x.buttons} boutons sur ${x.pages.length} page${x.pages.length > 1 ? "s" : ""} (${x.pages.map(esc).join(", ")})${x.sounds ? `, ${x.sounds} son${x.sounds > 1 ? "s" : ""}` : ""}.<br>${x.connections ? "Les connexions (OBS, Twitch, lampes) sont aussi remplacées." : "Tes connexions actuelles sont gardées."}
+      msg(`<div class="det${x.programs.length ? " err" : ""}"><b>Remplacer tes réglages actuels par cette sauvegarde ?</b><br>${x.buttons} boutons sur ${x.pages.length} section${x.pages.length > 1 ? "s" : ""} (${x.pages.map(esc).join(", ")})${x.sounds ? `, ${x.sounds} son${x.sounds > 1 ? "s" : ""}` : ""}.<br>${x.connections ? "Les connexions (OBS, Twitch, lampes) sont aussi remplacées." : "Tes connexions actuelles sont gardées."}
           ${x.programs.length ? `<br><br>⚠️ Ces boutons lancent des programmes sur ton PC. Vérifie que tu les reconnais :<br>${x.programs.map((p) => "• " + esc(p)).join("<br>")}` : ""}</div>
         <div class="srow"><button class="sb primary" id="bkYes">Restaurer</button><button class="sb" id="bkNo">Annuler</button></div>
         <p class="hint">Tes réglages actuels sont sauvegardés juste avant : tu pourras revenir en arrière.</p>`);
@@ -5502,11 +5530,11 @@
       <div class="srow"><button class="sb primary" id="sndAdd">＋ Ajouter un son</button></div>
       ${SND.map((n) => `<div class="bkl"><span>${esc(n)}</span><button class="sb" data-play="${esc(n)}" title="Écouter sur cet appareil">▶</button><button class="sb danger" data-rm="${esc(n)}">Supprimer</button></div>`).join("") || `<p class="hint">Aucun son pour l'instant. N'ajoute que des sons que tu as le droit d'utiliser en live.</p>`}
       ${SND.length ? `<p class="hint">▶ joue le son sur cet appareil seulement. Crée un bouton avec ✏️ › ＋ Ajouter › « Jouer un son », ou tous d'un coup :</p>
-      <div class="srow"><button class="sb" id="sndPage">🎛️ Créer une page « Sons » avec mes sons</button></div>` : ""}`;
+      <div class="srow"><button class="sb" id="sndPage">🎛️ Créer une section « Sons » avec mes sons</button></div>` : ""}`;
     paintSoundOut();
     if ($("sndPage")) $("sndPage").onclick = async (e) => {
       e.target.disabled = true;
-      if (await editOp({ op: "soundPage" }, "Page « Sons » créée ✓")) buildPages();
+      if (await editOp({ op: "soundPage" }, "Section « Sons » créée ✓")) buildPages();
       e.target.disabled = false;
     };
     $("sndAdd").onclick = async () => { if (await pickSound()) buildSounds(false); };
@@ -6059,14 +6087,14 @@
     return [
       { t: "👋 Bienvenue !", x: "Petite visite d'une minute pour découvrir ton écran. Tu peux la relancer quand tu veux depuis ⚙️ › ❓ Aide." },
       { s: "#work .grid", t: "🎛️ Tes boutons", x: "Un appui = une action : changer de scène, lancer le live, couper le micro, jouer un son… Un bouton s'allume quand son action est en cours (scène affichée, micro coupé…)." },
-      { s: ph ? "#tabs" : "#work .ptabs", t: "📑 Les pages", x: "Range tes boutons par pages (Stream, Audio, Apps…). Touche un onglet pour changer de page." },
+      { s: ph ? "#tabs" : "#work .ptabs", t: "📑 Les sections", x: "Range tes boutons par sections (Stream, Audio, Apps…). Touche un onglet pour changer de section." },
       { s: "#work .chatp", t: "💬 Le chat", x: "Le chat de ta chaîne Twitch (et ceux de YouTube et TikTok, à part, si tu veux). Tape le nom de la chaîne en haut du chat." },
       { s: "#obsPill", t: "🎬 Le voyant OBS", x: "Vert = OBS connecté. Pendant le live, touche-le pour voir la santé du live (débit, images perdues…)." },
       { s: "#editBtn", t: "✏️ Modifier tes boutons", x: "Ajoute, déplace, modifie ou supprime tes boutons. « ＋ Ajouter » te guide pas à pas : tu choisis ce que le bouton doit faire, il se remplit tout seul." },
       { s: "#qrBtn", t: "📱 Sur ton téléphone", x: "Un QR code à scanner avec ton téléphone (même Wi-Fi que le PC) : le programme s'ouvre dessus, sans rien installer." },
       { s: "#fsBtn", t: "⛶ Plein écran", x: "Cache la barre du navigateur pour profiter de tout l'écran (touche F sur ordinateur)." },
       { s: "#setBtn", t: "⚙️ Les réglages", x: "Tout le reste est ici. Jetons un œil dedans !" },
-      { s: "#setQ", pane: "live", t: "🔎 Chercher un réglage", x: "Tape un mot (gif, micro, sub…) : la bonne section s'affiche. Dans chaque section, « ? » explique à quoi elle sert." },
+      { s: "#setQ", pane: "live", t: "🔎 Chercher un réglage", x: "Tape un mot (gif, micro, sub…) : la bonne partie s'affiche. Dans chaque partie, « ? » explique à quoi elle sert." },
       { s: '[data-sec="tt"] .fv', pane: "live", t: "⭐ Tes favoris", x: "Touche l'étoile des menus que tu utilises souvent : ils s'affichent dès l'ouverture des réglages. Un 2e clic sur une catégorie la referme et les ramène." },
       { s: '[data-mt="live"]', pane: "live", t: "🔴 Mon live", x: "Ce qui sert à chaque live : titre et jeu, réactions, sons, compteurs, chiffres de tes lives." },
       { s: '[data-sec="ev"] summary', pane: "live", t: "⚡ Réactions au live", x: "Un sub, un raid, des bits, un Super Chat ou quelqu'un qui arrive dans le chat ? Les lampes clignotent, un son part… tout seul." },
@@ -6074,7 +6102,7 @@
       { s: '[data-mt="obs"]', pane: "obs", t: "🖥️ Écran OBS", x: "Ce que voient tes viewers : alertes, objectifs, bandeau, générique…" },
       { s: '[data-sec="stu"] summary', pane: "obs", t: "🖼️ Studio", x: "Place tout sur ton écran, à la souris ou au doigt. Une seule source à ajouter dans OBS." },
       { s: '[data-mt="chat"]', pane: "chat", t: "💬 Chat", x: "La taille du chat, ta chaîne YouTube, les commandes (!discord…), les messages automatiques et la fidélité." },
-      { s: '[data-mt="look"]', pane: "look", t: "🎨 Apparence", x: "Thèmes, couleurs, polices, zoom et pages de boutons." },
+      { s: '[data-mt="look"]', pane: "look", t: "🎨 Apparence", x: "Thèmes, couleurs, polices, zoom et sections de boutons." },
       { s: '[data-mt="conf"]', pane: "conf", t: "🔌 Connexions", x: "Ce qui se connecte : ton logiciel de stream, ton compte Twitch et tes lampes. Un voyant dit si tout va bien." },
       { s: '[data-mt="sys"]', pane: "sys", t: "🛠️ Système", x: "Mises à jour, sauvegardes et code d'activation." },
       { t: "🎉 C'est parti !", x: "Tu sais tout ! Commence par ✏️ puis ＋ Ajouter pour créer ton premier bouton. Pour revoir cette visite : ⚙️ › ❓ Aide.", end: true },
@@ -6195,13 +6223,13 @@
       <p style="margin:0 0 8px">Compte une minute. Fais-le en dehors d'un live.</p>
       <div class="step"><b>1. Téléchargement</b><p class="hint">Je télécharge l'installateur${s.size ? ` (${Math.round(s.size / 1e6)} Mo)` : ""} et je vérifie qu'il est intact.</p></div>
       <div class="step"><b>2. L'installateur s'ouvre</b><p class="hint">Suis ses étapes : il ferme le programme et remplace son moteur. Si Windows affiche « Windows a protégé votre ordinateur » : clique sur « Informations complémentaires », puis « Exécuter quand même ».</p></div>
-      <div class="step"><b>3. Le programme redémarre</b><p class="hint">Tes pages, tes comptes et tes sons restent en place. Si Windows redemande l'autorisation du pare-feu : coche « Réseaux privés » et accepte.</p></div>
+      <div class="step"><b>3. Le programme redémarre</b><p class="hint">Tes sections, tes comptes et tes sons restent en place. Si Windows redemande l'autorisation du pare-feu : coche « Réseaux privés » et accepte.</p></div>
       <div id="inMsg" role="status"></div>
       <div class="edfoot"><span class="grow"></span><button type="button" class="sb" id="inNo">Plus tard</button><button type="button" class="sb primary" id="inGo">Télécharger et installer</button></div>` : `<div class="edhead"><h2>📦 Passer à la version installée</h2><button class="hbtn" id="inX" aria-label="Fermer">✕</button></div>
       <p style="margin:0 0 8px">Compte 2 minutes. Fais-le en dehors d'un live.</p>
       <div class="step"><b>1. Téléchargement</b><p class="hint">Je télécharge l'installateur${s.size ? ` (${Math.round(s.size / 1e6)} Mo)` : ""} et je vérifie qu'il est intact.</p></div>
       <div class="step"><b>2. L'installateur s'ouvre</b><p class="hint">Suis ses étapes. Si Windows affiche « Windows a protégé votre ordinateur » : clique sur « Informations complémentaires », puis « Exécuter quand même ».</p></div>
-      <div class="step"><b>3. Le programme redémarre tout seul</b><p class="hint">Il reprend tes pages, tes boutons, ton code d'activation, tes comptes, tes alertes et tes sons. Ton téléphone et OBS gardent la même adresse.</p></div>
+      <div class="step"><b>3. Le programme redémarre tout seul</b><p class="hint">Il reprend tes sections, tes boutons, ton code d'activation, tes comptes, tes alertes et tes sons. Ton téléphone et OBS gardent la même adresse.</p></div>
       <div class="step"><b>4. Le pare-feu</b><p class="hint">Windows peut redemander l'autorisation : coche « Réseaux privés » et accepte, sinon ton téléphone ne pourra plus se connecter.</p></div>
       <p class="hint">Ton dossier actuel n'est pas effacé. Si quelque chose se passe mal, il marche toujours.</p><div id="inMsg" role="status"></div>
       <div class="edfoot"><span class="grow"></span><button type="button" class="sb" id="inNo">Plus tard</button><button type="button" class="sb primary" id="inGo">Télécharger et installer</button></div>`;
@@ -6442,20 +6470,20 @@
     config.pages.forEach((pg, k) => {
       const row = el("div", "pgrow");
       const inp = el("input", "txt");
-      inp.value = pg.name; inp.maxLength = 30; inp.setAttribute("aria-label", "Nom de la page");
+      inp.value = pg.name; inp.maxLength = 30; inp.setAttribute("aria-label", "Nom de la section");
       inp.onchange = () => {
         const v = inp.value.trim();
-        if (v && v !== pg.name) editOp({ op: "renamePage", page: k, name: v }, "Page renommée"); else inp.value = pg.name;
+        if (v && v !== pg.name) editOp({ op: "renamePage", page: k, name: v }, "Section renommée"); else inp.value = pg.name;
       };
       const del = el("button", "sb", "✕");
-      del.title = "Supprimer la page"; del.disabled = config.pages.length < 2;
+      del.title = "Supprimer la section"; del.disabled = config.pages.length < 2;
       del.onclick = () => {
         const n = pg.buttons.length;
-        if (confirm(`Supprimer la page « ${pg.name} »${n ? ` et ses ${n} bouton(s)` : ""} ?\nUne copie de l'ancienne configuration est gardée dans config.sauvegarde.json.`))
-          editOp({ op: "deletePage", page: k }, "Page supprimée");
+        if (confirm(`Supprimer la section « ${pg.name} »${n ? ` et ses ${n} bouton(s)` : ""} ?\nUne copie de l'ancienne configuration est gardée dans config.sauvegarde.json.`))
+          editOp({ op: "deletePage", page: k }, "Section supprimée");
       };
       const sh = el("button", "sb", "📤");
-      sh.title = "Partager cette page"; sh.setAttribute("aria-label", "Partager cette page"); sh.disabled = !pg.buttons.length;
+      sh.title = "Partager cette section"; sh.setAttribute("aria-label", "Partager cette section"); sh.disabled = !pg.buttons.length;
       sh.onclick = () => openShare(k);
       row.append(inp, sh, del);
       list.appendChild(row);
@@ -6469,7 +6497,6 @@
     const list = $("plist");
     if (!list) return;
     if (!Array.isArray(L.columns) || !L.columns.length) L.columns = PRESETS.tabsChat();
-    const pages = config?.pages || [];
     const nC = L.columns.length;
     const done = () => { apply(); buildPanels(); };
     list.innerHTML = "";
@@ -6503,7 +6530,7 @@
             <button class="sb" data-a="right" title="Vers la colonne de droite"${ci === nC - 1 ? " disabled" : ""}>⇒</button>
             <button class="sb" data-a="del" title="Supprimer le panneau">✕</button></div>
           <div class="pl-f">
-            <select data-f="t" aria-label="Contenu">${opt("tabs", "📑 Onglets (toutes les pages)", kind === "tabs")}${pages.map((pg, i) => opt("page:" + i, "📄 " + pg.name, kind === "page:" + i)).join("")}${opt("chat", "💬 Chat Twitch", kind === "chat")}${opt("yt", "▶ Chat YouTube", kind === "yt")}${opt("tt", "🎵 Chat TikTok", kind === "tt")}</select>
+            <select data-f="t" aria-label="Contenu">${panelOpts(kind)}</select>
             <select data-f="h" aria-label="Hauteur">${hOpts(p, HEIGHTS, "Hauteur : sur mesure")}</select>
             ${p.t === "chat"
               ? `<input class="txt" data-f="ch" spellcheck="false" autocomplete="off" placeholder="chaîne (défaut : ${esc(L.channel || config?.twitch || "aucune")})" value="${esc(p.ch || "")}">`
@@ -6511,6 +6538,7 @@
           </div>`;
         row.addEventListener("change", (e) => {
           const f = e.target.dataset.f, v = e.target.value;
+          if (f === "t" && v === "new") { e.target.value = kind; return newPage((n) => { p.t = "page"; p.page = n; done(); }); }
           if (f === "t") { if (v.startsWith("page:")) { p.t = "page"; p.page = +v.slice(5); } else p.t = v; }
           else if (f === "h") setPanH(p, v);
           else if (f === "cols") p.cols = +v;
@@ -6841,7 +6869,7 @@
     ed = null;
     if (!pick) {
       box.innerHTML = `<div class="edhead"><h2>✨ Nouveau bouton</h2><button class="hbtn" id="wzX" aria-label="Fermer">✕</button></div>
-        <p class="hint" style="margin:0">Que doit faire ce bouton ? Choisis, je pré-remplis tout : il ne restera qu'à vérifier. Ou <a href="#" id="wzTpl">crée une page entière toute prête</a>.</p>
+        <p class="hint" style="margin:0">Que doit faire ce bouton ? Choisis, je pré-remplis tout : il ne restera qu'à vérifier. Ou <a href="#" id="wzTpl">crée une section entière toute prête</a>.</p>
         ${WZ().map(([g, items]) => `<div class="wzh">${esc(g)}</div><div class="wzg">${items.map(([k, e, t, s]) => `<button type="button" class="wzc" data-wz="${k}"><span class="e">${e}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`).join("")}</div>`).join("")}
         <label class="chk" style="margin-top:16px"><input type="checkbox" id="wzOff"> Je connais : ouvrir directement l'éditeur complet la prochaine fois</label>
         <div class="edfoot"><button class="sb" id="wzFull">Éditeur complet</button><span class="grow"></span><button class="sb" id="wzCancel">Annuler</button></div>`;
@@ -7033,10 +7061,10 @@
     try { await refreshEditInfo(); } catch (e) { return toast(e.message); }
     ed = null; WZS = { p: 0, tpl: true };
     const box = $("editor").firstElementChild, list = templates();
-    box.innerHTML = `<div class="edhead"><h2>📄 Page toute prête</h2><button class="hbtn" id="wzX" aria-label="Fermer">✕</button></div>
-      <p class="hint" style="margin:0">${fill ? `Choisis un modèle : je remplis « ${esc(config.pages[p].name)} »` : "Choisis un modèle : je crée une nouvelle page remplie"} avec ce que je trouve dans ton OBS, tes lampes… Tu pourras tout modifier ensuite avec ✏️.</p>
-      <button type="button" class="wzc" id="tplPk" style="width:100%;margin-top:12px"><span class="e">🎁</span><span><b>Packs prêts à l'emploi</b><small>Pages, réactions et affichages d'un seul coup : je débute, jeu, discussion.</small></span></button>
-      <button type="button" class="wzc" id="tplImp" style="width:100%;margin-top:8px"><span class="e">📥</span><span><b>Page d'un autre streameur</b><small>Importe le fichier qu'on t'a envoyé : tu vois tout avant de l'ajouter.</small></span></button>
+    box.innerHTML = `<div class="edhead"><h2>📄 Section toute prête</h2><button class="hbtn" id="wzX" aria-label="Fermer">✕</button></div>
+      <p class="hint" style="margin:0">${fill ? `Choisis un modèle : je remplis « ${esc(config.pages[p].name)} »` : "Choisis un modèle : je crée une nouvelle section remplie"} avec ce que je trouve dans ton OBS, tes lampes… Tu pourras tout modifier ensuite avec ✏️.</p>
+      <button type="button" class="wzc" id="tplPk" style="width:100%;margin-top:12px"><span class="e">🎁</span><span><b>Packs prêts à l'emploi</b><small>Sections, réactions et affichages d'un seul coup : je débute, jeu, discussion.</small></span></button>
+      <button type="button" class="wzc" id="tplImp" style="width:100%;margin-top:8px"><span class="e">📥</span><span><b>Section d'un autre streameur</b><small>Importe le fichier qu'on t'a envoyé : tu vois tout avant de l'ajouter.</small></span></button>
       <div class="wzg" style="grid-template-columns:1fr;margin-top:12px">${list.map((t, n) => `<button type="button" class="wzc" data-tpl="${n}"${t.need ? " disabled" : ""}><span class="e">${t.e}</span><span><b>${esc(t.t)}${t.need ? "" : ` · ${t.buttons.length + (t.op ? 1 : 0)} boutons`}</b><small>${esc(t.need ? "⚠️ " + t.need : t.s)}</small>
         ${t.need ? "" : `<span class="tplprev">${t.buttons.slice(0, 8).map((b) => `<span>${esc((b.icon ? b.icon + " " : "") + b.label)}</span>`).join("")}${t.buttons.length > 8 ? `<span>+${t.buttons.length - 8}</span>` : ""}</span>`}</span></button>`).join("")}</div>
       <div class="edfoot"><span class="grow"></span><button class="sb" id="wzCancel">Fermer</button></div>`;
@@ -7046,14 +7074,14 @@
     box.querySelectorAll("[data-tpl]").forEach((b) => b.onclick = async () => {
       const t = list[+b.dataset.tpl], name = pageName(t.name), here = fill && !t.op;
       b.disabled = true;
-      const ok = await editOp(t.op ? { op: t.op } : { op: "addMany", ...(here ? { page: p } : { newPage: name }), buttons: t.buttons }, here ? "Page remplie ✓" : `Page « ${t.op ? t.name : name} » créée ✓`);
+      const ok = await editOp(t.op ? { op: t.op } : { op: "addMany", ...(here ? { page: p } : { newPage: name }), buttons: t.buttons }, here ? "Section remplie ✓" : `Section « ${t.op ? t.name : name} » créée ✓`);
       if (!ok) { b.disabled = false; return; }
       closeEditor();
       showPage(here ? p : config.pages.length - 1);
     });
   }
 
-  // ---- Partager une page, importer celle d'un autre streameur (partage.py, /api/page/…) ----
+  // ---- Partager une section, importer celle d'un autre streameur (partage.py, /api/page/…) ----
   const SH_WAS = { launch: "🚀 Lancer un programme", cmd: "💻 Commande", obs: "⚙️ Requête technique", streamlabs: "⚙️ Requête technique", hotkey: "⌨️ Raccourci clavier", url: "🌐 Ouvrir un lien", hue: "💡 Lampe", sound: "🎵 Jouer un son", later: "⏲️ Minuteur",
     counter: "🔢 Compteur", goal: "🎯 Objectif", wheel: "🎡 Roue", countdown: "⏳ Compte à rebours", stream: "🎬 Action de stream", twitch: "💜 Action Twitch", multi: "🧩 Plusieurs actions" };
   const shWas = (w) => SH_WAS[w] || "⚙️ Action";
@@ -7095,9 +7123,9 @@
   function openSharing() {
     const full = config.pages.map((pg, k) => [pg, k]).filter(([pg]) => pg.buttons.length);
     closeSettings();
-    const box = shShow(shHead("🤝 Partager une page") + `<p class="hint" style="margin:0">Échange tes pages de boutons avec d'autres streameurs, avec un simple fichier.</p>
-      <h3>📤 Envoyer une de tes pages</h3><div class="wzg" style="grid-template-columns:1fr">${full.map(([pg, k]) => `<button type="button" class="wzc" data-pg="${k}"><span class="e">📑</span><span><b translate="no">${esc(pg.name)}</b><small>${pg.buttons.length} bouton${pg.buttons.length > 1 ? "s" : ""}</small></span></button>`).join("") || `<p class="hint">Tes pages sont vides : ajoute d'abord des boutons.</p>`}</div>
-      <h3>📥 Recevoir</h3><button type="button" class="wzc" id="shIn" style="width:100%"><span class="e">📥</span><span><b>Page d'un autre streameur</b><small>Importe le fichier qu'on t'a envoyé : tu vois tout avant de l'ajouter.</small></span></button>
+    const box = shShow(shHead("🤝 Partager une section") + `<p class="hint" style="margin:0">Échange tes sections de boutons avec d'autres streameurs, avec un simple fichier.</p>
+      <h3>📤 Envoyer une de tes sections</h3><div class="wzg" style="grid-template-columns:1fr">${full.map(([pg, k]) => `<button type="button" class="wzc" data-pg="${k}"><span class="e">📑</span><span><b translate="no">${esc(pg.name)}</b><small>${pg.buttons.length} bouton${pg.buttons.length > 1 ? "s" : ""}</small></span></button>`).join("") || `<p class="hint">Tes sections sont vides : ajoute d'abord des boutons.</p>`}</div>
+      <h3>📥 Recevoir</h3><button type="button" class="wzc" id="shIn" style="width:100%"><span class="e">📥</span><span><b>Section d'un autre streameur</b><small>Importe le fichier qu'on t'a envoyé : tu vois tout avant de l'ajouter.</small></span></button>
       <div class="edfoot"><span class="grow"></span><button class="sb" id="wzCancel">Fermer</button></div>`);
     box.querySelectorAll("[data-pg]").forEach((b) => b.onclick = () => openShare(+b.dataset.pg));
     $("shIn").onclick = openImport;
@@ -7112,9 +7140,9 @@
       ${L.rows.map((r, n) => shRow(r, n, [...new Set([...r.lost.map(note), ...r.hand.map((h) => `<span>⌨️ Par sécurité, l'autre devra remettre ce raccourci lui-même :</span> <i translate="no">${esc(h)}</i>`)])], shRef(r))
         + r.links.filter((l) => l.own).map((l) => `<label class="chk shk"><input type="checkbox" data-lk="${esc(l.url)}"><span>Donner ce lien ? Il contient peut-être une clé personnelle. Sinon, le bouton partira sans lui.</span></label>`).join("")).join("")}
       ${L.rows.length > 3 ? shAll : ""}
-      ${fld("Nom de la page", `<input class="txt" id="shN" maxlength="30" value="${esc(L.name)}">`)}
+      ${fld("Nom de la section", `<input class="txt" id="shN" maxlength="30" value="${esc(L.name)}">`)}
       <div id="shFb"><label class="chk"><input type="checkbox" id="shF" checked><span>Joindre les sons et les images <small id="shS"></small></span></label><p class="hint">Partage seulement ce que tu as le droit de donner (pas de musique ni d'extrait protégé).</p></div>
-      ${more("share", "ton pseudo, un mot pour les autres", fld("Ton pseudo (facultatif)", `<input class="txt" id="shA" maxlength="40">`) + fld("Un mot pour les autres (facultatif)", `<textarea class="txt" id="shT" maxlength="300" rows="3" placeholder="Ex. : ma page pour les soirées jeux entre amis"></textarea>`))}
+      ${more("share", "ton pseudo, un mot pour les autres", fld("Ton pseudo (facultatif)", `<input class="txt" id="shA" maxlength="40">`) + fld("Un mot pour les autres (facultatif)", `<textarea class="txt" id="shT" maxlength="300" rows="3" placeholder="Ex. : ma section pour les soirées jeux entre amis"></textarea>`))}
       <p class="hint" id="shJ"></p>
       <div class="edfoot"><button class="sb" id="wzCancel">Annuler</button><span class="grow"></span><button class="sb primary" id="shGo">📤 Créer le fichier</button></div>`);
     const on = shTicks(box, L.rows.length, (sel) => {
@@ -7131,7 +7159,7 @@
         const links = [...new Set(sel.flatMap((n) => L.rows[n].links).filter((l) => !l.own || [...box.querySelectorAll("[data-lk]:checked")].some((c) => c.dataset.lk === l.url)).map((l) => l.url))];
         const r = await fetch("/api/page/make", { method: "POST", headers: { "X-Token": token }, body: JSON.stringify({ page: p, mark: L.mark, buttons: sel, links, files: $("shF").checked, name, author: $("shA").value, note: $("shT").value }) });
         if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "PC injoignable");
-        shDone(await r.blob(), [name.replace(/[\\/:*?"<>|\x00-\x1f]/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "") || "page", "livepage"].join("."), sel.length);
+        shDone(await r.blob(), [name.replace(/[\\/:*?"<>|\x00-\x1f]/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "") || "section", "livesection"].join("."), sel.length);
       } catch (e) { $("shGo").disabled = false; toast(e.message[0].toUpperCase() + e.message.slice(1)); }
     };
   }
@@ -7139,7 +7167,7 @@
     const url = URL.createObjectURL(blob), save = () => { const a = el("a"); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove(); };
     shShow(shHead("🎉 Ton fichier est prêt") + `<div class="cdc"><b translate="no">${esc(file)}</b><p class="hint">${n} bouton${n > 1 ? "s" : ""} · ${fileSize(blob.size)}</p><button class="sb" id="shRe">⬇️ Télécharger à nouveau</button></div>
       <p class="hint">Il est dans tes téléchargements. Envoie-le à qui tu veux : Discord, mail, clé USB…</p>
-      <p class="hint">La personne l'ajoute avec <b>⚙️ › Apparence › Pages de boutons › 📥 Importer la page d'un autre streameur</b>. Elle verra chaque bouton avant d'accepter, et reliera tes scènes aux siennes.</p>
+      <p class="hint">La personne l'ajoute avec <b>⚙️ › Apparence › Sections de boutons › 📥 Importer la section d'un autre streameur</b>. Elle verra chaque bouton avant d'accepter, et reliera tes scènes aux siennes.</p>
       <div class="edfoot"><span class="grow"></span><button class="sb primary" id="wzCancel">Terminer</button></div>`);
     $("shRe").onclick = save; save();
   }
@@ -7152,9 +7180,9 @@
   }
   function openImport() {
     closeSettings();
-    const box = shShow(shHead("📥 Importer une page") + `<p class="hint" style="margin:0">Choisis le fichier « .livepage » que l'autre streameur t'a envoyé.</p>
+    const box = shShow(shHead("📥 Importer une section") + `<p class="hint" style="margin:0">Choisis le fichier « .livesection » que l'autre streameur t'a envoyé.</p>
       <div class="shd" id="shD"><button class="sb primary" id="shPick">📂 Choisir le fichier</button><p class="hint deskonly">ou dépose-le ici</p></div>
-      <p class="hint">🛡️ Rien n'est ajouté avant ton accord : tu verras ce que fait chaque bouton. Une page importée ne peut lancer aucun programme, et tes pages actuelles ne changent pas.</p>
+      <p class="hint">🛡️ Rien n'est ajouté avant ton accord : tu verras ce que fait chaque bouton. Une section importée ne peut lancer aucun programme, et tes sections actuelles ne changent pas.</p>
       <div class="edfoot"><span class="grow"></span><button class="sb" id="wzCancel">Annuler</button></div>`);
     const read = async (f) => {
       if (!f) return;
@@ -7172,11 +7200,11 @@
   function shPickRows(H, keep) {
     const ref = Object.fromEntries(H.items.map((x) => [x.ref, x.name])), item = Object.fromEntries(H.items.map((x) => [x.ref, x]));
     const note = (x) => { const t = x.was === "hotkey" ? "<span>⌨️ Raccourci pas importé, par sécurité. Remets-le toi-même si tu en as besoin :</span>" : x.was === "url" ? "<span>🌐 Lien pas importé :</span>" : x.was === "sound" ? "<span>🎵 Son absent du fichier :</span>" : ""; return t && x.hint ? `${t} <i translate="no">${esc(x.hint)}</i>` : `<span>${shWas(x.was)}</span> <span>: à régler chez toi.</span>`; };
-    const box = shShow(shHead("📥 Importer une page") + `<p class="hint" style="margin:0 0 4px">${H.author ? `<span>Page partagée par</span> <b translate="no">${esc(H.author)}</b>. ` : ""}<span>Vérifie ce que fait chaque bouton, et décoche ce que tu ne veux pas.</span></p>
+    const box = shShow(shHead("📥 Importer une section") + `<p class="hint" style="margin:0 0 4px">${H.author ? `<span>Section partagée par</span> <b translate="no">${esc(H.author)}</b>. ` : ""}<span>Vérifie ce que fait chaque bouton, et décoche ce que tu ne veux pas.</span></p>
       ${H.note ? `<p class="hint" translate="no">💬 « ${esc(H.note)} »</p>` : ""}
       ${H.rows.map((r, n) => shRow(r, n, [...new Set(r.lost.map(note))], ref, true)).join("")}
       ${H.rows.length > 3 ? shAll : ""}<div id="shJ"></div>
-      ${fld("Nom de la nouvelle page", `<input class="txt" id="shN" maxlength="30" value="${esc(keep?.name ?? pageName(H.name))}">`)}
+      ${fld("Nom de la nouvelle section", `<input class="txt" id="shN" maxlength="30" value="${esc(keep?.name ?? pageName(H.name))}">`)}
       <div class="edfoot"><button class="sb" id="wzCancel">Annuler</button><span class="grow"></span><button class="sb primary" id="shGo"></button></div>`);
     if (keep) box.querySelectorAll("[data-sh]").forEach((c) => c.checked = keep.sel.includes(+c.dataset.sh));
     let need = [];
@@ -7186,9 +7214,9 @@
       rows.forEach((r) => [...Object.entries(r.names), ["lamp", r.lamps]].forEach(([k, l]) => l.forEach((v) => { const key = k + "\n" + v; m.set(key, [...(m.get(key) || []), r.b.label || r.b.icon || "—"]); })));
       need = [...m].map(([key, use]) => { const [kind, v] = key.split("\n"); return { kind, v, use: [...new Set(use)] }; }).sort((a, b) => Object.keys(SH_KIND).indexOf(a.kind) - Object.keys(SH_KIND).indexOf(b.kind));
       const files = [...new Set(rows.flatMap(shFiles))].filter((x) => H.sizes[x]);
-      $("shJ").innerHTML = join.length || files.length ? `<div class="cdc"><b>Ajoutés avec la page</b><ul class="shl">${join.map((x) => `<li><span>${KIND[x.kind]}</span> <i translate="no">« ${esc(x.name)} »</i>${x.here ? " <span>: tu l'as déjà, il sera utilisé</span>" : ""}${x.cmd ? ` <span>· commande du chat</span> <i translate="no">!${esc(x.cmd)}</i>` : ""}${
+      $("shJ").innerHTML = join.length || files.length ? `<div class="cdc"><b>Ajoutés avec la section</b><ul class="shl">${join.map((x) => `<li><span>${KIND[x.kind]}</span> <i translate="no">« ${esc(x.name)} »</i>${x.here ? " <span>: tu l'as déjà, il sera utilisé</span>" : ""}${x.cmd ? ` <span>· commande du chat</span> <i translate="no">!${esc(x.cmd)}</i>` : ""}${
           x.says.map((s) => `<br><span>💬 Écrit dans le chat :</span> <i translate="no">${esc(s)}</i>`).join("")}${x.acts.length ? `<ul class="shl">${x.acts.map((a) => shLine(a, ref)).join("")}</ul>` : ""}</li>`).join("")}${files.length ? `<li><span>🎵 Sons et images</span> <i translate="no">${esc(files.map((x) => x.split("/")[1]).join(", "))}</i> · ${fileSize(files.reduce((s, x) => s + H.sizes[x], 0))}</li>` : ""}</ul></div>` : "";
-      $("shGo").disabled = !sel.length; $("shGo").textContent = LG.t(need.length ? "Suivant" : "✅ Ajouter la page");
+      $("shGo").disabled = !sel.length; $("shGo").textContent = LG.t(need.length ? "Suivant" : "✅ Ajouter la section");
     });
     $("shGo").onclick = () => { const k = { sel: on(), name: $("shN").value.trim() || H.name }; if (!need.length) return shInstall(H, k, {}); $("shGo").disabled = true; H.wait.then(() => { if ($("shGo")) shMap(H, k, need); }); };
   }
@@ -7206,7 +7234,7 @@
         const opts = lamp ? opt("", "Plus tard", !guess) + lamps.map((l) => opt(l.id, l.name, l.id === guess)).join("") : opt("", `Garder « ${x.v} » (plus tard)`, !guess) + have[x.kind].map((v) => opt(v, v, v === guess)).join("");
         return `<label class="shm"><span><span>${SH_KIND[x.kind]}</span> ${lamp ? +x.v.slice(2) + 1 : `<i translate="no">« ${esc(x.v)} »</i>`}<small translate="no">${esc(x.use.slice(0, 4).join(", ") + (x.use.length > 4 ? "…" : ""))}</small></span><span class="fld"><select data-map="${n}">${opts}</select></span></label>`;
       }).join("")}
-      <div class="edfoot"><button class="sb" id="shBack">← Retour</button><span class="grow"></span><button class="sb primary" id="shGo">✅ Ajouter la page</button></div>`);
+      <div class="edfoot"><button class="sb" id="shBack">← Retour</button><span class="grow"></span><button class="sb primary" id="shGo">✅ Ajouter la section</button></div>`);
     const maps = () => { const m = {}; box.querySelectorAll("[data-map]").forEach((s) => { const x = need[+s.dataset.map]; if (s.value) (m[x.kind] = m[x.kind] || {})[x.v] = s.value; }); return m; };
     $("shBack").onclick = () => shPickRows(H, k);
     $("shGo").onclick = () => shInstall(H, k, maps());
@@ -7219,7 +7247,7 @@
     config = r.config; editInfo = { ...editInfo, ...r.edit };
     const p = config.pages.length - 1, d = r.done, btn = (i) => config.pages[p].buttons[i];
     showPage(p); refreshEditInfo().catch(() => {});
-    const box = shShow(shHead("🎉 La page est ajoutée !") + `<p class="hint">✅ <b translate="no">${esc(d.name)}</b> : ${k.sel.length} bouton${k.sel.length > 1 ? "s" : ""}. Tout se modifie comme d'habitude avec ✏️.</p>
+    const box = shShow(shHead("🎉 La section est ajoutée !") + `<p class="hint">✅ <b translate="no">${esc(d.name)}</b> : ${k.sel.length} bouton${k.sel.length > 1 ? "s" : ""}. Tout se modifie comme d'habitude avec ✏️.</p>
       ${d.notes.map((n) => `<p class="hint">⚠️ ${esc(n)}</p>`).join("")}
       ${d.todo.length ? `<div class="cdc"><b>🔧 À régler</b><p class="hint">Ces boutons portent une petite clé 🔧 tant que tu n'as pas choisi ce qu'ils font chez toi.</p>${d.todo.map((i) => `<div class="cdl" style="align-items:center"><span translate="no">${esc((btn(i).icon || "") + " " + (btn(i).label || "—"))}</span><button class="sb" data-fx="${i}">✏️ Régler</button></div>`).join("")}</div>` : ""}
       <div class="edfoot"><button class="sb" id="shUndo">↩️ Tout annuler</button><span class="grow"></span><button class="sb primary" id="wzCancel">Terminer</button></div>`);
@@ -7237,7 +7265,7 @@
     const snd = (n) => (editInfo.sounds || []).find((f) => f.replace(/\.\w+$/, "") === n) || "";
     const react = (event, e, t, chat, fx, text, s, x = {}) => ({ e, t, s: `Dans le chat : « ${chat} », et une alerte à l'écran.`, ev: event,
       add: { events: [{ event, label: t.slice(0, 40), min: 1, chat, action: { ...ALERT_DEF, fx, text, sound: snd(s) }, ...x }] } });
-    const page = (e, name, buttons) => ({ e, t: `Page « ${name} »`, page: name, buttons, need: buttons.length ? "" : "rien à mettre dedans", add: {} });
+    const page = (e, name, buttons) => ({ e, t: `Section « ${name} »`, page: name, buttons, need: buttons.length ? "" : "rien à mettre dedans", add: {} });
     const over = (id, e, t, s) => ({ e, t, s, over: id, add: { studio: [{ id, ...STU_DEF[id] }] } });
     const goal = (kind, title, target) => ({ e: "🎯", t: `Objectif « ${title} »`, s: `Une barre à l'écran, jusqu'à ${target}.`, goal: kind,
       add: { goals: [{ title, kind, target, count: 0, color: "#9146ff", style: "barre" }], studio: [{ id: "goal:@g0", ...STU_DEF.goal }] } });
@@ -7276,7 +7304,7 @@
     const home = () => {
       box.innerHTML = head("🎁 Packs prêts à l'emploi") + `<p class="hint" style="margin:0">Tu verras tout avant d'installer, et tu pourras décocher ce que tu ne veux pas. Rien de ce que tu as déjà n'est modifié.</p>
         <div class="wzg" style="grid-template-columns:1fr;margin-top:12px">${list.map((k, n) => `<button type="button" class="wzc" data-pk="${n}"><span class="e">${k.e}</span><span><b>${esc(k.t)}</b><small>${esc(k.s)}</small></span></button>`).join("")}</div>
-        <div class="edfoot"><button class="sb" id="pkTpl">📄 Une seule page</button><span class="grow"></span><button class="sb" id="wzCancel">Fermer</button></div>`;
+        <div class="edfoot"><button class="sb" id="pkTpl">📄 Une seule section</button><span class="grow"></span><button class="sb" id="wzCancel">Fermer</button></div>`;
       $("wzX").onclick = $("wzCancel").onclick = closeEditor; $("pkTpl").onclick = () => openTemplates();
       box.querySelectorAll("[data-pk]").forEach((b) => b.onclick = () => detail(list[+b.dataset.pk]));
       box.scrollTop = 0;
@@ -7683,7 +7711,7 @@
     let acts = actOptions(av, false);
     if (a.type === "todo") acts = opt("todo", "🔧 À régler : choisis une action", true) + acts;
     if (ed.orig.type === "advanced") acts = opt("advanced", `Action actuelle conservée (${ed.orig.kind}, voir config.json)`, av === "advanced") + acts;
-    const extra = isSl ? "" : multi ? stepsHtml(a) : a.type === "todo" ? `<p class="hint">Ce bouton vient d'une page partagée. Choisis ce qu'il doit faire chez toi.</p><p class="hint"><span>Avant, il faisait :</span> <b>${shWas(a.was)}</b>${a.hint ? ` <span translate="no">« ${esc(a.hint)} »</span>` : ""}</p>` : actFields(a);
+    const extra = isSl ? "" : multi ? stepsHtml(a) : a.type === "todo" ? `<p class="hint">Ce bouton vient d'une section partagée. Choisis ce qu'il doit faire chez toi.</p><p class="hint"><span>Avant, il faisait :</span> <b>${shWas(a.was)}</b>${a.hint ? ` <span translate="no">« ${esc(a.hint)} »</span>` : ""}</p>` : actFields(a);
     const needNames = d.kind === "slider" || /^stream:(scene|.*mute)$/.test(av) || multi;
     const detHint = needNames && det.error ? `<p class="hint">⚠️ ${esc(det.error)} : tape les noms à la main.</p>` : "";
     const st = autoState(d);
@@ -7726,13 +7754,13 @@
       ${isHue ? fld("Lampe ou pièce", hueSelect("hue", d.hue || "", true)) + `<p class="hint">Le curseur règle la luminosité. Pour la couleur, touche la petite roue colorée à côté : elle ouvre un cercle chromatique (lampes couleur).</p>` + hueHint() : isSl
         ? fld("Source audio (nom dans OBS)", `<input data-k="source" list="dlAudio" value="${esc(d.source || "")}" placeholder="ex. Mic/Aux">`) + detHint
         : fld("Action", `<select id="edAct">${acts}</select>`) + extra + detHint}
-      ${more("bt", isSl ? "largeur, page" : "double appui, allumage, largeur, page", `${isSl ? "" : `<label class="chk"><input type="checkbox" id="edConf"${d.confirm ? " checked" : ""}> Demander un double appui (sécurité)</label>` +
+      ${more("bt", isSl ? "largeur, section" : "double appui, allumage, largeur, section", `${isSl ? "" : `<label class="chk"><input type="checkbox" id="edConf"${d.confirm ? " checked" : ""}> Demander un double appui (sécurité)</label>` +
           fld("S'allume quand…", `<select id="edState">${opt("auto", st ? "Automatique (" + stText(st) + ")" : "Automatique (rien pour cette action)", d.stateMode === "auto")}${opt("none", "Jamais", d.stateMode === "none")}${opt("pick", "Au choix…", d.stateMode === "pick")}</select>` + (d.stateMode === "pick" ? stPick(d) : "")) +
           (st.startsWith("all:") && d.stateMode === "auto" ? `<p class="hint">Allumé si tout est en cours, <b style="color:#ff9f1c">orange</b> si une partie seulement, éteint sinon.</p>` : multi && st && d.stateMode === "none" && i != null ? `<p class="hint">💡 Ce bouton peut s'allumer tout seul : choisis « Automatique ».</p>` : "")}
       ${fld("Largeur sur la grille", `<select data-k="w">${widthOpts(d.w, isSl)}</select><div id="edWHint"></div>`)}
-      ${fld(i == null ? "Ajouter à la page" : "Page", `<select id="edPage">${config.pages.map((pg, k) => opt(k, pg.name, k === d.page)).join("")}</select>`)}`,
+      ${fld(i == null ? "Ajouter à la section" : "Section", `<select id="edPage">${config.pages.map((pg, k) => opt(k, pg.name, k === d.page)).join("")}</select>`)}`,
         d.confirm || d.w != null && String(d.w) !== (isSl ? "0" : "1") || !isSl && (d.stateMode === "pick" || d.stateMode === "none" && !!st))}
-      <div class="edfoot">${i == null ? "" : `<button class="sb danger" id="edDel">Supprimer</button><button class="sb" id="edDup" title="Copie le bouton enregistré sur la page choisie ci-dessus">📄 Dupliquer</button>`}${isSl ? "" : `<button class="sb" id="edTry" title="Lance l'action tout de suite, sans enregistrer">▶ Essayer</button>`}<span class="grow"></span><button class="sb" id="edCancel">Annuler</button><button class="sb primary" id="edSave">Enregistrer</button></div>`;
+      <div class="edfoot">${i == null ? "" : `<button class="sb danger" id="edDel">Supprimer</button><button class="sb" id="edDup" title="Copie le bouton enregistré sur la section choisie ci-dessus">📄 Dupliquer</button>`}${isSl ? "" : `<button class="sb" id="edTry" title="Lance l'action tout de suite, sans enregistrer">▶ Essayer</button>`}<span class="grow"></span><button class="sb" id="edCancel">Annuler</button><button class="sb primary" id="edSave">Enregistrer</button></div>`;
 
     box.querySelectorAll("[data-k]").forEach((inp) => inp.addEventListener("input", () => {
       const k = inp.dataset.k;
