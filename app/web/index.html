@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Télécommande de live">
+<meta name="apple-mobile-web-app-title" content="DeckoClic">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Télécommande de live</title>
+<title>DeckoClic</title>
 <script src="/langue.js"></script>
 <style>
   :root {
@@ -852,7 +852,7 @@
 <div id="lamp" class="hidden"><div class="edbox infobox" role="dialog" aria-label="Couleur de la lampe">
   <div class="edhead"><h2 id="lampT">🎨 Lampe</h2><button class="hbtn" id="lampX" aria-label="Fermer">✕</button></div><div id="lampB"></div></div></div>
 <div id="hello" class="hidden"><div class="edbox infobox" role="dialog" aria-label="Version et nouveautés">
-  <div class="edhead"><h2 id="helloT">Télécommande de live</h2><button class="hbtn" id="helloX" aria-label="Fermer">✕</button></div>
+  <div class="edhead"><h2 id="helloT">DeckoClic</h2><button class="hbtn" id="helloX" aria-label="Fermer">✕</button></div>
   <div id="helloB"></div>
   <div class="edfoot"><label class="chk"><input type="checkbox" id="helloOff"> Ne plus afficher avant la prochaine version</label><span class="grow"></span><button class="sb primary" id="helloOk">C'est parti !</button></div>
 </div></div>
@@ -876,7 +876,7 @@
   <details class="sec" id="lockMaj"><summary><span class="nm">🔄 Mise à jour du programme</span></summary><div class="in"><div id="lockMajBox"></div></div></details>
 </div></div>
 <div id="login" class="hidden">
-  <h2>🎛️ Télécommande de live</h2>
+  <h2>🎛️ DeckoClic</h2>
   <p>Entre le code d'accès affiché dans la console du PC (ou scanne le QR code).</p>
   <input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="code">
   <button id="go">Connexion</button>
@@ -6749,7 +6749,7 @@
       if (localStorage.getItem("sd_hello_off") === config.version && !config.update?.version) return;
     }
     store.set("sd_hello_seen", config.version);
-    $("helloT").textContent = `🎛️ Télécommande de live${config.number ? " V" + config.number : ""}`;
+    $("helloT").textContent = `🎛️ DeckoClic${config.number ? " V" + config.number : ""}`;
     $("helloOff").checked = localStorage.getItem("sd_hello_off") === config.version;
     const u = config.update || {};
     $("helloB").innerHTML = (store.get("sd_tour") ? "" : `<div class="wzguide">🎓 Nouveau ici ? <a href="#" id="helloTour">Fais la visite guidée</a> : une minute pour découvrir chaque menu.</div>`) +
@@ -6985,7 +6985,7 @@
     btn.disabled = true;
     try {
       await api("/api/shortcut", { method: "POST", body: "{}" });
-      toast("Raccourci « Télécommande de live » créé sur le Bureau ✓", true);
+      toast("Raccourci « DeckoClic » créé sur le Bureau ✓", true);
       if ($("suLnkR")) $("suLnkR").textContent = "✓ créé sur le Bureau et dans le menu Démarrer";
     } catch (e) { toast(e.message); }
     btn.disabled = false;

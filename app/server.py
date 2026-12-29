@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Télécommande de live — serveur PC.
+DeckoClic — serveur PC.
 Python 3.8+ ; aucune dépendance à installer (bibliothèque standard uniquement).
 
 Lance :  python server.py

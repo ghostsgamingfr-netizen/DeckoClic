@@ -1,3 +1,4 @@
+Nouveau nom : le programme s'appelle maintenant DeckoClic
 Studio : alertes, chat, objectifs et minuteurs placés à la souris, avec tes propres polices
 Roue et tirage au sort avec le chat Twitch, YouTube et TikTok (essai)
 Songrequest : tes viewers envoient un lien YouTube avec !sr, la musique passe dans ton live

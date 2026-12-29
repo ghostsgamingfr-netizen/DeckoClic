@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
-title Télécommande de live
+title DeckoClic
 rem Version de Python installée si elle manque : dernière version STABLE, mise à jour par app\outils\paquet.py.
 set "PYVER=3.15"
 rem Lance le serveur sans fenêtre : une icône apparaît en bas à droite (clic droit > Quitter).
@@ -14,7 +14,7 @@ if defined PYW goto lancer
 
 echo.
 echo  ==============================================================
-echo    Télécommande de live a besoin de Python (gratuit et officiel)
+echo    DeckoClic a besoin de Python (gratuit et officiel)
 echo  ==============================================================
 echo.
 echo  Python n'est pas installé sur ce PC.

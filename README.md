@@ -1,4 +1,4 @@
-# 🎛️ Télécommande de live
+# 🎛️ DeckoClic
 
 Transforme ton téléphone en télécommande de live : une page web servie par ton PC sur ton Wi-Fi, avec de gros boutons pour piloter
 **ton logiciel de stream**. Rien à installer sur le téléphone.

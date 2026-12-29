@@ -1,5 +1,5 @@
 """
-Prépare une version à donner : dist/StreamDeck-mobile-V1.3.zip (numéro lu dans app/numero.txt)
+Prépare une version à donner : dist/DeckoClic-V2.0.zip (numéro lu dans app/numero.txt)
 Contient le programme (app/), les lanceurs et la doc, mais JAMAIS le dossier data/ (ta config, ton mot de passe OBS,
 ton code d'accès, ton compte Twitch). Par sécurité, le script vérifie aussi qu'aucun de tes secrets ne s'est glissé
 dans les fichiers du paquet.
@@ -38,6 +38,8 @@ _fix_ssl_dlls()
 import urllib.request  # noqa: E402
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, APP)
+from marque import FICHIER  # noqa: E402
 ROOT = os.path.dirname(APP)
 DIST = os.path.join(ROOT, "dist")
 TOP_FILES = ["Lancer.bat", "LISEZMOI.md"]
@@ -198,7 +200,7 @@ def main():
             print("  -", p)
         sys.exit(1)
     os.makedirs(DIST, exist_ok=True)
-    out = os.path.join(DIST, f"StreamDeck-mobile-{'V' + number() if number() else time.strftime('%Y-%m-%d')}.zip")
+    out = os.path.join(DIST, f"{FICHIER}-{'V' + number() if number() else time.strftime('%Y-%m-%d')}.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for full, rel in entries:
             z.write(full, "StreamDeck-mobile/" + rel)

@@ -2,12 +2,12 @@
 compris) : python dev/renommer.py "Nouveau nom". Ne jamais y mettre les repères techniques (préfixe de licence.py, ENTROPY de
 tuya.py, clé Run, AppId de l'installateur, classe de fenêtre) : ils doivent rester les mêmes pour toujours.
 """
-NOM = "Télécommande de live"        # montré partout
-FICHIER = "Telecommande-de-live"     # le même, sans accent ni espace (installateur, en-têtes)
-OBS = "Stream Deck"                  # entre parenthèses dans le nom des sources d'OBS : « Alertes (Stream Deck) »
+NOM = "DeckoClic"      # montré partout
+FICHIER = "DeckoClic"  # le même, sans accent ni espace (installateur, en-têtes)
+OBS = "DeckoClic"      # entre parenthèses dans le nom des sources d'OBS : « Alertes (DeckoClic) »
 # Noms d'avant : raccourcis renommés, programme déjà ouvert reconnu, sources d'OBS renommées (jamais en double)
-ANCIENS = ("Stream Deck mobile",)
-ANCIENS_OBS = ()
+ANCIENS = ("Stream Deck mobile", "Télécommande de live")
+ANCIENS_OBS = ("Stream Deck",)
 BASES = ("Affichages", "Alertes", "Chat à l'écran", "Soundboard", "Songrequest", "Objectif : ")  # nos sources d'OBS
 
 

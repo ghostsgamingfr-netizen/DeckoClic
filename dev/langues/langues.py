@@ -40,6 +40,8 @@ def python_texts():
     """Textes montrés aux gens dans le code Python : tout sauf la documentation, les print() et le journal."""
     out = []
     for path in sorted(glob.glob(os.path.join(ROOT, "app", "*.py"))):
+        if path.endswith("marque.py"):  # noms du programme, anciens compris
+            continue
         with open(path, encoding="utf-8") as f:
             tree = ast.parse(f.read())
         docs = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef)) and n.body and isinstance(n.body[0], ast.Expr)}

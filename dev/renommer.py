@@ -9,7 +9,7 @@
 Ce que ça change : app/marque.py (tout le code), les pages, les aides, Lancer.bat, LISEZMOI, README. Chez les gens, au lancement suivant :
 raccourcis renommés, sources d'OBS renommées (pas de doublon), boutons qui les utilisent corrigés.
 Ce que ça ne change JAMAIS : préfixe de licence.py, ENTROPY de tuya.py, clé Run, AppId, classe de fenêtre, étiquettes des versions,
-et le nom du zip (« StreamDeck-mobile-… » : les versions 1.x ne cherchent que lui).
+et le dossier à l'intérieur du zip (« StreamDeck-mobile/ » : une version 1.x refuse un zip qui ne le contient pas).
 """
 import json
 import os
@@ -90,7 +90,7 @@ def main():
             d = json.loads(old)
             was = d.get(marque.NOM, marque.NOM)
             d = {k.replace(marque.NOM, name): v.replace(was, name).replace(marque.NOM, name) if marque.NOM in k else v for k, v in d.items()}
-            t = json.dumps({k: v for k, v in d.items() if k != v}, ensure_ascii=False, indent=0, sort_keys=True)
+            t = json.dumps({k: v for k, v in d.items() if k != v or name not in k}, ensure_ascii=False, indent=0, sort_keys=True)
         if t != old:
             n = sum(old.count(a) for a, _ in pairs)
             changes[f], total = t, total + n

@@ -1,4 +1,4 @@
-# 🎛️ Télécommande de live
+# 🎛️ DeckoClic
 
 Ton téléphone devient une télécommande pour ton PC : lancer des logiciels, piloter ton stream (live, enregistrement, scènes, micro, clips), raccourcis clavier, contrôle média…
 
@@ -6,7 +6,7 @@ Ton téléphone devient une télécommande pour ton PC : lancer des logiciels, p
 
 ## 1. Installation (5 minutes)
 
-**Avec l'installateur** (`Telecommande-de-live-Installation-V….exe`, Windows 10 ou 11 en 64 bits) : double-clique dessus et suis les
+**Avec l'installateur** (`DeckoClic-Installation-V….exe`, Windows 10 ou 11 en 64 bits) : double-clique dessus et suis les
 étapes, il n'y a **rien d'autre à installer**. Si Windows affiche « Windows a protégé votre ordinateur », clique sur *Informations
 complémentaires* puis *Exécuter quand même* (autre blocage : « Windows ou l'antivirus bloque », à la fin). Passe ensuite à l'étape 2. Tu as déjà le programme ? Voir « Passer à la version installée ».
 
@@ -18,7 +18,7 @@ complémentaires* puis *Exécuter quand même* (autre blocage : « Windows ou l'
    Windows (réponds **O**). Sinon, il ouvre python.org pour une installation à la main (coche « Add python.exe to PATH »).
    Il trouve aussi un Python déjà installé hors du PATH (dossiers habituels, Anaconda, Miniconda).
 2. Si Windows demande l'autorisation pour le pare-feu, coche **Réseaux privés** et accepte.
-   Pour avoir un raccourci **Télécommande de live** (avec son icône) sur le Bureau et dans le menu Démarrer : bouton
+   Pour avoir un raccourci **DeckoClic** (avec son icône) sur le Bureau et dans le menu Démarrer : bouton
    **🖥️ Créer le raccourci sur le Bureau** à la fin de l'assistant ou dans ⚙️, ou clic droit sur l'icône en bas à droite.
    (Le raccourci est créé directement par le programme, sans fichier .bat : pas d'alerte d'antivirus.)
    Si tu déplaces le dossier du programme, recrée le raccourci de la même façon.
@@ -106,7 +106,7 @@ sur ⚙️. Sur le PC : **⚙️ → Mise à jour du programme → Mettre à jou
 ton accord. La recherche (au démarrage, puis toutes les 6 heures) interroge GitHub sans envoyer aucune de tes infos ; tu
 peux la désactiver au même endroit.
 
-**Avec un fichier** : sur le PC, **⚙️ → Mise à jour du programme → 📦 Choisir le fichier zip**, prends le `StreamDeck-mobile-….zip` reçu
+**Avec un fichier** : sur le PC, **⚙️ → Mise à jour du programme → 📦 Choisir le fichier zip**, prends le `DeckoClic-….zip` reçu
 (sans le décompresser), puis **Mettre à jour maintenant**. Le programme vérifie la nouvelle version, remplace le
 programme, redémarre tout seul et recharge la page. Tes boutons, ta connexion OBS, ton apparence, Twitch et Hue restent
 en place, et les téléphones restent connectés. Impossible depuis un téléphone (sécurité).
@@ -120,7 +120,7 @@ en place, et les téléphones restent connectés. Impossible depuis un télépho
 **Quitter**, copie le dossier `StreamDeck-mobile` du zip **par-dessus l'ancien** en acceptant de remplacer les fichiers,
 puis relance. Ne supprime pas l'ancien dossier : tes réglages sont dans `data/`.
 
-**Donner le programme à quelqu'un** : lance `python app/outils/paquet.py`. Il crée `dist/StreamDeck-mobile-V….zip`
+**Donner le programme à quelqu'un** : lance `python app/outils/paquet.py`. Il crée `dist/DeckoClic-V….zip`
 avec le programme et la doc, **sans** ton dossier `data/`, et vérifie qu'aucune de tes infos (mot de passe, code d'accès,
 IP, compte Twitch, pont Hue) n'est dedans. La personne aura une configuration de départ neutre à régler dans ⚙️.
 Au passage, il met à jour la version de Python que `Lancer.bat` propose d'installer : la **dernière version stable**
@@ -319,7 +319,7 @@ Dans ⚙️ → 🔴 Mon live → Sons (soundboard) :
 
 - **Sur ce PC** (par défaut, Windows) : mélangés au son du PC du programme. OBS ne peut pas les séparer : ils sont aussi
   dans la VOD.
-- **Dans OBS** (OBS Studio) : le programme ajoute une source « Soundboard (Stream Deck) » à tes scènes et OBS joue les sons
+- **Dans OBS** (OBS Studio) : le programme ajoute une source « Soundboard (DeckoClic) » à tes scènes et OBS joue les sons
   lui-même, même s'il est sur un autre PC. Tu choisis leurs **pistes audio** (la 6 au départ).
 
 Pour des sons **dans le live mais pas dans la VOD** : coche la piste de ton live et pas celle de ta VOD. Le programme lit ces
@@ -563,7 +563,7 @@ Action **🗣️ Lire un texte à voix haute** (boutons et réactions) : la voix
 
 ⚙️ › 🖥️ Écran OBS › **Studio des affichages** : place tes alertes, ton chat et tes objectifs sur ton écran, à la souris ou au doigt.
 
-1. **➕ Ajouter dans OBS** : une seule source, « Affichages (Stream Deck) », est mise dans tes scènes. Avec Streamlabs : copie l'adresse dans une
+1. **➕ Ajouter dans OBS** : une seule source, « Affichages (DeckoClic) », est mise dans tes scènes. Avec Streamlabs : copie l'adresse dans une
    source **Navigateur** de 1920 × 1080.
 2. **🖼️ Ouvrir le studio** : coche ce que tu veux afficher, glisse pour déplacer, tire le coin pour agrandir. OBS suit tout seul.
 3. **📷 Ma scène OBS** met l'image de ta scène en fond pour bien placer. **Scènes** : un élément peut n'apparaître que sur certaines scènes.
@@ -752,7 +752,7 @@ Tous les réglages : ⚙️ › 🎉 Événement › **Comptes à rebours et sub
 Une barre « 12 / 20 subs » qui se remplit toute seule pendant le live.
 1. ⚙️ › **🎯 Objectifs à l'écran** › **＋ Nouvel objectif** : titre, ce qui compte (subs, bits, follows, Super Chat YouTube
    ou un compteur à toi), objectif, couleur, style (barre épaisse, fine, néon).
-2. **🎬 Ajouter dans OBS** : la source « Objectif : … (Stream Deck) » arrive dans la scène affichée, place-la où tu veux.
+2. **🎬 Ajouter dans OBS** : la source « Objectif : … (DeckoClic) » arrive dans la scène affichée, place-la où tu veux.
    (Streamlabs : source Navigateur 900 × 170 avec **📋 Copier l'adresse**.)
 3. Corrige à la main avec **＋1** ou ✏️, ou fais des boutons : **🎯 Objectif : ajouter / mettre une valeur / remettre à zéro**.
 Décocher un objectif le cache dans OBS sans le supprimer. Les follows demandent ton compte Twitch connecté.
@@ -805,7 +805,7 @@ Un GIF, un texte (« **Pseudo** vient de s'abonner ! ») et une animation (confe
 pluie de pièces) s'affichent sur ton stream, avec un son si tu veux. **Pas de fond vert** : c'est une source navigateur
 transparente, comme les alertes de StreamElements ou Streamlabs.
 
-1. ⚙️ › **🎞️ Alertes à l'écran** › **➕ Ajouter dans OBS** : la source « Alertes (Stream Deck) » est mise en haut de chaque scène.
+1. ⚙️ › **🎞️ Alertes à l'écran** › **➕ Ajouter dans OBS** : la source « Alertes (DeckoClic) » est mise en haut de chaque scène.
    (Streamlabs ou autre logiciel : ajoute une source « Navigateur » 1920 × 1080 avec l'adresse donnée, et ne la montre pas en live.)
 2. **🎉 Tester une alerte** : elle apparaît dans OBS et dans l'aperçu.
 3. Ajoute tes GIF, images ou petites vidéos (GIF, PNG, WEBP, JPG, MP4, WEBM, 20 Mo maximum), ou colle un lien Giphy / Tenor.

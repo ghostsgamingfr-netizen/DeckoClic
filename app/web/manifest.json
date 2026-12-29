@@ -1,6 +1,6 @@
 {
-  "name": "Télécommande de live",
-  "short_name": "Live",
+  "name": "DeckoClic",
+  "short_name": "DeckoClic",
   "start_url": "/",
   "display": "fullscreen",
   "orientation": "any",

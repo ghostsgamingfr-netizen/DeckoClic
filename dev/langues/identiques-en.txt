@@ -205,3 +205,5 @@ viewers ·
 {0} vote
 {0} votes
 {compteur:{0}}
+DeckoClic
+DeckoClic V{0}
