@@ -26,7 +26,7 @@ SAME = os.path.join(HERE, "identiques-" + LANG + ".txt")  # textes volontairemen
 PAGES = ["index.html", "pair.html", "lampes-lsc.html", "windows-bloque.html", "tirage.html", "chansons.html", "minuteur.html", "roue.html", "compteur.html", "generique.html",
          "reseaux.html", "derniers.html", "objectif.html", "alertes.html", "chat-ecran.html", "affichages.html"]
 EXTRA = ["(essai)", "ACTIF", "(ou", "Roue", "Défi", "Gage", "Cadeau", "Question", "Mini-jeu", "Rien",
-         "Dernier follow", "Dernier sub", "Derniers bits", "Top bits", "Derniers subs offerts", "Top subs offerts", "Dernier raid", "Dernier membre YouTube", "Dernier Super Chat", "{0} mois", "Anonyme"]  # affichés autrement que par le code lu par extraire.cjs
+         "Dernier follow", "Dernier sub", "Derniers bits", "Top bits", "Derniers subs offerts", "Top subs offerts", "Dernier raid", "Dernier membre YouTube", "Dernier Super Chat", "{0} mois", "Anonyme", "avec", "Placer le compteur"]  # affichés autrement que par le code lu par extraire.cjs
 SKIP_PY = {"outils", "polices"}
 FR = re.compile(r"[à-ÿÀ-ß«»’…]|\b(le|la|les|un|une|des|du|de|et|ou|est|pas|pour|sur|dans|avec|ton|ta|tes|ce|cette|au|aux|en|qui|que|se|ne)\b", re.I)
 
@@ -118,6 +118,9 @@ def texts():
     for p in PAGES[:4]:  # petits mots en gras dans une phrase (« <b>jamais</b> ») : extraire.cjs les prend pour du code
         with open(os.path.join(ROOT, "app", "web", p), encoding="utf-8") as f:
             out += [m for m in re.findall(r"<(?:b|i|small|em|span)(?: [^<>]*)?>([a-zà-ÿ-]{4,})</", f.read()) if m not in ("subathon", "reset", "source", "sha256", "orange")]
+    for p in PAGES:  # LG.t("…") écrit dans un modèle imbriqué : pas vu par extraire.cjs
+        with open(os.path.join(ROOT, "app", "web", p), encoding="utf-8") as f:
+            out += re.findall(r'LG\.t\("([^"]+)"\)', f.read())
     with open(os.path.join(ROOT, "app", "config.exemple.json"), encoding="utf-8") as f:
         out += re.findall(r'"(?:label|name|title|titre)": "([^"]+)"', f.read())
     return list(dict.fromkeys(p for s in out + python_texts() if "|⏺️ " not in s for p in cut(s) if not junk(p)))

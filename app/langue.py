@@ -11,12 +11,20 @@ import locale
 import os
 import re
 
-LANGS = {"fr": "Français", "en": "English"}
+LANGS = {"fr": "Français", "en": "English", "it": "Italiano", "es": "Español"}
 FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "langues")
 WORDS = {"en": {"participer": "join", "fidelite": "loyalty", "mort": "death", "victoire": "win", "defaite": "loss", "roue": "wheel", "cadeau": "gift", "tombola": "raffle", "jeveux": "iwant",
                 "planning": "schedule", "reseaux": "socials", "sursaut": "jumpscare",
-                "musique": "song", "file": "queue", "annuler": "cancel", "suivant": "next"}}  # mots de commande proposés
-DAYS = {"en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")}
+                "musique": "song", "file": "queue", "annuler": "cancel", "suivant": "next"},
+         "it": {"participer": "partecipo", "fidelite": "fedelta", "mort": "morte", "victoire": "vittoria", "defaite": "sconfitta", "roue": "ruota", "cadeau": "regalo", "tombola": "lotteria", "jeveux": "iovoglio",
+                "planning": "orari", "reseaux": "social", "sursaut": "spavento",
+                "musique": "canzone", "file": "coda", "annuler": "annulla", "suivant": "prossima"},
+         "es": {"participer": "participo", "fidelite": "fidelidad", "mort": "muerte", "victoire": "victoria", "defaite": "derrota", "roue": "ruleta", "cadeau": "regalo", "tombola": "rifa", "jeveux": "yoquiero",
+                "planning": "horario", "reseaux": "redes", "sursaut": "susto",
+                "musique": "cancion", "file": "cola", "annuler": "cancelar", "suivant": "siguiente"}}  # mots de commande proposés
+DAYS = {"en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+        "it": ("lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"),
+        "es": ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")}
 HEAD = re.compile(r"^[^\w{«(@!#+/…\"'-]+")
 TAIL = re.compile(r"(\s*[✓→←✕↗›▾]+|\s*:)+$")
 _cfg = lambda: {"langue": system()}  # noqa: E731  config() → config.json, donné par server.py (avant : langue de Windows)
@@ -46,8 +54,9 @@ def system():
     try:
         if os.name == "nt":
             import ctypes
-            return "fr" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x0C else "en"
-        return "fr" if (locale.getdefaultlocale()[0] or "fr").startswith("fr") else "en"
+            return {0x0C: "fr", 0x10: "it", 0x0A: "es"}.get(ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF, "en")
+        v = (locale.getdefaultlocale()[0] or "fr")[:2]
+        return v if v in LANGS else "en"
     except Exception:  # noqa: BLE001
         return "fr"
 

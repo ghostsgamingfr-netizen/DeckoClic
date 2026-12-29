@@ -55,7 +55,7 @@ def clean(c):
 
 
 def _num(n):
-    return f"{int(n):,}".replace(",", " ")
+    return f"{int(n):,}".replace(",", {"en": ",", "it": ".", "es": "."}.get(langue.viewers(), " "))
 
 
 def _blank():

@@ -5,7 +5,7 @@ Songrequest : tes viewers envoient un lien YouTube avec !sr, la musique passe da
 Chat TikTok Live affiché à part et sur ton live (essai)
 Nombre de viewers séparé : Twitch, YouTube, TikTok (essai)
 Partage d'une section de boutons entre streameurs, avec un simple fichier
-Programme en français et en anglais
+Programme en français, anglais, italien et espagnol
 Favoris dans les réglages
 Retour du live, roue et tirage à côté de tes boutons
 Comptes à rebours, subathon et compteurs (morts, victoires…)

@@ -1,0 +1,152 @@
+!discord
+!{0} off
+!{0} on
+"SD {0}", {1}
+(Remote Control).
+(show details).
++1 min
++5 min
+-∞ dB
+1 min
+10 min
+15 min
+2 min
+20 min
+30 min
+3px solid transparent
+5 min
+7TV
+ACTIVE
+Access ID
+Access ID/Client ID
+Access Secret
+Access Secret/Client Secret
+Add App Account
+All Devices
+Android
+Authorization
+Authorize
+Automatic Link
+Automatic Link (Recommended)
+BTTV
+Bot
+Cancel
+Central Europe
+Central Europe Data Center
+Chat
+Chat Bot
+Chrome
+Client ID
+Clip
+Clip (replay)
+Cloud
+Cloud › Create Cloud Project
+Create
+Create Cloud Project
+Ctrl
+Custom
+Custom Link
+Data Center
+DeckoClic
+DeckoClic V{0}
+Development Method
+Device Linking Method
+Devices
+Devices › Link App Account › Add App Account
+Ding
+Discord
+Docks
+Edge
+Emojis
+Ending
+Extend trial period
+FFZ
+Facebook
+Fanfare
+Firefox
+Follow
+Followers
+Follows
+GG
+GIF
+Get-FileHash "$HOME\Downloads\*Installation*.exe" | Format-List
+Hash
+Industry
+Instagram
+IoT Core
+LOCKED
+LSC / Smart Life
+Level up
+Link App Account
+Link My App
+Linux
+Mac
+Multistream
+Multistream (Aitum)
+OBS
+OBS / Streamlabs
+OBS Studio
+OK
+Opera
+Overview
+PC
+Port
+Project Name
+Raid
+Raid {0}+
+Raids
+Raid…
+Read Only
+Record
+Replay
+SUBATHON
+Safari
+Scripts
+Service API
+Service API → IoT Core
+Shoutout
+Skip this step
+Smart Home
+Smart Industry
+Smart Life
+Snapchat
+Soundboard
+Sources : -
+Spotify
+Steam
+Stream
+Streamlabs
+Streamlabs Desktop
+Streamlabs OBS
+Studio
+Subathon
+Super Chat
+Super Chat {0}+
+Terminal
+TikTok
+TikTok Live
+TikTok …
+Twitch
+VIP
+Windows
+Windows PowerShell
+YouTube
+YouTube …
+Zoom
+discord.gg/…
+iPhone / iPad
+mes-lampes
+sg_{0}
+twitch.tv/…
+{0} Mb/s
+{0} dB
+{0} min
+{0} pts
+{0} translateY(-1.5vh)
+{0} translateY(-2vh)
+{0} translateY(-40vh)
+{0} translateY(-60vh)
+{0} translateY(2vh)
+{0} translateY(3vh)
+{0} translateY(60vh)
+{compteur:{0}}

@@ -52,6 +52,8 @@ Ctrl
 Custom
 Custom Link
 Data Center
+DeckoClic
+DeckoClic V{0}
 Description
 Development Method
 Device Linking Method
@@ -205,5 +207,3 @@ viewers ·
 {0} vote
 {0} votes
 {compteur:{0}}
-DeckoClic
-DeckoClic V{0}

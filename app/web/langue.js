@@ -7,7 +7,7 @@
    LG.t(texte) = traduit pour l'interface · LG.v(objet) = modèles prêts à l'emploi dans la langue des viewers · LG.loc = format des nombres et des dates */
 (() => {
   const C = window.LGD || { ui: "fr", view: "fr", d: {}, w: {}, auto: false };
-  const LOC = { fr: "fr-FR", en: "en-GB" }, ATTR = ["title", "placeholder", "aria-label", "alt", "label", "data-pn"];
+  const LOC = { fr: "fr-FR", en: "en-GB", it: "it-IT", es: "es-ES" }, ATTR = ["title", "placeholder", "aria-label", "alt", "label", "data-pn"];
   const HEAD = /^[^\p{L}\p{N}_{«(@!#+/…"'-]+/u, TAIL = /(\s*[✓→←✕↗›▾]+|\s*:)+$/, LET = /\p{L}{2}/u, NUM = "[\\d\\s.,:/+−-]+";
   const SKIP = 'script,style,textarea,[translate="no"],[contenteditable="true"]';
   const MINE = new Set(), miss = new Set();

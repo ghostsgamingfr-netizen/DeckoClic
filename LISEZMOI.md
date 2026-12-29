@@ -666,7 +666,7 @@ chat **Twitch**. **Fermer**, puis **🏆 Tirer un gagnant**.
   Windows, sans fenêtre, sans son et sans compte (environ 500 Mo de mémoire), puis le referme. TikTok peut bloquer cette lecture, et ton antivirus aussi :
   dans ce cas elle s'arrête, le programme te le dit, et tout le reste continue.
 
-## 🌍 Langue (français, anglais)
+## 🌍 Langue (français, anglais, italien, espagnol)
 
 ⚙️ › 🛠️ Système › **Langue** : choisis la langue du programme. Dans « Plus d'options », tu peux en choisir une autre pour ce que voient tes viewers
 (affichages OBS et messages du chat). Tes propres textes (boutons, messages, scènes) ne sont jamais traduits ; seuls les messages et mots-clés proposés

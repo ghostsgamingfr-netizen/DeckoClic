@@ -1830,6 +1830,7 @@
   }
 
   // Santé du live : le point OBS devient orange ou rouge ; un appui dessus montre les détails
+  const AT = LG.ui === "fr" ? " à " : ", ";  // entre une date et une heure
   const nb = (v, d = 1) => v.toLocaleString(LG.loc, { maximumFractionDigits: d });
   const mbps = (k) => nb(k / 1000) + " Mb/s";
   function paintHealth() {
@@ -3715,7 +3716,7 @@
   const lvPref = () => { try { return { m: "peak", n: 20, ...JSON.parse(localStorage.getItem("sd_lives") || "{}") }; } catch { return { m: "peak", n: 20 }; } };
   const lvSet = (o) => { try { localStorage.setItem("sd_lives", JSON.stringify({ ...lvPref(), ...o })); } catch {} };
   const lvDay = (t, o = { day: "2-digit", month: "2-digit" }) => new Date(t * 1000).toLocaleDateString(LG.loc, o);
-  const lvLong = (x) => lvDay(x.start, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + " à " + new Date(x.start * 1000).toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" });
+  const lvLong = (x) => lvDay(x.start, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + AT + new Date(x.start * 1000).toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" });
   const lvNum = (k, v) => k === "secs" ? (v >= 3600 ? `${Math.floor(v / 3600)} h ${String(Math.floor(v % 3600 / 60)).padStart(2, "0")}` : `${Math.floor(v / 60)} min`) : v.toLocaleString(LG.loc, k === "super" ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: v >= 100 ? 0 : 1 });
   const lvVal = (x, k) => x.v[k] == null ? "inconnu" : (x.partial.includes(k) ? "≥ " : "") + lvNum(k, x.v[k]);
   const lvAvg = (lst) => ({ avg: true, partial: [], v: Object.fromEntries(LV_M.map(([k]) => { const a = lst.filter((x) => x.v[k] != null && !x.partial.includes(k)).map((x) => x.v[k]); return [k, a.length ? a.reduce((p, c) => p + c, 0) / a.length : null]; })) });
@@ -4215,7 +4216,7 @@
   function paintLatest() {
     const box = $("derBox"), c = DE.cfg, on = c.items.filter((x) => x.on), [w, h] = DE_SIZE[c.layout];
     if (!box) return;
-    setStat("stDer", c.on ? "on" : "", c.on ? `${on.length} case${on.length > 1 ? "s" : ""}` : "Désactivé");
+    setStat("stDer", c.on ? "on" : "", c.on ? `${on.length} ${on.length > 1 ? "cases affichées" : "case affichée"}` : "Désactivé");
     const top = document.querySelector(".sheet")?.scrollTop;
     const need = (k) => k === "follow" && !DE.twitch ? "Il faut ton compte Twitch connecté." : /^yt_/.test(k) && !DE.youtube ? "Indique ta chaîne YouTube dans ⚙️ › 💬 Chat." : "";
     box.innerHTML = `<p class="hint">Un bandeau qui montre ton dernier follow, ton dernier sub, tes meilleurs donneurs de bits… Il se met à jour tout seul pendant le live.</p>
@@ -5846,7 +5847,7 @@
     { e: "💬", t: "Discord", r: { label: "Discord", quand: "live", every: 40, delay: 20, messages: ["Rejoins la commu sur Discord 👉 [lien]"] } },
     { e: "🗓️", t: "Chaque semaine", r: { label: "Planning", quand: "jours", days: [4], from: "20:00", to: "23:00", every: 60, delay: 0, live: true, messages: ["Le planning des lives est sur [lien] 🗓️"] } }]);
   const hm = (t) => new Date(t * 1000).toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" });
-  const dt = (s) => { const d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString(LG.loc, { weekday: "short", day: "numeric", month: "short" }) + " à " + d.toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" }); };
+  const dt = (s) => { const d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString(LG.loc, { weekday: "short", day: "numeric", month: "short" }) + AT + d.toLocaleTimeString(LG.loc, { hour: "2-digit", minute: "2-digit" }); };
   function amWhen(r) {
     let w = r.quand === "date" ? (r.end ? (r.start.slice(0, 10) === r.end.slice(0, 10) ? `le ${dt(r.start)} jusqu'à ${r.end.slice(11)}` : `du ${dt(r.start)} au ${dt(r.end)}`) : `à partir du ${dt(r.start)}`)
       : r.quand === "jours" ? `chaque ${(r.days || []).map((x) => DAYS[x]).join(", ")} de ${r.from} à ${r.to}` : "pendant tes lives";
@@ -6114,7 +6115,7 @@
   }
 
   // ---- Mise à jour depuis un zip (seulement sur le PC du serveur) : les réglages de data/ ne sont pas touchés ----
-  const verText = (v, num) => { if (num) return "V" + num; const m = /^(\d+)-(\d+)-(\d+) (\S+)$/.exec(v || ""); return m ? `${m[3]}/${m[2]}/${m[1]} à ${m[4]}` : "inconnue"; };
+  const verText = (v, num) => { if (num) return "V" + num; const m = /^(\d+)-(\d+)-(\d+) (\S+)$/.exec(v || ""); return m ? `${m[3]}/${m[2]}/${m[1]}${AT}${m[4]}` : "inconnue"; };
   function buildMaj() {
     const box = $("majBox");
     if (!box) return;
@@ -7221,7 +7222,7 @@
       t.style.gridColumn = `span ${span}`;
       if (!slider) { t.style.aspectRatio = `${span} / 1`; t.style.setProperty("--sp", span); }
       t.classList.toggle("sm", slider && span <= 2);
-      tip.textContent = span >= n ? "Toute la ligne" : `${span} case${span > 1 ? "s" : ""}`;
+      tip.textContent = span >= n ? "Toute la ligne" : `${span} case${span > 1 ? "s" : ""} de large`;
       Object.assign(tip.style, { left: x + "px", top: y + "px" });
     };
     show(e.clientX, e.clientY);
@@ -7402,6 +7403,9 @@
     "😂 laugh lol|😀 smile happy|😎 cool sunglasses|😱 scared fear shock|😡 angry rage|😭 cry sad|🤔 think|😴 sleep|🤡 clown|💀 death dead skull|👻 ghost|👽 alien|🤖 robot bot|🐱 cat animal|🐶 dog animal|🦆 duck|🐸 frog|💡 light lamp bulb idea|🌈 rainbow colors|🚨 alert siren emergency|🌙 night moon|☀️ sun day|🌧️ rain|❄️ snow cold|🕯️ candle|🚀 rocket start raid launch|✈️ plane travel|🚗 car|🏠 house home|🌐 web internet link browser|🔗 link|📂 folder file|📝 note write title|📊 chart stats poll|📈 rise stats|🔍 search zoom|⚙️ settings gear|🔧 tool wrench|🔒 lock|🔓 unlock|🔑 key|🧩 puzzle several actions|" +
     "👁️ see eye show|🙈 hide|✅ yes check ok|❌ no cancel cross|❓ question help|⚠️ warning danger|🔄 refresh reload|↩️ undo back|➡️ right next arrow|⬅️ left previous arrow|⬆️ up arrow|⬇️ down arrow|📡 multistream antenna broadcast|📺 tv ad commercial|🎨 art paint draw|✏️ pencil edit|📚 books|🎓 school|💼 work|🛒 shop buy|🪙 coin points|🎟️ ticket giveaway")
     .split("|").map((x) => { const i = x.indexOf(" "); return [x.slice(0, i), x.slice(i + 1)]; });
+  const ICON_MORE = { it: "🔴 live diretta rosso registra|⏺️ registrazione|⏹️ ferma stop|⏸️ pausa|▶️ avvia riproduci|⏭️ avanti prossima salta|⏮️ precedente indietro|🔁 ripeti ciclo replay|🔀 casuale|✂️ clip taglia forbici|📹 webcam telecamera video|📷 foto fotocamera|🎥 cinema telecamera|🎬 scena ciak titoli|🖼️ immagine quadro cornice|🖥️ schermo computer monitor desktop|💻 portatile|📱 telefono|⌨️ tastiera scorciatoia|🖱️ mouse|🎮 gioco controller|🕹️ sala giochi joystick|🎙️ microfono voce|🎤 microfono cantare karaoke|🔇 muto silenzio disattiva|🔈 audio basso|🔉 volume audio|🔊 audio forte volume cassa|🎧 cuffie|🎵 musica nota canzone|🎶 musica note|🥁 batteria tamburo|🎸 chitarra|🎹 pianoforte|📯 tromba corno|📢 annuncio megafono|📣 annuncio megafono social|🔔 campana notifica avviso alert|💬 chat messaggio|✉️ posta messaggio|📍 marcatore posizione|📌 puntina|🧹 pulire scopa svuota|🛡️ moderazione scudo|🚫 vietato ban|⏱️ cronometro timer|⏲️ timer|⏰ sveglia ora|⌛ clessidra attesa|⏳ clessidra attesa conto alla rovescia|☕ caffe pausa|🍕 pizza cibo mangiare|🍔 panino cibo|🥤 bibita bere|🍺 birra|🛏️ letto dormire|🚽 bagno|🏁 fine traguardo bandiera|🚩 bandiera|🏆 trofeo vittoria vincere|🥇 medaglia oro primo|🎯 obiettivo bersaglio|🎲 dado caso|🃏 carta jolly|👋 ciao saluto benvenuto|👏 applauso bravo|👍 pollice su bene|👎 pollice giu male|✋ mano ferma|🤝 stretta di mano sponsor|❤️ cuore amore rosso|💜 cuore viola twitch|💙 cuore blu|💚 cuore verde|🔥 fuoco caldo|⚡ fulmine energia veloce|💥 esplosione|✨ scintille magia|🎉 festa coriandoli|🎁 regalo sub|💰 soldi donazione|💎 diamante bit gemma|⭐ stella preferito sub|😂 ridere risata|😀 sorriso felice|😎 occhiali da sole|😱 paura spavento|😡 rabbia arrabbiato|😭 piangere triste|🤔 pensare|😴 sonno dormire|🤡 pagliaccio|💀 morte morto teschio|👻 fantasma|👽 alieno|🤖 robot bot|🐱 gatto animale|🐶 cane animale|🦆 anatra|🐸 rana|💡 luce lampada idea|🌈 arcobaleno colori|🚨 allarme sirena emergenza|🌙 notte luna|☀️ sole giorno|🌧️ pioggia|❄️ neve freddo|🕯️ candela|🚀 razzo partenza raid|✈️ aereo viaggio|🚗 auto macchina|🏠 casa|🌐 web internet sito browser|🔗 link collegamento|📂 cartella file|📝 nota scrivere titolo|📊 grafico statistiche sondaggio|📈 crescita statistiche|🔍 cerca zoom|⚙️ impostazioni ingranaggio|🔧 attrezzo chiave|🔒 lucchetto bloccato|🔓 sbloccato|🔑 chiave|🧩 puzzle piu azioni|👁️ occhio vedere mostra|🙈 nascondi|✅ si ok fatto|❌ no annulla croce|❓ domanda aiuto|⚠️ attenzione pericolo|🔄 aggiorna ricarica|↩️ annulla indietro|➡️ destra freccia|⬅️ sinistra freccia|⬆️ su freccia|⬇️ giu freccia|📡 multistream antenna|📺 tv pubblicita|🎨 arte disegno pittura|✏️ matita modifica|📚 libri|🎓 scuola|💼 lavoro|🛒 negozio carrello|🪙 moneta punti|🎟️ biglietto giveaway|🎡 ruota",
+    es: "🔴 directo rojo grabar|⏺️ grabacion|⏹️ parar detener|⏸️ pausa|▶️ reproducir iniciar|⏭️ siguiente saltar|⏮️ anterior atras|🔁 repetir bucle|🔀 aleatorio|✂️ clip cortar tijeras|📹 webcam camara video|📷 foto camara|🎥 cine camara|🎬 escena claqueta creditos|🖼️ imagen cuadro marco|🖥️ pantalla ordenador monitor escritorio|💻 portatil|📱 telefono movil|⌨️ teclado atajo|🖱️ raton|🎮 juego mando|🕹️ recreativa joystick|🎙️ microfono micro voz|🎤 micro cantar karaoke|🔇 silencio silenciar mudo|🔈 sonido bajo|🔉 volumen sonido|🔊 sonido alto volumen altavoz|🎧 cascos auriculares|🎵 musica nota cancion|🎶 musica notas|🥁 bateria tambor|🎸 guitarra|🎹 piano|📯 trompeta bocina|📢 anuncio megafono|📣 anuncio megafono redes|🔔 campana notificacion aviso alerta|💬 chat mensaje|✉️ correo mensaje|📍 marcador lugar|📌 chincheta|🧹 limpiar escoba vaciar|🛡️ moderacion escudo|🚫 prohibido ban|⏱️ cronometro temporizador|⏲️ temporizador|⏰ despertador hora|⌛ reloj de arena espera|⏳ reloj de arena espera cuenta atras|☕ cafe descanso pausa|🍕 pizza comida comer|🍔 hamburguesa comida|🥤 bebida refresco|🍺 cerveza|🛏️ cama dormir|🚽 bano|🏁 final meta bandera|🚩 bandera|🏆 trofeo victoria ganar|🥇 medalla oro primero|🎯 objetivo diana|🎲 dado azar|🃏 carta comodin|👋 hola saludo bienvenida|👏 aplauso bravo|👍 pulgar arriba bien|👎 pulgar abajo mal|✋ mano alto|🤝 apreton de manos patrocinio|❤️ corazon amor rojo|💜 corazon morado twitch|💙 corazon azul|💚 corazon verde|🔥 fuego calor|⚡ rayo energia rapido|💥 explosion|✨ brillos magia|🎉 fiesta confeti|🎁 regalo sub|💰 dinero donacion|💎 diamante bits gema|⭐ estrella favorito sub|😂 risa reir|😀 sonrisa feliz|😎 gafas de sol|😱 miedo susto|😡 rabia enfadado|😭 llorar triste|🤔 pensar|😴 sueno dormir|🤡 payaso|💀 muerte muerto calavera|👻 fantasma|👽 alien extraterrestre|🤖 robot bot|🐱 gato animal|🐶 perro animal|🦆 pato|🐸 rana|💡 luz lampara idea|🌈 arcoiris colores|🚨 alarma sirena emergencia|🌙 noche luna|☀️ sol dia|🌧️ lluvia|❄️ nieve frio|🕯️ vela|🚀 cohete salida raid|✈️ avion viaje|🚗 coche|🏠 casa|🌐 web internet sitio navegador|🔗 enlace|📂 carpeta archivo|📝 nota escribir titulo|📊 grafico estadisticas encuesta|📈 subida estadisticas|🔍 buscar zoom|⚙️ ajustes engranaje|🔧 herramienta llave|🔒 candado bloqueado|🔓 desbloqueado|🔑 llave clave|🧩 puzle varias acciones|👁️ ojo ver mostrar|🙈 ocultar|✅ si ok hecho|❌ no cancelar cruz|❓ pregunta ayuda|⚠️ atencion peligro|🔄 actualizar recargar|↩️ deshacer volver|➡️ derecha flecha|⬅️ izquierda flecha|⬆️ arriba flecha|⬇️ abajo flecha|📡 multistream antena|📺 tele anuncio|🎨 arte dibujo pintura|✏️ lapiz editar|📚 libros|🎓 escuela|💼 trabajo|🛒 tienda compra|🪙 moneda puntos|🎟️ entrada sorteo|🎡 ruleta" };
+  for (const x of (ICON_MORE[LG.ui] || "").split("|")) { const i = x.indexOf(" "); if (i > 0) ICON_EN.push([x.slice(0, i), x.slice(i + 1)]); }
   const icNorm = (s) => s.toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   function iconPicks(q) {
     const w = icNorm(q.trim());
@@ -7768,7 +7772,7 @@
   const SH_KIND = { scene: "🎬 Scène", audio: "🎙️ Son", source: "👁️ Source", ms: "📡 Plateforme", vscene: "📱 Scène verticale", lamp: "💡 Lampe" };
   function shPickRows(H, keep) {
     const ref = Object.fromEntries(H.items.map((x) => [x.ref, x.name])), item = Object.fromEntries(H.items.map((x) => [x.ref, x]));
-    const note = (x) => { const t = x.was === "hotkey" ? "<span>⌨️ Raccourci pas importé, par sécurité. Remets-le toi-même si tu en as besoin :</span>" : x.was === "url" ? "<span>🌐 Lien pas importé :</span>" : x.was === "sound" ? "<span>🎵 Son absent du fichier :</span>" : ""; return t && x.hint ? `${t} <i translate="no">${esc(x.hint)}</i>` : `<span>${shWas(x.was)}</span> <span>: à régler chez toi.</span>`; };
+    const note = (x) => { const t = x.was === "hotkey" ? "<span>⌨️ Raccourci pas importé, par sécurité. Remets-le toi-même si tu en as besoin :</span>" : x.was === "url" ? "<span>🌐 Lien pas importé :</span>" : x.was === "sound" ? "<span>🎵 Son absent du fichier :</span>" : ""; return t && x.hint ? `${t} <i translate="no">${esc(x.hint)}</i>` : `<span>${shWas(x.was)}</span><span> : à régler chez toi.</span>`; };
     const box = shShow(shHead("📥 Importer une section") + `<p class="hint" style="margin:0 0 4px">${H.author ? `<span>Section partagée par</span> <b translate="no">${esc(H.author)}</b>. ` : ""}<span>Vérifie ce que fait chaque bouton, et décoche ce que tu ne veux pas.</span></p>
       ${H.note ? `<p class="hint" translate="no">💬 « ${esc(H.note)} »</p>` : ""}
       ${H.rows.map((r, n) => shRow(r, n, [...new Set(r.lost.map(note))], ref, true)).join("")}
@@ -7953,9 +7957,9 @@
   function widthOpts(cur, slider) {
     const v = String(cur ?? (slider ? 0 : 1)), part = (x) => { const [a, n] = x.split("/").map(Number); return n ? a / n : null; };
     const list = slider ? [["0", "Toute la ligne · par défaut"], ["3/4", "Trois quarts de la ligne"], ["2/3", "Deux tiers de la ligne"], ["1/2", "Une demi-ligne"], ["1/3", "Un tiers de la ligne"], ["1/4", "Un quart de la ligne"]]
-      : [["0", "Toute la ligne"], ["1", "1 case · par défaut"], ...[2, 3, 4, 5, 6, 8, 10, 12].map((k) => [String(k), `${k} cases`])];
+      : [["0", "Toute la ligne"], ["1", "1 case · par défaut"], ...[2, 3, 4, 5, 6, 8, 10, 12].map((k) => [String(k), `${k} cases de large`])];
     const sel = (list.find(([x]) => x === v || part(v) != null && part(x) != null && Math.abs(part(x) - part(v)) < .001) || [])[0];
-    if (sel == null) list.push([v, part(v) == null ? `${v} case${+v > 1 ? "s" : ""}` : `Sur mesure (${Math.round(part(v) * 100)} %)`]);
+    if (sel == null) list.push([v, part(v) == null ? `${v} case${+v > 1 ? "s" : ""} de large` : `Sur mesure (${Math.round(part(v) * 100)} %)`]);
     return list.map(([x, t]) => opt(x, t, x === (sel ?? v))).join("");
   }
   function drawPreview() {

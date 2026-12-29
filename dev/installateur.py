@@ -189,20 +189,34 @@ ShowLanguageDialog=auto
 [Languages]
 Name: "fr"; MessagesFile: "compiler:Languages\\French.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "it"; MessagesFile: "compiler:Languages\\Italian.isl"
+Name: "es"; MessagesFile: "compiler:Languages\\Spanish.isl"
 
 [CustomMessages]
 fr.Bureau=Créer un raccourci sur le Bureau
 en.Bureau=Create a shortcut on the Desktop
+it.Bureau=Crea un collegamento sul desktop
+es.Bureau=Crear un acceso directo en el escritorio
 fr.Raccourcis=Raccourcis :
 en.Raccourcis=Shortcuts:
+it.Raccourcis=Collegamenti:
+es.Raccourcis=Accesos directos:
 fr.Bulle=Lance la télécommande de live (icône en bas à droite)
 en.Bulle=Starts the stream remote (icon at the bottom right)
+it.Bulle=Avvia il telecomando per live (icona in basso a destra)
+es.Bulle=Abre el mando de directos (icono abajo a la derecha)
 fr.Lancer=Lancer {name} maintenant
 en.Lancer=Start {name} now
+it.Lancer=Avvia {name} adesso
+es.Lancer=Abrir {name} ahora
 fr.EnLive=Tu es en live ou en enregistrement. Termine-le, puis recommence.
 en.EnLive=You are streaming or recording. Finish it, then try again.
+it.EnLive=Sei in live o stai registrando. Prima termina, poi ricomincia.
+es.EnLive=Estás en directo o grabando. Termínalo primero y vuelve a empezar.
 fr.Ouvert=Le programme est ouvert et ne se ferme pas. Ferme-le (clic droit sur son icône, « Quitter »), puis recommence.
 en.Ouvert=The program is open and won't close. Close it (right-click its icon, “Exit”), then try again.
+it.Ouvert=Il programma è aperto e non si chiude. Chiudilo (clic destro sulla sua icona, «Esci»), poi ricomincia.
+es.Ouvert=El programa está abierto y no se cierra. Ciérralo (clic derecho en su icono, «Salir») y vuelve a empezar.
 
 [Tasks]
 Name: "bureau"; Description: "{{cm:Bureau}}"; GroupDescription: "{{cm:Raccourcis}}"
