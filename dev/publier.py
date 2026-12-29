@@ -5,6 +5,8 @@ Publie une nouvelle version sur GitHub (pour la personne qui développe le progr
   python dev/publier.py "Ce qui change" --numero 1.4   → change d'abord le numéro montré aux gens (app/numero.txt)
   python dev/publier.py "Ce qui change" --installateur → fabrique aussi un NOUVEL installateur ; sans ça, le dernier fabriqué est joint
                                                          tel quel (Windows fait plus confiance à un fichier déjà connu)
+  python dev/publier.py --tel-quel               → prend le zip et l'installateur DÉJÀ fabriqués, sans rien refabriquer (fichiers signalés aux antivirus,
+                                                         analysés…) ; refusé si le programme a changé depuis. Les notes sont celles de app/nouveautes.txt
   python dev/publier.py "Ce qui change" --oui    → envoie le code et crée la version : les gens reçoivent la mise à jour
 
 Il faut git et gh (GitHub CLI) installés et connectés (gh auth login), et REPO rempli dans app/maj.py.
@@ -16,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "app"))
@@ -61,8 +64,26 @@ def check_staged():
     return files
 
 
+def same_files(zpath):
+    """--tel-quel : le zip et le contenu de l'installateur sont-ils exactement le programme actuel ? Renvoie les différences."""
+    bad = []
+    with zipfile.ZipFile(zpath) as z:
+        inside = {n.split("/", 1)[1]: z.read(n) for n in z.namelist() if "/" in n and not n.endswith("/")}
+    names = {n for n in run(GIT, "-c", "core.quotepath=off", "ls-files", "app").splitlines() if n in inside or n.startswith("app/langues/")}
+    for n in sorted(names | set(inside)):
+        path = os.path.join(ROOT, *n.split("/"))
+        cur = open(path, "rb").read() if os.path.isfile(path) else None
+        if cur != inside.get(n):
+            bad.append("zip : " + n)
+        stage = os.path.join(installateur.STAGE, *n.split("/"))
+        if n.startswith("app/") and (not os.path.isfile(stage) or open(stage, "rb").read() != cur) and not n.startswith("app/aide/"):
+            bad.append("installateur : " + n)
+    return bad
+
+
 def main():
     args = sys.argv[1:]
+    asis = "--tel-quel" in args
     new = ""
     if "--numero" in args:
         i = args.index("--numero")
@@ -71,6 +92,11 @@ def main():
             sys.exit("numéro invalide (ex. --numero 1.4)")
         del args[i:i + 2]
     notes = " ".join(a for a in args if not a.startswith("--")).strip()
+    if asis and ("--installateur" in args or new):
+        sys.exit("--tel-quel ne refabrique rien : à utiliser seul (avec --oui pour envoyer)")
+    if asis:
+        with open(os.path.join(ROOT, "app", "nouveautes.txt"), encoding="utf-8") as f:
+            notes = f.read().strip()
     if not notes:
         sys.exit(__doc__)
     if not re.match(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", maj.REPO):
@@ -98,9 +124,14 @@ def main():
     # Nouveautés montrées dans la fenêtre d'accueil de cette version (incluses dans le zip)
     with open(os.path.join(ROOT, "app", "nouveautes.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write(notes.strip() + "\n")
-    paquet.main()
+    if not asis:
+        paquet.main()
     ver = maj.version()
     zips = sorted(glob.glob(os.path.join(ROOT, "dist", "*.zip")), key=os.path.getmtime)
+    if asis:
+        bad = same_files(zips[-1])
+        if bad or not installateur.latest():
+            sys.exit("Le programme a changé depuis la fabrication (relance sans --tel-quel, avec --installateur) :\n  - " + "\n  - ".join(bad[:15] or ["pas d'installateur"]))
     with open(zips[-1], "rb") as f:
         if maj.check_files(maj.read_zip(f.read())) != ver:
             sys.exit("le zip ne correspond pas à la version")
