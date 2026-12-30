@@ -58,6 +58,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E40
 from urllib.parse import parse_qs, unquote, urlparse  # noqa: E402
 
 import acces  # noqa: E402
+import certificats  # noqa: E402
+certificats.install()  # avant toute connexion https
 import fichiers  # noqa: E402
 import hue  # noqa: E402
 import langue  # noqa: E402

@@ -17,6 +17,7 @@ import threading
 import time
 from urllib.parse import urlparse
 
+import certificats
 import marque
 
 URL = os.environ.get("STREAMDECK_TWITCH_EVENTSUB", "wss://eventsub.wss.twitch.tv/ws")
@@ -34,8 +35,7 @@ class WS:
         port = u.port or (443 if u.scheme == "wss" else 80)
         sock = socket.create_connection((u.hostname, port), timeout=timeout)
         if u.scheme == "wss":
-            import ssl
-            sock = ssl.create_default_context().wrap_socket(sock, server_hostname=u.hostname)
+            sock = certificats.context().wrap_socket(sock, server_hostname=u.hostname)
         self.sock = sock
         key = base64.b64encode(os.urandom(16)).decode()
         path = (u.path or "/") + ("?" + u.query if u.query else "")

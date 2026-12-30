@@ -12,6 +12,8 @@ import socket
 import threading
 import time
 
+import certificats
+
 TWITCH = ("allsub", "sub", "gift", "bits", "raid", "hello")  # allsub = sub, réabonnement ou sub offert (lus dans le chat)
 EVENTSUB = ("follow", "points")  # follows et points de chaîne : compte Twitch connecté (eventsub.py)
 TW_ALL = TWITCH + EVENTSUB  # réactions Twitch (message possible dans le chat)
@@ -254,8 +256,7 @@ class Events:
         sock = socket.create_connection((host, int(port)), timeout=10)
         if self.host:
             return sock
-        import ssl
-        return ssl.create_default_context().wrap_socket(sock, server_hostname=host)
+        return certificats.context().wrap_socket(sock, server_hostname=host)
 
     def _session(self, ch):
         """Une connexion. Rend la main si la chaîne ou les réactions changent ; OSError si la connexion est perdue."""

@@ -25,6 +25,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
+import certificats
 import fichiers
 import marque
 
@@ -287,7 +288,9 @@ class Online:
             raise UpdateError("GitHub est très sollicité, réessaie dans une heure" if e.code in (403, 429)
                               else f"GitHub a répondu une erreur ({e.code}), réessaie plus tard") from e
         except (OSError, ValueError) as e:
-            raise UpdateError("impossible de joindre GitHub : vérifie la connexion Internet du PC") from e
+            print(f"  Mise à jour, cause exacte : {e!r}")  # journal : le message affiché est volontairement simple
+            raise UpdateError("Windows n'a pas pu vérifier l'identité de GitHub : vérifie la date et l'heure du PC, puis réessaie" if certificats.refused(e)
+                              else "impossible de joindre GitHub : vérifie la connexion Internet du PC") from e
         ver = tag_to_version(d.get("tag_name"))
         # GitHub donne toujours le nom ACTUEL du dépôt (il a déjà changé et changera encore) : on vérifie le compte, pas le nom
         base = re.compile(re.escape(f"{GH_WEB}/{self.repo.split('/')[0]}/") + r"[A-Za-z0-9._-]+/releases/download/")
